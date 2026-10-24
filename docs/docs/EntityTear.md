@@ -27,6 +27,14 @@ Fire a new tear that inherits many attributes from this tear (flags, damage, siz
 This will also trigger the `MC_POST_FIRE_SPLIT_TEAR` callback. For custom effects, a string may be passed in place of the [SplitTearType](enums/SplitTearType.md).
 
 ___
+### GetBackdropType () {: aria-label='Functions' }
+#### [BackdropType](https://wofsauge.github.io/IsaacDocs/rep/enums/BackdropType.html) GetBackdropType (  ) {: .copyable aria-label='Functions' }
+Gets the backdrop the grid tear should use, which is used for determining the drops of alt rocks. This is the same as reading [`TearIndex`](https://wofsauge.github.io/IsaacDocs/rep/EntityTear.html#tearindex).
+
+???+ info "Applicable variants only"
+	Returns `BackdropType.BACKDROP_NULL` for all tear variants other than `TearVariant.GRIDENT`.
+
+___
 ### GetDeadEyeIntensity () {: aria-label='Functions' }
 #### float GetDeadEyeIntensity ( ) {: .copyable aria-label='Functions' }
 Returns the intensity value of the tear as a result of the Dead Eye collectible. It is between `0` and `1`.
@@ -65,6 +73,14 @@ ___
 ### MakeMultidimensionalCopy () {: aria-label='Functions' }
 #### [EntityTear](EntityTear.md) MakeMultidimensionalCopy ( ) {: .copyable aria-label='Functions' }
 Copies the tear and applies a black and white effect to it. This effect is the same one used by the Multidimensional Baby familiar.
+
+___
+### SetBackdropType () {: aria-label='Functions' }
+#### void SetBackdropType ( int Backdrop = [BackdropType](https://wofsauge.github.io/IsaacDocs/rep/enums/BackdropType.html) ) {: .copyable aria-label='Functions' }
+Sets the backdrop the grid tear should use, which is used for determining the drops of alt rocks. This sets [`TearIndex`](https://wofsauge.github.io/IsaacDocs/rep/EntityTear.html#tearindex).
+
+???+ info "Applicable variants only"
+	Only works for `TearVariant.GRIDENT`.
 
 ___
 ### SetInitSound () {: aria-label='Functions' }
