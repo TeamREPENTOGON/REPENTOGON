@@ -925,14 +925,14 @@ static bool ReadDB(const std::string& filePath, uint32_t gameChecksum, RestoreRo
 		return false;
 	}
 
-	auto& json_version = LogUtility::Json::ReadIntegerMember<uint32_t>(doc, "Version", logContext, false); if (!json_version) { return false; }
+	auto const& json_version = LogUtility::Json::ReadIntegerMember<uint32_t>(doc, "Version", logContext, false); if (!json_version) { return false; }
 	if (json_version.value() != DB_VERSION)
 	{
 		ZHL::Log(LOG_ERROR_HEADER "version mismatch (current: %u, save: %u)\n", DB_VERSION, json_version.value());
 		return false;
 	}
 
-	auto& json_checksum = LogUtility::Json::ReadIntegerMember<uint32_t>(doc, "Checksum", logContext, false); if (!json_checksum) { return false; }
+	auto const& json_checksum = LogUtility::Json::ReadIntegerMember<uint32_t>(doc, "Checksum", logContext, false); if (!json_checksum) { return false; }
 	if (json_checksum.value() != gameChecksum)
 	{
 		ZHL::Log(LOG_ERROR_HEADER "checksum mismatch (current: %u, save: %u)\n", gameChecksum, json_checksum.value());
@@ -958,7 +958,7 @@ static bool ReadDB(const std::string& filePath, uint32_t gameChecksum, RestoreRo
 		}
 	}
 
-	auto& json_rooms = LogUtility::Json::GetArrayMember(doc, "Rooms", logContext, false); if (!json_rooms) { return false; } // treat this missing as a parse fail
+	auto const& json_rooms = LogUtility::Json::GetArrayMember(doc, "Rooms", logContext, false); if (!json_rooms) { return false; } // treat this missing as a parse fail
 
 	// deserialize rooms
 	const auto& json_roomsArray = json_rooms.value()->GetArray();
