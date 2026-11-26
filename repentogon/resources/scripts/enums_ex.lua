@@ -408,6 +408,8 @@ ModCallbacks.MC_GET_BOSS_THEMATIC_ITEM = 1493
 ModCallbacks.MC_PRE_SHUFFLE_COSTUMES = 1494
 ModCallbacks.MC_POST_SHUFFLE_COSTUMES = 1495
 ModCallbacks.MC_PRE_ROOM_RENDER_ENTITIES = 1496
+ModCallbacks.MC_PRE_WEAPON_FIRE = 1497
+ModCallbacks.MC_PRE_TRIGGER_WEAPON_FIRED = 1498
 
 --Repentance+ Enums (🐱 catin: https://github.com/epfly6/RepentanceAPIIssueTracker/issues/597)
 EffectVariant.MEGA_BEAN_EXPLOSION = 202
