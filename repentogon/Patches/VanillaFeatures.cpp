@@ -101,11 +101,45 @@ static void ForEachOverriddenItem(ItemConfig* config, void (*fn)(int, ItemConfig
 	}
 }
 
+// ----- ITEM CHARGE OVERRIDE SYSTEM -----
+struct ItemChargeOverride {
+	bool REPENTOGONOptions::* toggle;
+	int id;
+	unsigned int repPlus;
+	unsigned int vanilla;
+};
+
+static const ItemChargeOverride itemChargeOverrides[] = {
+	// 1.9.7.9 raises Mega Bean's charge from 3 to 6 as part of its rework.
+	{ &REPENTOGONOptions::vfMegaBeanRework, COLLECTIBLE_MEGA_BEAN, 6, 3 },
+};
+
+static void ApplyItemCharges(ItemConfig* config) {
+	for (const ItemChargeOverride& entry : itemChargeOverrides) {
+		ItemConfig_Item* item = config->GetCollectible(entry.id);
+		if (!item) {
+			continue;
+		}
+
+		const bool repPlus = repentogonOptions.*entry.toggle;
+		const unsigned int from = repPlus ? entry.vanilla : entry.repPlus;
+		if (item->maxCharges == from) {
+			item->maxCharges = repPlus ? entry.repPlus : entry.vanilla;
+		}
+	}
+}
+
+HOOK_METHOD(ItemConfig, Load, (char* xmlpath, ModEntry* modentry) -> void) {
+	super(xmlpath, modentry);
+	ApplyItemCharges(this);
+}
+
 void ApplyVanillaItemMetadata() {
 	ForEachOverriddenItem(g_Manager->GetItemConfig(), [](int id, ItemConfig_Item* item, ItemMetadataState& state) {
 		UndoItemMetadata(item, state);
 		ApplyItemMetadata(id, item, state);
 	});
+	ApplyItemCharges(g_Manager->GetItemConfig());
 }
 
 // ----- ITEM POOL WEIGHT OVERRIDE SYSTEM -----

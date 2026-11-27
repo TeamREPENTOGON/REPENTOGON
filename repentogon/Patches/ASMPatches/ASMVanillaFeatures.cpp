@@ -767,6 +767,69 @@ static void vf_abyss_rework()
 	sASMPatcher.PatchAt(addr, &usePatch);
 }
 
+// Reimplementation of the 1.7.9b Mega Bean.
+static bool __stdcall asm_mega_bean_use(Entity_Player* player, unsigned int seed)
+{
+	if (repentogonOptions.vfMegaBeanRework) {
+		return false;
+	}
+
+	Entity* entity = g_Game->Spawn(ENTITY_EFFECT, 72, player->_pos, Vector(0.0f, 0.0f), player, 0, seed, 0); // EFFECT_SHOCKWAVE_DIRECTIONAL
+	if (Entity_Effect* effect = entity ? entity->ToEffect() : nullptr) {
+		effect->SetParent(player);
+
+		const Vector& velocity = player->_velocity;
+		float rotation;
+		if (velocity.x * velocity.x + velocity.y * velocity.y > 0.01f) {
+			rotation = atan2f(velocity.y, velocity.x) * (180.0f / 3.14159265f);
+		}
+		else {
+			rotation = (float)player->_headDirection * 90.0f + 180.0f;
+			if (fabsf(rotation) > 360.0f) {
+				rotation = fmodf(rotation, 360.0f);
+			}
+			if (rotation > 180.0f) {
+				rotation -= 360.0f;
+			}
+			else if (rotation < -180.0f) {
+				rotation += 360.0f;
+			}
+		}
+		effect->_rotation = rotation;
+	}
+
+	EntityList_EL* entities = g_Game->_room->GetEntityList()->GetUpdateEL();
+	for (unsigned int i = 0; i < entities->_size; ++i) {
+		Entity* target = entities->_data[i];
+		if (target->IsVulnerableEnemy(nullptr)) {
+			EntityRef ref(player);
+			target->AddFreeze(ref, -50, false);
+		}
+	}
+
+	return true;
+}
+
+static void vf_mega_bean_rework()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_UseActiveItem_MegaBeanSweep);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::UseActiveItem Mega Bean at %p\n", addr);
+
+	char* virtuesCheck = addr + 0x43; // push 0 ; push 0x248 ; HasCollectible(Book of Virtues)
+
+	ASMPatch patch;
+	patch.Push(ASMPatch::Registers::EAX) // seed, restored for the Rep+ path
+		.Push(ASMPatch::Registers::EAX) // seed
+		.Push(ASMPatch::Registers::EDI) // player
+		.AddInternalCall(asm_mega_bean_use)
+		.AddBytes("\x84\xC0") // test al, al
+		.Pop(ASMPatch::Registers::EAX)
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, virtuesCheck)
+		.AddBytes(ByteBuffer().AddAny(addr, 0x6)) // mov ecx, [g_Game]
+		.AddRelativeJump(addr + 0x6);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 static void __stdcall asm_star_of_bethlehem_player_in_aura(Entity_Player* player)
 {
 	if (!repentogonOptions.vfStarOfBethlehemHallowedGroundBoost) {
@@ -1102,6 +1165,7 @@ void ASMVanillaFeatures()
 	vf_jar_of_wisps_rework();
 	vf_glitched_crown_pause_cycle();
 	vf_abyss_rework();
+	vf_mega_bean_rework();
 	vf_star_of_bethlehem_hallowed_ground_boost();
 	vf_bean_wisps_expire();
 	vf_enemy_spawn_indicators();
