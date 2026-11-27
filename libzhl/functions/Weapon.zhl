@@ -71,7 +71,7 @@ struct Weapon depends (Vector) { {{
 	int _weaponType : 0x30;
 	uint32_t _modifiers : 0x34;
 	int _numFired : 0x38;
-} : 0x40;
+} : 0x44;
 
 /* For convenience's sake:
 		skip; // Free
