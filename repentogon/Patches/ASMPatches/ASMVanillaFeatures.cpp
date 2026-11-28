@@ -1056,6 +1056,26 @@ static void vf_lazarus_revive_anemic()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// 1.9.7.9 adds the shop to Card Reading's candidate destinations.
+static void vf_card_reading_shop_portal()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Room_Init_CardReadingShopPortal);
+	ZHL::Log("[REPENTOGON] Patching Room::Init Card Reading shop portal at %p\n", addr);
+
+	char* skip = addr + 0xE + *(int8_t*)(addr + 0xD);
+
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfCardReadingShopPortal;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	ASMPatch patch;
+	patch.AddBytes(ByteBuffer().AddAny(addr, 0xA)) // mov dword ptr [ebp - x], 2
+		.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1)
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, addr + 0xA) // test al, 0x4
+		.AddRelativeJump(skip);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1166,6 +1186,7 @@ void ASMVanillaFeatures()
 	vf_glitched_crown_pause_cycle();
 	vf_abyss_rework();
 	vf_mega_bean_rework();
+	vf_card_reading_shop_portal();
 	vf_star_of_bethlehem_hallowed_ground_boost();
 	vf_bean_wisps_expire();
 	vf_enemy_spawn_indicators();
