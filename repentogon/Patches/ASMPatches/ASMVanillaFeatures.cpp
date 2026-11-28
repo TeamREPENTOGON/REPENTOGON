@@ -1076,6 +1076,30 @@ static void vf_card_reading_shop_portal()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+static void __stdcall asm_restock_machine_explosion_timer(Entity_Slot* slot)
+{
+	slot->_triggerTimer = 0;
+	if (!repentogonOptions.vfRestockMachineSingleRestock && slot->_dropRNG.RandomInt(3) != 0) {
+		slot->_triggerTimer = slot->_dropRNG.RandomInt(7) + 7;
+	}
+}
+
+// 1.9.7.9 stops a blown-up Shop Restock Machine from arming its second restock timer.
+static void vf_restock_machine_single_restock()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntitySlot_TakeDamage_RestockMachineExplosionTimer);
+	ZHL::Log("[REPENTOGON] Patching Entity_Slot::TakeDamage Shop Restock Machine explosion timer at %p\n", addr);
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch patch;
+	patch.PreserveRegisters(savedRegisters)
+		.Push(ASMPatch::Registers::EBX) // slot
+		.AddInternalCall(asm_restock_machine_explosion_timer)
+		.RestoreRegisters(savedRegisters)
+		.AddRelativeJump(addr + 0xA); // call genrand_int32
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1184,9 +1208,6 @@ void ASMVanillaFeatures()
 	vf_mars_dash_rework();
 	vf_jar_of_wisps_rework();
 	vf_glitched_crown_pause_cycle();
-	vf_abyss_rework();
-	vf_mega_bean_rework();
-	vf_card_reading_shop_portal();
 	vf_star_of_bethlehem_hallowed_ground_boost();
 	vf_bean_wisps_expire();
 	vf_enemy_spawn_indicators();
@@ -1195,4 +1216,12 @@ void ASMVanillaFeatures()
 	vf_clicker_removal_roll();
 	vf_lazarus_revive_anemic();
 	vf_new_sound_effects();
+
+	// 1.9.7.9
+	vf_mega_bean_rework();
+	vf_card_reading_shop_portal();
+	vf_restock_machine_single_restock();
+
+	// 1.9.7.4
+	vf_abyss_rework();
 }
