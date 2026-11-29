@@ -1043,6 +1043,241 @@ HOOK_METHOD(Entity_Familiar, CanBlockProjectiles, () -> bool) {
 }
 // ----- END ABYSS (1.7.9b) -----
 
+// ----- LIL PORTAL (1.7.9b) -----
+static constexpr unsigned int FAMILIAR_LIL_PORTAL = 232;
+static constexpr int FLAG_PORTAL_LINKED = 0x20000;
+static const char* const lilPortalIdleAnims[] = { "Idle0", "Idle1", "Idle2", "Idle3" };
+static const char* const lilPortalChargeAnims[] = { "Charge0", "Charge1", "Charge2", "Charge3" };
+
+static int LilPortalFill(Entity_Familiar* familiar) {
+	const int fill = familiar->_coins / 100;
+	return fill < 0 ? 0 : (fill > 3 ? 3 : fill);
+}
+
+static bool IsLilPortalPickup(Entity* entity) {
+	if (!entity || entity->_type != ENTITY_PICKUP || ((Entity_Pickup*)entity)->_price != 0) {
+		return false;
+	}
+	switch (entity->_variant) {
+	// too lazy to enum :croc:
+	case 10: case 20: case 30: case 40: case 41: case 42: case 69: case 70: case 90: case 300: case 350:
+		return true;
+	default:
+		return false;
+	}
+}
+
+static int LilPortalNonVisitedRoomIndex(unsigned int seed) {
+	Game* game = g_Game;
+	const RoomDescriptor* current = game->GetCurrentRoomDesc();
+	std::vector<int> candidates;
+	for (int i = 0; i < (int)game->_nbRooms; ++i) {
+		const RoomDescriptor& desc = game->_gridRooms[i];
+		if (desc.VisitedCount == 0 && desc.Dimension == (int)game->_currentDimensionIdx &&
+			(desc.Group == -1 || desc.Group == current->Group) && !(desc.Flags & FLAG_PORTAL_LINKED)) {
+			candidates.push_back(i);
+		}
+	}
+
+	if (!candidates.empty()) {
+		const uint32_t* shifts = ((const uint32_t(*)[3])&s_Shifts)[44];
+		uint32_t value = seed;
+		value ^= value >> shifts[0];
+		value ^= value << shifts[1];
+		value ^= value >> shifts[2];
+		return game->_gridRooms[candidates[value % candidates.size()]].SafeGridIndex;
+	}
+
+	const RoomDescriptor& devilRoom = game->_negativeGridRooms[0];
+	if ((devilRoom.VisitedCount != 0 || (devilRoom.Flags & FLAG_PORTAL_LINKED)) && ((Level*)game)->IsNextStageAvailable()) {
+		return -2; // ROOM_ERROR_IDX
+	}
+	return -1; // ROOM_DEVIL_IDX
+}
+
+static void LilPortalOpenPortal(Entity_Familiar* familiar) {
+	Room* room = g_Game->_room;
+	Vector position = familiar->_pos;
+	if (room->GetGridCollisionAtPos(familiar->_pos) != 0) {
+		Vector buffer;
+		position = *room->FindFreePickupSpawnPosition(&buffer, &position, 40.0f, true, false, false);
+	}
+
+	familiar->_coins = 0;
+	Manager::PlaySound(268, 1.0f, 2, false, 1.0f); // SOUND_PORTAL_SPAWN
+
+	const int roomIdx = LilPortalNonVisitedRoomIndex(familiar->_dropRNG.Next());
+	if (roomIdx == -1) {
+		((Level*)g_Game)->InitializeDevilAngelRoom(false, false);
+	}
+	((Level*)g_Game)->GetRoomByIdx(roomIdx, -1)->Flags |= FLAG_PORTAL_LINKED;
+
+	const unsigned int seed = familiar->_player->GetCollectibleRNG(COLLECTIBLE_LIL_PORTAL)->Next();
+	g_Game->Spawn(ENTITY_EFFECT, 161, position, Vector(0.0f, 0.0f), nullptr, roomIdx + 1000, seed, 0); // EFFECT_PORTAL_TELEPORT
+}
+
+static void LilPortalAI(Entity_Familiar* familiar) {
+	const bool addToGello = familiar->ShouldAddToConjoinedGello();
+	Room* room = g_Game->_room;
+	ANM2& sprite = familiar->_sprite;
+
+	if (familiar->_subtype != 0) {
+		familiar->_entityCollisionClass = 0;
+		familiar->_visible = false;
+		familiar->FollowParent();
+		if (familiar->_subtype > 3) {
+			familiar->_subtype = 0;
+			familiar->_fireCooldown = 0;
+			sprite.Play("Appear", false);
+		}
+		else if (familiar->_state++ > 300) {
+			if (familiar->_subtype == 1) {
+				const unsigned int seed = Isaac::genrand_int32();
+				g_Game->Spawn(ENTITY_EFFECT, 15, familiar->_pos, Vector(0.0f, 0.0f), nullptr, 0, seed, 0); // EFFECT_POOF01
+			}
+			familiar->_subtype = familiar->_subtype + 1;
+		}
+		return;
+	}
+
+	Entity_Player* player = familiar->_player;
+	familiar->_visible = true;
+	familiar->_state = 0;
+	int fireDirection = player->_fireDirection;
+	Vector aim = Isaac::GetAxisAlignedUnitVectorFromDir(fireDirection);
+	familiar->TryAimAtMarkedTarget(&aim, &fireDirection, nullptr);
+
+	if (familiar->_fireCooldown < 0) {
+		if (addToGello) {
+			Entity_Familiar* gello = familiar->GetConjoinedGello();
+			if (gello && gello->_shootDir != -1) {
+				familiar->_velocity = Isaac::GetAxisAlignedUnitVectorFromDir(gello->_shootDir);
+			}
+		}
+
+		const int fill = LilPortalFill(familiar);
+		sprite.Play(lilPortalChargeAnims[fill], false);
+		familiar->SetCollisionDamage((float)fill + (float)fill + 2.0f);
+
+		EntityList_EL found = room->GetEntityList()->QueryRadius(&familiar->_pos, familiar->_size, 0x10);
+		for (unsigned int i = 0; i < found._size; ++i) {
+			Entity* pickup = found._data[i];
+			if (IsLilPortalPickup(pickup)) {
+				++g_ForcedEntityCollisionsCount;
+				familiar->HandleCollision(pickup, true);
+				pickup->HandleCollision(familiar, false);
+				--g_ForcedEntityCollisionsCount;
+			}
+		}
+		found.Destroy();
+
+		if ((familiar->_collidesWithGrid || familiar->_fireCooldown < -1 || !room->IsPositionInRoom(&familiar->_pos, -100.0f)) &&
+			!familiar->ShouldAddToConjoinedGello()) {
+			familiar->_entityGridCollisionClass = 0;
+			room->DamageGrid(room->GetGridIndex(&familiar->_pos), 1);
+			familiar->_velocity.x *= 0.5f;
+			familiar->_velocity.y *= 0.5f;
+			if (--familiar->_fireCooldown < -10) {
+				familiar->_fireCooldown = 30;
+			}
+		}
+		familiar->_entityCollisionClass = 3;
+
+		if (addToGello) {
+			familiar->FollowParent();
+			if (!familiar->GetConjoinedGello()) {
+				familiar->_fireCooldown = 30;
+			}
+		}
+		return;
+	}
+
+	familiar->FollowParent();
+	const Vector& velocity = familiar->_velocity;
+	if (familiar->_coins >= 301 && 400.0f > velocity.x * velocity.x + velocity.y * velocity.y) {
+		sprite.Play("Spawn", false);
+		if (sprite._animState.IsEventTriggered("Shoot")) {
+			LilPortalOpenPortal(familiar);
+		}
+	}
+	else {
+		AnimationData* data = sprite._animState._animData;
+		if (!data || data->_loop || !sprite._animState._isPlaying) {
+			sprite.Play(lilPortalIdleAnims[LilPortalFill(familiar)], false);
+		}
+	}
+
+	if (familiar->_fireCooldown > 0) {
+		--familiar->_fireCooldown;
+	}
+	if (addToGello) {
+		familiar->_fireCooldown = 0;
+	}
+
+	if (fireDirection != -1) {
+		sprite._flipX = fireDirection == 0;
+		AnimationData* data = sprite._animState._animData;
+		if (familiar->_fireCooldown <= 0 && data && data->_loop) {
+			const float speed = 10.0f;
+			familiar->_fireCooldown = -1;
+			familiar->_entityGridCollisionClass = addToGello ? 0 : 4;
+
+			Vector shot(aim.x * speed, aim.y * speed);
+			float playerX = player->_velocity.x;
+			float playerY = player->_velocity.y;
+			if (fireDirection == 0 || fireDirection == 2) {
+				playerX = 0.0f;
+			}
+			else {
+				playerY = 0.0f;
+			}
+			const float carryX = playerX * 0.6f;
+			const float carryY = playerY * 0.6f;
+			shot.x = carryX + carryX + shot.x;
+			shot.y = carryY + carryY + shot.y;
+
+			const float lengthSq = shot.x * shot.x + shot.y * shot.y;
+			if (speed * speed > lengthSq && lengthSq > 0.0f) {
+				const float length = std::sqrt(lengthSq);
+				shot.x = shot.x / length * speed;
+				shot.y = shot.y / length * speed;
+			}
+			familiar->_velocity = shot;
+			familiar->_friction = 1.0f;
+		}
+	}
+	familiar->_entityCollisionClass = 0;
+}
+
+HOOK_METHOD(Entity_Familiar, ai_chubby, () -> void) {
+	if (!repentogonOptions.vfLilPortalRework && this->_variant == FAMILIAR_LIL_PORTAL) {
+		LilPortalAI(this);
+		return;
+	}
+	super();
+}
+
+HOOK_METHOD(Entity_Familiar, AddCoins, (int coins) -> void) {
+	if (repentogonOptions.vfLilPortalRework || this->_variant != FAMILIAR_LIL_PORTAL) {
+		super(coins);
+		return;
+	}
+
+	int total = this->_coins + coins;
+	this->_coins = total;
+	if (total < 400) {
+		while (total < 300 && total % 100 > 0) {
+			total += 99;
+			this->_coins = total;
+		}
+	}
+	else {
+		this->_coins = 399;
+	}
+	this->_player->AddBlueFlies(1, &this->_pos, nullptr);
+}
+// ----- END LIL PORTAL (1.7.9b) -----
+
 // 1.9.7.11 makes The Siren unable to charm Isaac's Heart, and Lilith's Incubus.
 HOOK_METHOD_PRIORITY(Entity_Familiar, CanCharm, 1000, () -> bool) {
 	if (!repentogonOptions.vfSirenCharmHeartIncubus && (_variant == 62 || _variant == 80)) {

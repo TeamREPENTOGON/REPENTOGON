@@ -830,6 +830,40 @@ static void vf_mega_bean_rework()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// ASM patch out the double tap for Lil Portal if the rework is off.
+static void vf_lil_portal_rework()
+{
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfLilPortalRework;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	char* checkAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_control_shooting_LilPortalDoubleTapCheck);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::control_shooting Lil Portal double tap check at %p\n", checkAddr);
+
+	char* noDoubleTapItem = checkAddr + 0x16 + *(int32_t*)(checkAddr + 0x12); // je rel32 after test al, al
+
+	ASMPatch checkPatch;
+	checkPatch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, noDoubleTapItem)
+		.AddBytes(ByteBuffer().AddAny(checkAddr, 0x7)) // push 0 ; push 0x2a9
+		.AddRelativeJump(checkAddr + 0x7);
+	sASMPatcher.PatchAt(checkAddr, &checkPatch);
+
+	char* indexAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_control_shooting_DoubleTapLaunchIndex);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::control_shooting double tap launch index at %p\n", indexAddr);
+
+	ByteBuffer storeIndex = ByteBuffer().AddAny(indexAddr, 0x6); // mov [ebp - x], eax
+
+	ASMPatch indexPatch;
+	indexPatch.AddBytes(storeIndex)
+		.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, indexAddr + 0x6)
+		.AddBytes("\xB8\x01").AddZeroes(3) // mov eax, 1
+		.AddBytes(storeIndex)
+		.AddRelativeJump(indexAddr + 0x6);
+	sASMPatcher.PatchAt(indexAddr, &indexPatch);
+}
+
 static void __stdcall asm_star_of_bethlehem_player_in_aura(Entity_Player* player)
 {
 	if (!repentogonOptions.vfStarOfBethlehemHallowedGroundBoost) {
@@ -1244,4 +1278,5 @@ void ASMVanillaFeatures()
 
 	// 1.9.7.4
 	vf_abyss_rework();
+	vf_lil_portal_rework();
 }

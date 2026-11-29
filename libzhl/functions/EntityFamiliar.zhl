@@ -130,6 +130,15 @@ __thiscall void Entity_Familiar::ai_abyss_locust();
 "83b9????????008b81????????56":
 __thiscall int Entity_Familiar::GetCollisionInterval();
 
+"558bec6aff68????????64a1????????5083ec705657a1????????33c5508d45??64a3????????8bf9897d??e8":
+__thiscall void Entity_Familiar::ai_chubby();
+
+"56578bf98b8f????????8bb1":
+__thiscall bool Entity_Familiar::ShouldAddToConjoinedGello();
+
+"568bf1e8????????84c074??8b8e":
+__thiscall Entity_Familiar* Entity_Familiar::GetConjoinedGello();
+
 struct Entity_Familiar depends (ColorMod, ItemConfig_Item, NPCAI_Pathfinder, Vector, Entity_Player, HitList) : public Entity {
 {{
 	inline Entity_Player* GetPlayer() { return this->_player; }
@@ -146,6 +155,7 @@ struct Entity_Familiar depends (ColorMod, ItemConfig_Item, NPCAI_Pathfinder, Vec
 	bool _isDelayed : 0xd75;
 	bool _isTemporary : 0xd76;
 	int _fireCooldown : 0xd4c;
+	int _shootDir : 0xd58;
 	int _coins : 0xd7c;
 	int _hearts : 0xd80;
 	int _keys : 0xd84;
@@ -234,3 +244,6 @@ struct Entity_Familiar depends (ColorMod, ItemConfig_Item, NPCAI_Pathfinder, Vec
 
 "68(????????)68????????6a0050e8????????8bf083c414c786????????0f000000":
 reference void* EntityFamiliarRTTI;
+
+"833d(????????)00538b5d":
+reference int g_ForcedEntityCollisionsCount;
