@@ -1100,6 +1100,25 @@ static void vf_restock_machine_single_restock()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// 1.9.7.9 lowers the number of times Eden's Blessing can stack items from 10 to 2.
+static void vf_edens_blessing_item_cap()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_InitPostLevelInitStats_EdensBlessingItemCap);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::InitPostLevelInitStats Eden's Blessing item cap at %p\n", addr);
+
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfEdensBlessingItemCap;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	ASMPatch patch;
+	patch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddBytes("\x75\x05") // jnz +5
+		.AddBytes("\xB9\x0A").AddZeroes(3) // mov ecx, 10
+		.AddBytes(ByteBuffer().AddAny(addr, 0x5)) // cmp eax, ecx; cmova eax, ecx
+		.AddRelativeJump(addr + 0x5);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1221,6 +1240,7 @@ void ASMVanillaFeatures()
 	vf_mega_bean_rework();
 	vf_card_reading_shop_portal();
 	vf_restock_machine_single_restock();
+	vf_edens_blessing_item_cap();
 
 	// 1.9.7.4
 	vf_abyss_rework();
