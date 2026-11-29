@@ -1043,6 +1043,17 @@ HOOK_METHOD(Entity_Familiar, CanBlockProjectiles, () -> bool) {
 }
 // ----- END ABYSS (1.7.9b) -----
 
+void VanillaBerkanoUse(Entity_Player* player) {
+	player->AddBlueFlies(3, &player->_pos, nullptr);
+	for (int i = 0; i < 3; ++i) {
+		const float distance = AbyssRandomFloat() * 40.0f;
+		const Vector direction = AbyssRandomVector();
+		Vector position(direction.x * distance + player->_pos.x, direction.y * distance + player->_pos.y);
+		Vector target(0.0f, 0.0f);
+		player->ThrowBlueSpider(&position, &target);
+	}
+}
+
 // ----- LIL PORTAL (1.7.9b) -----
 static constexpr unsigned int FAMILIAR_LIL_PORTAL = 232;
 static constexpr int FLAG_PORTAL_LINKED = 0x20000;
