@@ -293,6 +293,10 @@ HOOK_METHOD(LuaEngine, Init, (bool Debug) -> void) {
 	lua::ffi::CData[lua::ffi::CDataID::ENTITY_CONFIG_PLAYER_PTR] = lua_ctypeid(L, "EntityConfigPlayerPtr");
 	lua::ffi::CData[lua::ffi::CDataID::ENTITY_CONFIG_BABY] = lua_ctypeid(L, "EntityConfigBaby");
 	lua::ffi::CData[lua::ffi::CDataID::ENTITY_CONFIG_BABY_PTR] = lua_ctypeid(L, "EntityConfigBabyPtr");
+	lua::ffi::CData[lua::ffi::CDataID::ENTITY_CONFIG_BOSS] = lua_ctypeid(L, "EntityConfigBoss");
+	lua::ffi::CData[lua::ffi::CDataID::ENTITY_CONFIG_BOSS_PTR] = lua_ctypeid(L, "EntityConfigBossPtr");
+	lua::ffi::CData[lua::ffi::CDataID::ENTITY_CONFIG_BOSS_ALT] = lua_ctypeid(L, "EntityConfigBossAlt");
+	lua::ffi::CData[lua::ffi::CDataID::ENTITY_CONFIG_BOSS_ALT_PTR] = lua_ctypeid(L, "EntityConfigBossAltPtr");
 	lua::ffi::CData[lua::ffi::CDataID::SEEDS] = lua_ctypeid(L, "Seeds");
 	lua::ffi::CData[lua::ffi::CDataID::SEEDS_PTR] = lua_ctypeid(L, "SeedsPtr");
 	lua::ffi::CData[lua::ffi::CDataID::FONT] = lua_ctypeid(L, "Font");

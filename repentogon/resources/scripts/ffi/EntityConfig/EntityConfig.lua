@@ -6,6 +6,7 @@ ffi.cdef [[
     int L_EntityConfig_GetBabyCount();
     int L_EntityConfig_GetEdenHairCount();
     const char* L_EntityConfig_GetEdenHair(int);
+    struct EntityConfigBoss* L_EntityConfig_GetBoss(int);
 ]]
 
 local repentogon = ffidll
@@ -42,4 +43,16 @@ EntityConfig = {
         local result = ffi.string(hair)
         return result
     end,
+    GetBoss = function(id)
+        id = ffichecks.checkinteger(1, id)
+        local result = repentogon.L_EntityConfig_GetBoss(id)
+        if not result then
+            ffichecks.argerror(1, "index out of range", 2)
+        end
+
+        return result
+    end,
+    GetMaxBossID = function()
+        return repentogon.L_EntityConfig_GetBossCount() - 1
+    end
 }

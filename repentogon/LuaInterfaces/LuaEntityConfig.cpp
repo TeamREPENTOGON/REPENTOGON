@@ -34,6 +34,18 @@ MOD_EXPORT int L_EntityConfig_GetEdenHairCount() {
 	return (int)g_Manager->GetEntityConfig()->_edenHair.size();
 }
 
+MOD_EXPORT EntityConfig_Boss* L_EntityConfig_GetBoss(int idx)
+{
+    auto& bosses = *g_Manager->GetEntityConfig()->GetBosses();
+    bool inRange = (size_t)idx < bosses.size();
+    return inRange ? &bosses[idx] : nullptr;
+}
+
+MOD_EXPORT int L_EntityConfig_GetBossCount()
+{
+    return g_Manager->GetEntityConfig()->GetBosses()->size();
+}
+
 /*
 * EntityConfigEntity Functions
 */
@@ -152,3 +164,18 @@ MOD_EXPORT EntityConfig_Player* L_EntityConfigPlayer_GetTaintedCounterpart(Entit
 
 	return g_Manager->GetEntityConfig()->GetPlayer(counterpartID);
 }
+
+#pragma region EntityConfigBoss
+
+MOD_EXPORT EntityConfig_Boss_Alt* L_EntityConfigBoss_GetAlt(EntityConfig_Boss* boss, int idx)
+{
+    bool inRange = (size_t)idx < boss->alts.size();
+    return inRange ? &boss->alts[idx] : nullptr;
+}
+
+MOD_EXPORT int L_EntityConfigBoss_GetNumAlt(EntityConfig_Boss* boss)
+{
+    return boss->alts.size();
+}
+
+#pragma endregion

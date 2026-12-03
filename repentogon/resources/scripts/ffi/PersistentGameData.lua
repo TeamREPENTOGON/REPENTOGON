@@ -7,6 +7,7 @@ ffi.cdef [[
     struct PersistentGameData* L_PersistentGameData_Get();
     bool L_PersistentGameData_AddBestiaryKill(struct PersistentGameData*, int, int);
     void L_PersistentGameData_AddBossKilled(struct PersistentGameData*, int);
+    bool L_PersistentGameData_IsBossKilled(struct PersistentGameData*, int);
     int L_PersistentGameData_GetBestiaryDeathCount(struct PersistentGameData*, int, int);
     int L_PersistentGameData_GetBestiaryEncounterCount(struct PersistentGameData*, int, int);
     int L_PersistentGameData_GetBestiaryKillCount(struct PersistentGameData*, int, int);
@@ -31,8 +32,9 @@ rawset(Isaac, "GetPersistentGameData", function()
 end)
 
 local function CheckBossID(arg, id)
-    if id > 103 or id < 1 then
-        ffichecks.argerror(arg, string.format("expected BossType between 1 and 103 inclusive, got %d", id), 3)
+    local maxId = repentogon.L_EntityConfig_GetBossCount() - 1;
+    if id > maxId or id < 1 then
+        ffichecks.argerror(arg, string.format("expected BossType between 1 and %d inclusive, got %d", maxId, id), 3)
     end
 end
 
@@ -84,7 +86,7 @@ PersistentGameDataMT = {
     IsBossKilled = function(self, boss)
         boss = ffichecks.checkinteger(1, boss)
         CheckBossID(1, boss)
-        return ffi.getprivate(self, "Bosses")[boss]
+        return repentogon.L_PersistentGameData_IsBossKilled(self, boss)
     end,
     IsChallengeCompleted = function(self, challenge)
         challenge = ffichecks.checkinteger(1, challenge)
