@@ -65,7 +65,6 @@ CostumeSpriteDescMT = {
     end,
 }
 
-setmetatable(CostumeSpriteDescMT, { __index = function() end })
 CostumeSpriteDescMT.__index = CostumeSpriteDescMT
 
 ffi.metatype("struct CostumeSpriteDesc", CostumeSpriteDescMT)

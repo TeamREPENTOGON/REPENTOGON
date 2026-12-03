@@ -114,7 +114,6 @@ FontMT = {
     end,
 }
 
-setmetatable(FontMT, { __index = function() end })
 FontMT.__index = FontMT
 
 local FontT = ffi.metatype("struct Font", FontMT)

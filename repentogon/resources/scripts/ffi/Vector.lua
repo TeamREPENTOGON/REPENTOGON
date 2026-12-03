@@ -187,7 +187,6 @@ VectorMT = {
     end
 }
 
-setmetatable(VectorMT, { __index = function() end })
 VectorMT.__index = VectorMT
 
 local VectorT = ffi.metatype("struct Vector", VectorMT)

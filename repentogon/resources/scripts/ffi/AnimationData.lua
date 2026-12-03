@@ -84,7 +84,6 @@ AnimationDataMT = {
     end,
 }
 
-setmetatable(AnimationDataMT, { __index = function() end })
 AnimationDataMT.__index = AnimationDataMT
 
 local AnimationDataT = ffi.metatype("struct AnimationData", AnimationDataMT)

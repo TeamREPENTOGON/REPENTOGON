@@ -37,7 +37,6 @@ LootListMT = {
     end,
 }
 
-setmetatable(LootListMT, { __index = function() end })
 LootListMT.__index = LootListMT
 
 local LootListT = ffi.metatype("struct LootList", LootListMT)

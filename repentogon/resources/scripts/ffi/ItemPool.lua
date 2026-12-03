@@ -477,7 +477,6 @@ ItemPoolMT = {
     end,
 }
 
-setmetatable(ItemPoolMT, { __index = function() end })
 ItemPoolMT.__index = ItemPoolMT
 
 ffi.metatype("struct ItemPool", ItemPoolMT)

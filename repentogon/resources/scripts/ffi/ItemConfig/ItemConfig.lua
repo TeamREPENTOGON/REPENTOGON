@@ -88,7 +88,6 @@ ItemConfigMT = {
     end,
 }
 
-setmetatable(ItemConfigMT, { __index = function() end })
 ItemConfigMT.__index = ItemConfigMT
 
 ffi.metatype("struct ItemConfig", ItemConfigMT)

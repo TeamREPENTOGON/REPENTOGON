@@ -255,7 +255,6 @@ local RngMT = {
     end
 }
 
-setmetatable(RngMT, { __index = function() end })
 RngMT.__index = RngMT
 
 local RngT = ffi.metatype("struct RNG", RngMT)

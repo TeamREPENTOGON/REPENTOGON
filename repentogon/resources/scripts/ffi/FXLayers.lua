@@ -18,7 +18,6 @@ FXLayersMT = {
     end,
 }
 
-setmetatable(FXLayersMT, { __index = function() end })
 FXLayersMT.__index = function(self, key)
     return FXLayersMT[key]
 end

@@ -30,8 +30,6 @@ RoomConfigRoomMT = {
     __type = "RoomConfigRoom",
 }
 
-setmetatable(RoomConfigRoomMT, { __index = function() end })
-
 RoomConfigRoomMT.__index = function(self, key)
     if key == "Name" then
         return ffichecks.stdstring(ffi.getprivate(self, "NameString"))

@@ -118,7 +118,6 @@ MultiShotParamsMT = {
     end,
 }
 
-setmetatable(MultiShotParamsMT, { __index = function() end })
 MultiShotParamsMT.__index = MultiShotParamsMT
 
 ffi.metatype("struct MultiShotParams", MultiShotParamsMT)

@@ -19,7 +19,6 @@ PocketItemMT = {
     end,
 }
 
-setmetatable(PocketItemMT, { __index = function() end })
 PocketItemMT.__index = PocketItemMT
 
 ffi.metatype("struct PocketItem", PocketItemMT)

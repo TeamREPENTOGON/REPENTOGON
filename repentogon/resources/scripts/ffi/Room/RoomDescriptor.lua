@@ -170,8 +170,6 @@ RoomDescriptorMT = {
     end,
 }
 
-setmetatable(RoomDescriptorMT, { __index = function() end })
-
 local FLAG_BITS = {
     Clear                   = 0x01,
     PressurePlatesTriggered = 0x02,

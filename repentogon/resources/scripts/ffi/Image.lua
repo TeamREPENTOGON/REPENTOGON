@@ -141,9 +141,6 @@ ImageMT = {
     end,
 }
 
-setmetatable(ImageMT, {
-    __index = function() end,
-})
 ImageMT.__index = ImageMT
 
 local ImageT = ffi.metatype("struct Image", ImageMT)

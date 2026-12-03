@@ -33,7 +33,6 @@ ShapeMT = {
     end,
 }
 
-setmetatable(ShapeMT, { __index = function() end })
 ShapeMT.__index = ShapeMT
 
 local ShapeT = ffi.metatype("struct Shape", ShapeMT)

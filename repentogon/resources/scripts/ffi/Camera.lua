@@ -40,7 +40,6 @@ CameraMT = {
     end
 }
 
-setmetatable(CameraMT, { __index = function() end })
 CameraMT.__index = CameraMT
 
 local CameraT = ffi.metatype("struct Camera", CameraMT)

@@ -9,7 +9,6 @@ HomingLaserMT = {
     __type = "HomingLaser",
 }
 
-setmetatable(HomingLaserMT, { __index = function() end })
 HomingLaserMT.__index = HomingLaserMT
 
 local HomingLaserT = ffi.metatype("struct HomingLaser", HomingLaserMT)

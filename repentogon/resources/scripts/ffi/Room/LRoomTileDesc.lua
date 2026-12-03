@@ -39,7 +39,6 @@ LRoomTileDescMT = {
     end,
 }
 
-setmetatable(LRoomTileDescMT, { __index = function() end })
 LRoomTileDescMT.__index = LRoomTileDescMT
 
 local LRoomTileDescT = ffi.metatype("struct LRoomTileDesc", LRoomTileDescMT)

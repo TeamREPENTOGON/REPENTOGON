@@ -34,7 +34,6 @@ NullFrameMT = {
     end
 }
 
-setmetatable(NullFrameMT, { __index = function() end })
 NullFrameMT.__index = NullFrameMT
 
 local NullFrameT = ffi.metatype("struct NullFrame", NullFrameMT)

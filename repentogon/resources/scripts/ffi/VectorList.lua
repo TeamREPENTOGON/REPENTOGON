@@ -25,7 +25,6 @@ function VectorListMT:Get(idx)
     local result = ffi.ptradd(ffi.getprivate(self, "_first"), idx) return result
 end
 
-setmetatable(VectorListMT, { __index = function() end })
 VectorListMT.__index = function(self, key)
     if key == "Size" then
         return el_size(self)

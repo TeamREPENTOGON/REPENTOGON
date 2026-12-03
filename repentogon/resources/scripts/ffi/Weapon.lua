@@ -94,7 +94,6 @@ WeaponMT = {
     end,
 }
 
-setmetatable(WeaponMT, { __index = function() end })
 WeaponMT.__index = WeaponMT
 
 ffi.metatype("struct Weapon", WeaponMT)

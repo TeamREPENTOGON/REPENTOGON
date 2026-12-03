@@ -50,7 +50,6 @@ HUDMessageMT = {
     end,
 }
 
-setmetatable(HUDMessageMT, { __index = function() end })
 HUDMessageMT.__index = HUDMessageMT
 
 ffi.metatype("struct HUDMessage", HUDMessageMT)

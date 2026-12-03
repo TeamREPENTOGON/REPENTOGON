@@ -106,7 +106,6 @@ ProceduralEffectMT = {
     end,
 }
 
-setmetatable(ProceduralEffectMT, { __index = function() end })
 ProceduralEffectMT.__index = ProceduralEffectMT
 
 ffi.metatype("struct ProceduralEffect", ProceduralEffectMT)

@@ -46,7 +46,6 @@ PlayerHUDHeartMT = {
     end,
 }
 
-setmetatable(PlayerHUDHeartMT, { __index = function() end })
 PlayerHUDHeartMT.__index = PlayerHUDHeartMT
 
 ffi.metatype("struct PlayerHUDHeart", PlayerHUDHeartMT)

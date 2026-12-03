@@ -441,9 +441,6 @@ SpriteMT = {
     end,
 }
 
-setmetatable(SpriteMT, {
-    __index = function() end,
-})
 SpriteMT.__index = SpriteMT
 
 SpriteMT.__propget = {}

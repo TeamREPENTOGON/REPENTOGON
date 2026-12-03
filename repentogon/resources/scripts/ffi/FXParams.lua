@@ -22,7 +22,6 @@ FXParamsMT = {
     __type = "FXParams",
 }
 
-setmetatable(FXParamsMT, { __index = function() end })
 FXParamsMT.__index = function(self, key)
     if key == "ColorModifier" then
         -- It was discovered in rep+ that FXParams does not actually contain a ColorModState, its KColor+floats, and KColor gained a new field.

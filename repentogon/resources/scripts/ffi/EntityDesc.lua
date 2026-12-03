@@ -83,7 +83,6 @@ EntityDescMT = {
     end,
 }
 
-setmetatable(EntityDescMT, { __index = function() end })
 EntityDescMT.__index = EntityDescMT
 
 local EntityDescT = ffi.metatype("struct EntityDesc", EntityDescMT)

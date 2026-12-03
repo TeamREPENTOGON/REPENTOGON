@@ -370,7 +370,6 @@ RoomConfigSetMT = {
     end,
 }
 
-setmetatable(RoomConfigSetMT, { __index = function() end })
 RoomConfigSetMT.__index = function(self, key)
     if key == "Size" then
         return GetSize(self)

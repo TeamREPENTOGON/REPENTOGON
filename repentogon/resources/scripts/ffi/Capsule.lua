@@ -59,7 +59,6 @@ CapsuleMT = {
     end,
 }
 
-setmetatable(CapsuleMT, { __index = function() end })
 CapsuleMT.__index = CapsuleMT
 
 local CapsuleT = ffi.metatype("struct Capsule", CapsuleMT)

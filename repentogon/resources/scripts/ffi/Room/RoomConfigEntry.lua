@@ -51,9 +51,6 @@ RoomConfigEntryMT = {
     __type = "RoomConfigEntry",
 }
 
-setmetatable(RoomConfigEntryMT, {
-    __index = function() end,
-})
 RoomConfigEntryMT.__index = RoomConfigEntryMT
 
 local RoomConfigEntryT = ffi.metatype("struct RoomConfigEntry", RoomConfigEntryMT)

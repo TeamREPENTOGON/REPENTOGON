@@ -20,7 +20,6 @@ MinimapMT = {
     __type = "Minimap",
 }
 
-setmetatable(MinimapMT, { __index = function() end })
 MinimapMT.__index = MinimapMT
 
 local MinimapT = ffi.metatype("struct Minimap", MinimapMT)

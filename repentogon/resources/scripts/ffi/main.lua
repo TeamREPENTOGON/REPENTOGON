@@ -431,14 +431,20 @@ lffi.metatype = ffi_metatype
 local function IndexCall(t, _, k)
 	return t[k]
 end
+local function NilIndex() end
 for _, mt in ipairs(metatypes) do
 	local index = rawget(mt, "__index")
 	if type(index) == "table" then
 		local meta = getmetatable(index)
 		if meta == nil then
-			setmetatable(index, { __call = IndexCall })
-		elseif rawget(meta, "__call") == nil then
+			meta = {}
+			setmetatable(index, meta)
+		end
+		if rawget(meta, "__call") == nil then
 			meta.__call = IndexCall
+		end
+		if rawget(meta, "__index") == nil then
+			meta.__index = NilIndex
 		end
 	end
 end

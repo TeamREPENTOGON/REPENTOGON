@@ -13,7 +13,6 @@ StageTransitionMT = {
     __type = "StageTransition",
 }
 
-setmetatable(StageTransitionMT, { __index = function() end })
 StageTransitionMT.__index = StageTransitionMT
 
 local StageTransitionT = ffi.metatype("struct StageTransition", StageTransitionMT)

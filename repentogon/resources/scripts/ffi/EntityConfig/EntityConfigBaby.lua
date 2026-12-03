@@ -27,7 +27,6 @@ EntityConfigBabyMT = {
     end,
 }
 
-setmetatable(EntityConfigBabyMT, { __index = function() end })
 EntityConfigBabyMT.__index = EntityConfigBabyMT
 
 ffi.metatype("struct EntityConfigBaby", EntityConfigBabyMT)

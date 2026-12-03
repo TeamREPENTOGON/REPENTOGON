@@ -15,7 +15,6 @@ RailManagerMT = {
     end,
 }
 
-setmetatable(RailManagerMT, { __index = function() end })
 RailManagerMT.__index = function(self, key)
     return RailManagerMT[key]
 end

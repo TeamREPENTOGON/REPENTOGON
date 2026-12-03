@@ -71,7 +71,6 @@ LevelGeneratorMT = {
     end,
 }
 
-setmetatable(LevelGeneratorMT, { __index = function() end })
 LevelGeneratorMT.__index = LevelGeneratorMT
 
 ffi.metatype("struct LevelGenerator", LevelGeneratorMT)

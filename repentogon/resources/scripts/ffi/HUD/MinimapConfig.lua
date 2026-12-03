@@ -75,7 +75,6 @@ MinimapConfigMT = {
     end,
 }
 
-setmetatable(MinimapConfigMT, { __index = function() end })
 MinimapConfigMT.__index = MinimapConfigMT
 
 ffi.metatype("struct MinimapConfig", MinimapConfigMT)

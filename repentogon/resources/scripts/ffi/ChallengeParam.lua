@@ -143,7 +143,6 @@ ChallengeParamMT = {
     end,
 }
 
-setmetatable(ChallengeParamMT, { __index = function() end })
 ChallengeParamMT.__index = ChallengeParamMT
 
 ffi.metatype("struct ChallengeParam", ChallengeParamMT)

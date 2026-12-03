@@ -73,7 +73,6 @@ BossPoolMT = {
     end,
 }
 
-setmetatable(BossPoolMT, { __index = function() end })
 BossPoolMT.__index = BossPoolMT
 
 ffi.metatype("struct BossPool", BossPoolMT)
