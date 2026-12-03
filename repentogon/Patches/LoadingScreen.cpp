@@ -4,7 +4,10 @@
 #include "LoadingScreen.h"
 
 #include <chrono>
+#include <condition_variable>
+#include <functional>
 #include <mutex>
+#include <thread>
 #include <Windows.h>
 #include <gl/gl.h>
 
@@ -16,6 +19,7 @@ namespace LoadingScreen {
 	using Clock = std::chrono::steady_clock;
 
 	static constexpr auto frameTime = std::chrono::microseconds(1000000 / 60);
+	static constexpr auto minTaskTime = std::chrono::milliseconds(2);
 
 	static std::atomic<bool> active = false;
 	static std::mutex statusMutex;
@@ -37,6 +41,29 @@ namespace LoadingScreen {
 		if (statusChanged) {
 			modManager->_updateStatusText = status;
 			statusChanged = false;
+		}
+	}
+
+	static thread_local bool isWorker = false;
+	static std::mutex taskMutex;
+	static std::condition_variable taskChanged;
+	static const std::function<void()>* pendingTask = nullptr;
+
+	static void RunOnMainThread(const std::function<void()>& task) {
+		glFinish();
+
+		std::unique_lock lock(taskMutex);
+		pendingTask = &task;
+		taskChanged.notify_all();
+		taskChanged.wait(lock, []() { return pendingTask == nullptr; });
+	}
+
+	static void RunTasksUntil(Clock::time_point deadline) {
+		std::unique_lock lock(taskMutex);
+		while (taskChanged.wait_until(lock, deadline, []() { return pendingTask != nullptr; })) {
+			(*pendingTask)();
+			pendingTask = nullptr;
+			taskChanged.notify_all();
 		}
 	}
 
@@ -75,6 +102,7 @@ namespace LoadingScreen {
 
 		std::atomic<bool> done = false;
 		std::thread worker([&]() {
+			isWorker = true;
 			wglMakeCurrent(dc, workerContext);
 			work();
 			glFinish();
@@ -93,7 +121,7 @@ namespace LoadingScreen {
 			ApplyStatus(modManager);
 			g_Manager->Render();
 
-			std::this_thread::sleep_until(frameStart + frameTime);
+			RunTasksUntil((std::max)(frameStart + frameTime, Clock::now() + minTaskTime));
 		}
 
 		worker.join();
@@ -108,6 +136,14 @@ namespace LoadingScreen {
 	}
 
 	static bool startupDone = false;
+}
+
+HOOK_METHOD(KAGE_Graphics_ImageBase, GetTexelRegion, (int x, int y, uint32_t width, uint32_t height, void* buffer) -> void) {
+	if (LoadingScreen::isWorker) {
+		LoadingScreen::RunOnMainThread([&]() { super(x, y, width, height, buffer); });
+		return;
+	}
+	super(x, y, width, height, buffer);
 }
 
 HOOK_METHOD_PRIORITY(ModManager, LoadConfigs, INT_MIN, () -> void) {
