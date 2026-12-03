@@ -1204,6 +1204,38 @@ static void vf_mother_void_portal()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+static void __stdcall asm_tammys_head_pickup_animation(Entity_Player* player)
+{
+	player->AnimateCollectible(COLLECTIBLE_TAMMYS_HEAD, "Pickup", "PlayerPickupSparkle");
+}
+
+// 1.9.7.4 removes the item pickup animation Tammy's Head plays after firing.
+static void vf_tammys_head_quick_use()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_UseActiveItem_TammysHeadAnimation);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::UseActiveItem Tammy's Head animation at %p\n", addr);
+
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfTammysHeadQuickUse;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch patch;
+	patch.AddBytes(ByteBuffer().AddAny(addr, 0x6)) // mov esi, [ebp - x] (item)
+		.AddBytes("\x83\xFE\x26") // cmp esi, COLLECTIBLE_TAMMYS_HEAD
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, addr + 0x6)
+		.AddBytes(ByteBuffer().AddAny(addr + 0x3A, 0x7)) // cmp byte ptr [ebp - x], 0 
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, addr + 0x6)
+		.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, addr + 0x6)
+		.PreserveRegisters(savedRegisters)
+		.Push(ASMPatch::Registers::EAX) // player
+		.AddInternalCall(asm_tammys_head_pickup_animation)
+		.RestoreRegisters(savedRegisters)
+		.AddRelativeJump(addr + 0x6); // lea ecx, [ebp - x]
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1334,4 +1366,5 @@ void ASMVanillaFeatures()
 	// 1.9.7.4
 	vf_abyss_rework();
 	vf_lil_portal_rework();
+	vf_tammys_head_quick_use();
 }
