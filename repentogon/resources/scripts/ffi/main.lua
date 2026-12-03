@@ -185,6 +185,7 @@ lffi.cdef [[
 	void L_StdString_Assign(struct StdString*, const char*);
 	void L_Isaac_DebugString(const char*);
 	const uint32_t* L_LuaEngine_GetPointerMask();
+    int L_EntityConfig_GetBossCount();
 ]]
 
 local repentogon = ffidll
@@ -388,6 +389,8 @@ loadmodule("EntityConfig.EntityConfigEntity")
 loadmodule("EntityConfig.EntityConfigPlayer")
 loadmodule("EntityConfig.EntityConfigBaby")
 loadmodule("EntityConfig.EntityConfig")
+loadmodule("EntityConfig.EntityConfigBoss")
+loadmodule("EntityConfig.EntityConfigBossAlt")
 loadmodule("ImGui")
 loadmodule("Renderer.Transformer")
 loadmodule("Renderer.SurfaceRenderController")

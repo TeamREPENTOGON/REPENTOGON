@@ -8,6 +8,7 @@
 #include "../LuaInterfaces/_Internals.h"
 #include "../LuaInterfaces/CustomCallbacks.h"
 #include "../VirtualRoomConfig/VirtualRoomSetManager.h"
+#include "../Bosses/BossManager.h"
 #include "../Patches/Stages/VirtualGridRooms.h"
 
 #include "EntitySaveStateManagement.h"
@@ -316,6 +317,7 @@ static inline bool write_save(GameState& gameState, const GameStateSaveInfo& inf
 	}
 
 	ItemPoolManager::__SaveToDisk(fileName, isRerun);
+    BossManager::detail::SaveGameState(info, isRerun);
 	return true;
 }
 
@@ -330,6 +332,7 @@ static inline bool read_save(GameState& gameState, const GameStateSaveInfo& info
 	}
 
 	ItemPoolManager::__LoadFromDisk(fileName, isRerun);
+    BossManager::detail::LoadGameState(info, isRerun);
 	return true;
 }
 
@@ -342,6 +345,7 @@ static inline void delete_save(const GameStateSaveInfo& info, bool isRerun)
 	VirtualRoomSetManager::detail::DeleteSave(info, isRerun);
 	VirtualGridRooms::DeleteGameState(fileName);
 	ESSM::detail::SaveData::DeleteGameState(fileName);
+    BossManager::detail::DeleteGameState(info, isRerun);
 }
 
 /* Level::SaveGameState doesn't write anything to rooms with null RoomDescriptor data

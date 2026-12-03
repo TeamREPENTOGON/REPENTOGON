@@ -27,9 +27,9 @@
 #include "ExtraRenderSteps.h"
 #include "EntityManager.h"
 #include "../SaveStateManagement/EntitySaveStateManagement.h"
+#include "../Bosses/BossManager.h"
 #include "Stages/StagePatches.h"
 #include "Stages/VirtualGridRooms.h"
-
 #include "ASMPatches/ASMBagOfCrafting.h"
 #include "ASMPatches/ASMCallbacks.h"
 #include "ASMPatches/ASMDelirium.h"
@@ -332,6 +332,7 @@ void PerformASMPatches() {
 	MinimapPatches::ApplyPatches();
 	EntitySaveStateManagement::detail::Patches::ApplyPatches();
 	EntityManager::detail::Patches::ApplyPatches();
+    BossManager::detail::ApplyPatches();
 
 	// Lua related
 	ASMPatchLuaGC();

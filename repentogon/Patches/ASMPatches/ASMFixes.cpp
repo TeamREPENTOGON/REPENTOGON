@@ -1,11 +1,14 @@
 #include "IsaacRepentance.h"
 #include "ASMDefinition.h"
 #include "ASMPatcher.hpp"
+#include "HookSystem.h"
 #include "../ASMPatches.h"
+#include "../EntityPlus.h"
 #include "rapidxml.hpp"
 
 #include <cstddef>
 #include <algorithm>
+#include <vector>
 
 static inline void* get_sig_address(const char* signature, const char* location)
 {
@@ -771,6 +774,977 @@ static void fix_familiar_sound_delays()
 	patch_familiar_sound_delay(littleChubby);
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.13) where consumable popups were miniaturized while holding Found Soul.
+// The HUD picked the small per-player co-op pop-up whenever more than one human player existed, and Found Soul counts as one.
+// 1.9.7.13 instead changes this so only online play triggers the mini popups.
+static unsigned int __stdcall asm_item_text_coop_player_count()
+{
+	void** peers = (void**)g_Manager->GetNetplayManager();
+	return peers[0] != peers[1] ? 2 : 0;
+}
+
+static void patch_item_text_coop_player_count(char* addr)
+{
+	ASMPatch patch;
+	patch.AddInternalCall(asm_item_text_coop_player_count)
+		.AddRelativeJump(addr + 0x5);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+static void fix_found_soul_item_text_popup()
+{
+	char* showItemText = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::HUD_ShowItemText_CoopPlayerCount);
+	char* showItemTextCustom = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::HUD_ShowItemTextCustomUTF8_CoopPlayerCount);
+	ZHL::Log("[REPENTOGON] Patching HUD item text co-op popup checks at %p, %p\n", showItemText, showItemTextCustom);
+
+	patch_item_text_coop_player_count(showItemText);
+	patch_item_text_coop_player_count(showItemTextCustom);
+}
+
+static bool __fastcall asm_suplex_has_mega_mush(Entity_Player* player)
+{
+	return player->_temporaryeffects.HasCollectibleEffect(COLLECTIBLE_MEGA_MUSH);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Suplex! could be used during Mega Mush.
+// 1.9.7.13 adds a Mega Mush check to the Suplex! use case, failing the same way as when the player is standing still.
+static void fix_suplex_mega_mush()
+{
+	char* sig = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_UseActiveItem_SuplexCanUse);
+	char* addr = sig + 0x33;
+	char* fail = addr + *(int32_t*)(sig + 0x2F);
+	ZHL::Log("[REPENTOGON] Patching Suplex! Mega Mush check at %p\n", addr);
+
+	ASMPatch patch;
+	patch.Push(ASMPatch::Registers::ECX)
+		.Push(ASMPatch::Registers::EDX)
+		.AddBytes("\x8B\xCE") // mov ecx, esi // player
+		.AddInternalCall(asm_suplex_has_mega_mush)
+		.Pop(ASMPatch::Registers::EDX)
+		.Pop(ASMPatch::Registers::ECX)
+		.AddBytes("\x84\xC0") // test al, al
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, fail)
+		.AddBytes(ByteBuffer().AddAny(addr, 0x6)) // lea eax, [ebp - 0x934]
+		.AddRelativeJump(addr + 0x6);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+static bool __fastcall asm_suplex_damage_fireplace(Entity_Player* player, Entity* collider)
+{
+	if (*collider->GetType() != ENTITY_FIREPLACE)
+		return false;
+
+	EntityRef source(player);
+	collider->TakeDamage(1000.0f, 0, &source, 30);
+	return true;
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Suplex! could grab fireplaces.
+// 1.9.7.13 instead deals 1000 damage to a fireplace the dash runs into and carries on as if nothing was grabbed.
+static void fix_suplex_fireplace_grab()
+{
+	char* sig = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_HandleCollision_SuplexGrab);
+	char* addr = sig + 0xB;
+	char* noGrab = addr + *(int32_t*)(sig + 0x7);
+	char* tryHoldEntity = addr + 0x8 + *(int32_t*)(addr + 0x4);
+	ZHL::Log("[REPENTOGON] Patching Suplex! fireplace grab at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddBytes("\x8B\xCE") // mov ecx, esi // player
+		.AddBytes("\x8B\xD7") // mov edx, edi // collider
+		.AddInternalCall(asm_suplex_damage_fireplace)
+		.AddBytes("\x84\xC0") // test al, al
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, noGrab)
+		.AddBytes(ByteBuffer().AddAny(addr, 0x3)) // push edi; mov ecx, esi
+		.AddInternalCall(tryHoldEntity) // player->TryHoldEntity(collider)
+		.AddRelativeJump(addr + 0x8);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+static bool __fastcall asm_camo_undies_is_mouse_shooting(Entity_Player* player)
+{
+	if (!g_Manager->GetOptions()->_enableMouseControl)
+		return false;
+
+	Vector direction(0.0f, 0.0f);
+	return player->GetMouseShootingDirection(&direction, false);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Camo Undies would not uncloak when shooting with the mouse.
+static void fix_camo_undies_mouse_shooting()
+{
+	char* sig = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_Update_CamoUndiesShootCheck);
+	char* addr = sig + 0x9;
+	char* removeEffect = sig + 0xF;
+	char* keepEffect = removeEffect + *(int32_t*)(sig + 0xB);
+	ZHL::Log("[REPENTOGON] Patching Camo Undies mouse shooting check at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, removeEffect)
+		.AddBytes("\x8B\xCF") // mov ecx, edi // player
+		.AddInternalCall(asm_camo_undies_is_mouse_shooting)
+		.AddBytes("\x84\xC0") // test al, al
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, removeEffect)
+		.AddRelativeJump(keepEffect);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+static void __fastcall asm_eye_of_the_occult_mouse_direction(Entity_Player* player, Vector* direction)
+{
+	player->GetMouseShootingDirection(direction, false);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Eye of the Occult not working with mouse controls.
+static void fix_eye_of_the_occult_mouse_direction()
+{
+	char* sig = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityTear_Update_EyeOfTheOccultAimDirection);
+	char* addr = sig + 0x13;
+	char* vectorAssign = sig + 0x18 + *(int32_t*)(sig + 0x14);
+	ZHL::Log("[REPENTOGON] Patching Eye of the Occult mouse direction at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddInternalCall(vectorAssign) // direction = player->GetShootingInput()
+		.AddBytes(ByteBuffer().AddAny(sig + 0xD, 0x6)) // lea ecx, [ebp - direction]
+		.AddBytes("\x8B\xD1") // mov edx, ecx
+		.AddBytes(ByteBuffer().AddAny(sig + 0x18, 0x6)) // mov ecx, [ebp - player]
+		.AddInternalCall(asm_eye_of_the_occult_mouse_direction)
+		.AddRelativeJump(sig + 0x18);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+static bool __fastcall asm_dark_esau_collision_can_damage_player(Entity_Player* player, Entity* darkEsau)
+{
+	Entity* playerDarkEsau = player->_darkEsau.GetReference();
+	return !playerDarkEsau || playerDarkEsau == darkEsau || playerDarkEsau == darkEsau->GetParent()
+		|| playerDarkEsau == darkEsau->GetChild() || darkEsau->GetSpawnerEntity() == player;
+}
+
+static bool __fastcall asm_dark_esau_source_can_damage_player(Entity_Player* player, Entity* source)
+{
+	if (!source || *source->GetType() != ENTITY_DARK_ESAU)
+		return true;
+
+	Entity* playerDarkEsau = player->_darkEsau.GetReference();
+	if (source == playerDarkEsau)
+		return true;
+	if (playerDarkEsau && (source->GetParent() == playerDarkEsau || source->GetChild() == playerDarkEsau))
+		return true;
+
+	Entity* spawner = source->GetSpawnerEntity();
+	return spawner == player || spawner == playerDarkEsau;
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Tainted Jacob could not be damaged by the extra Dark Esau from Birthright.
+// Dark Esau's contact damage only applied if it was exactly the player's own Dark Esau, which the birthright Dark Esau doesn't count as.
+// 1.9.7.13 replaces that with two checks, and contact damage must pass both:
+// * Collision: a Dark Esau can hurt the player if: 
+//   - the player has no Dark Esau
+//   - it is the player's own Dark Esau or that Dark Esau's parent/child
+//   - the player spawned it
+// * TakeDamage: damage sourced from a Dark Esau is rejected unless:
+//   - it is the player's own Dark Esau or that Dark Esau's parent/child
+//   - it was spawned by the player or by the player's own Dark Esau
+static void fix_dark_esau_birthright_damage()
+{
+	char* collisionSig = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_HandleCollision_DarkEsauPlayerCheck);
+	char* collisionAddr = collisionSig + 0x23;
+	char* noCollisionDamage = collisionAddr + 0x12 + *(int32_t*)(collisionAddr + 0xE);
+	ZHL::Log("[REPENTOGON] Patching Dark Esau player collision check at %p\n", collisionAddr);
+
+	ASMPatch collisionPatch;
+	collisionPatch.AddBytes(ByteBuffer().AddAny(collisionAddr, 0x6)) // mov eax, [ebp - player]
+		.Push(ASMPatch::Registers::ECX)
+		.Push(ASMPatch::Registers::EDX)
+		.AddBytes("\x8B\xC8") // mov ecx, eax // player
+		.AddBytes("\x8B\xD7") // mov edx, edi // dark esau
+		.AddInternalCall(asm_dark_esau_collision_can_damage_player)
+		.Pop(ASMPatch::Registers::EDX)
+		.Pop(ASMPatch::Registers::ECX)
+		.AddBytes("\x84\xC0") // test al, al
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, noCollisionDamage)
+		.AddRelativeJump(collisionAddr + 0x12);
+	sASMPatcher.PatchAt(collisionAddr, &collisionPatch);
+
+	char* takeDamageSig = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_TakeDamage_DarkEsauSourceCheck);
+	char* takeDamageAddr = takeDamageSig + 0x10;
+	char* noDamage = takeDamageAddr + 0xD + *(int32_t*)(takeDamageAddr + 0x9);
+	ZHL::Log("[REPENTOGON] Patching Dark Esau damage source check at %p\n", takeDamageAddr);
+
+	ASMPatch takeDamagePatch;
+	takeDamagePatch.AddBytes("\x8B\xCF") // mov ecx, edi // player
+		.AddBytes("\x8B\x56\x24") // mov edx, [esi + 0x24] // source->_entity
+		.AddInternalCall(asm_dark_esau_source_can_damage_player)
+		.AddBytes("\x84\xC0") // test al, al
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, noDamage)
+		.AddBytes(ByteBuffer().AddAny(takeDamageAddr, 0x7)) // cmp byte ptr [edi + 0x173], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, noDamage)
+		.AddRelativeJump(takeDamageAddr + 0xD);
+	sASMPatcher.PatchAt(takeDamageAddr, &takeDamagePatch);
+}
+
+static bool __fastcall asm_camillo_jr_can_fire(Entity_NPC* npc)
+{
+	return g_Game->GetCurrentRoom()->GetCamera()->IsPosVisible(npc->GetPosition());
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Camillo Jr. could fire from offscreen.
+// The patch notes say "Greed Mode" but it actually applies in every mode.
+static void fix_camillo_jr_offscreen_fire()
+{
+	char* sig = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_AiTumor_CamilloJrShootEvent);
+	char* addr = sig + 0x1A;
+	char* skipShoot = addr + 0x6 + *(int32_t*)(addr + 0x2);
+	ZHL::Log("[REPENTOGON] Patching Camillo Jr. offscreen shoot check at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, skipShoot)
+		.AddBytes("\x8B\xCF") // mov ecx, edi // npc
+		.AddInternalCall(asm_camillo_jr_can_fire)
+		.AddBytes("\x84\xC0") // test al, al
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, skipShoot)
+		.AddRelativeJump(addr + 0x6);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where ice shards from frozen enemies could freeze and damage friendly monsters.
+// The shards are tears spawned with no spawner. 1.9.7.13 instead sets each shard's spawner type to ENTITY_PLAYER.
+static void fix_frozen_enemy_ice_shard_spawner_type()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_UpdateFrozenEnemy_IceShardSpawn);
+	ZHL::Log("[REPENTOGON] Patching frozen enemy ice shard spawner type at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddBytes(ByteBuffer().AddAny(addr, 0xA)) // mov dword ptr [esi + 0x418], 0.2f
+		.AddBytes("\xC7\x46\x34").AddBytes(ByteBuffer().AddInteger<int32_t>(ENTITY_PLAYER, false)) // mov dword ptr [esi + 0x34], ENTITY_PLAYER // tear->_spawnerType
+		.AddRelativeJump(addr + 0xA);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Red Poops had a deadzone in the center where they would not damage the player.
+// 1.9.7.13 raises the hurt radii from 18/22 to 18.5/22.5.
+static const float s_redPoopPlayerHurtRadius = 18.5f;
+static const float s_redPoopHurtRadius = 22.5f;
+
+static void fix_red_poop_hurt_radius()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::GridEntityPoop_Update_RedPoopHurtRadius);
+	ZHL::Log("[REPENTOGON] Patching red poop hurt radius at %p\n", addr);
+
+	const float* playerRadius = &s_redPoopPlayerHurtRadius;
+	const float* radius = &s_redPoopHurtRadius;
+	sASMPatcher.FlatPatch(addr + 0x4, (const char*)&playerRadius, sizeof(playerRadius)); // movss xmm2, [18.0f] -> [18.5f]
+	sASMPatcher.FlatPatch(addr + 0xE, (const char*)&radius, sizeof(radius)); // movss xmm1, [22.0f] -> [22.5f]
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Consolation Prize always dropped mana for Tainted ???.
+// Consolation Prize doesn't account for Tainted ???'s mana, instead only accounting for his 0 bombs.
+static void fix_consolation_prize_tainted_blue_baby()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_AddCollectible_ConsolationPrizeBombCount);
+	ZHL::Log("[REPENTOGON] Patching Consolation Prize bomb count at %p\n", addr);
+
+	ASMPatch patch;
+	patch.Push(ASMPatch::Registers::ECX)
+		.AddBytes("\x8B\x8E").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity_Player, _numBombs), false)) // mov ecx, [esi + _numBombs]
+		.AddBytes("\x83\xF8").AddBytes(ByteBuffer().AddByte(PLAYER_BLUEBABY_B)) // cmp eax, PLAYER_BLUEBABY_B // eax = player->_playerType
+		.AddBytes("\x0F\x44\x8E").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity_Player, _poopMana), false)) // cmove ecx, [esi + _poopMana]
+		.AddBytes("\x66\x0F\x6E\xC1") // movd xmm0, ecx
+		.Pop(ASMPatch::Registers::ECX)
+		.AddRelativeJump(addr + 0x8);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Dream Catcher showed the wrong Treasure Room items on the Alt Path with More Options.
+// The Dream Catcher's preview would show the treasure room's layout for More Options, 
+// but always picked it from the Special Rooms set, not the Alt Path's.
+// 1.9.7.13 instead picks it from the current Alt Path stage's room set.
+// (Note that as Dream Catcher only supports two items, one is still missing.)
+static int __stdcall asm_dream_catcher_treasure_room_stage()
+{
+	const int stageType = g_Game->_stageType;
+	if (stageType != STAGETYPE_REPENTANCE && stageType != STAGETYPE_REPENTANCE_B)
+		return STB_SPECIAL_ROOMS;
+
+	const int offset = stageType == STAGETYPE_REPENTANCE ? 0 : 1;
+	switch (g_Game->_stage)
+	{
+	case 1:
+	case 2:
+		return STB_DOWNPOUR + offset;
+	case 3:
+	case 4:
+		return STB_MINES + offset;
+	case 5:
+	case 6:
+		return STB_MAUSOLEUM + offset;
+	default:
+		return STB_SPECIAL_ROOMS;
+	}
+}
+
+static void fix_dream_catcher_alt_path_treasure_room()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::NightmareScene_Show_MoreOptionsTreasureRoomStage);
+	ZHL::Log("[REPENTOGON] Patching NightmareScene::Show More Options treasure room stage at %p\n", addr);
+
+	ASMPatch patch;
+	patch.Push(ASMPatch::Registers::EAX) // push eax // shape
+		.AddBytes("\x6A\x04") // push ROOM_TREASURE
+		.Push(ASMPatch::Registers::ECX)
+		.Push(ASMPatch::Registers::EDX)
+		.AddInternalCall(asm_dream_catcher_treasure_room_stage)
+		.Pop(ASMPatch::Registers::EDX)
+		.Pop(ASMPatch::Registers::ECX)
+		.Push(ASMPatch::Registers::EAX) // push stage (was STB_SPECIAL_ROOMS)
+		.AddRelativeJump(addr + 0x5); // push 0 // reduceWeight
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Tainted Bethany would not start with the correct number of stored red hearts in co-op if she was not player one.
+// Her starting red hearts were overwritten by the co-op consumable sync.
+// 1.9.7.13 instead uses AddBloodCharge.
+static void __stdcall asm_tainted_bethany_starting_blood_charge(Entity_Player* player)
+{
+	player->AddBloodCharge(*player->GetRedHearts());
+}
+
+static void fix_tainted_bethany_coop_starting_blood_charge()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_InitPreLevelInitStats_TaintedBethanyBloodCharge);
+	ZHL::Log("[REPENTOGON] Patching Tainted Bethany starting blood charge at %p\n", addr);
+
+	ASMPatch patch;
+	patch.Push(ASMPatch::Registers::EDI) // player
+		.AddInternalCall(asm_tainted_bethany_starting_blood_charge)
+		.AddRelativeJump(addr + 0x11); // mov dword ptr [edi + _maxHearts], 0
+	sASMPatcher.PatchAt(addr + 0x5, &patch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Bethany's starting Book of Virtues did not count towards the Bookworm transformation.
+// The innate Book of Virtues doesn't count; 1.9.7.13 instead counts it during PostLevelInitStats.
+static void __stdcall asm_bethany_starting_book_of_virtues_bookworm(Entity_Player* player, int playerType)
+{
+	if (playerType == PLAYER_BETHANY && player->HasCollectible(COLLECTIBLE_BOOK_OF_VIRTUES, false))
+		player->IncrementPlayerFormCounter(10, 1);
+}
+
+static void fix_bethany_starting_book_of_virtues_bookworm()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_InitPreLevelInitStats_TaintedBethanyBloodCharge);
+	ZHL::Log("[REPENTOGON] Patching Bethany starting Book of Virtues Bookworm counter at %p\n", addr);
+
+	char* notTaintedBethany = addr + 0x5 + *(int8_t*)(addr + 0x4);
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch patch;
+	patch.PreserveRegisters(savedRegisters)
+		.Push(ASMPatch::Registers::EAX) // playerType
+		.Push(ASMPatch::Registers::EDI) // player
+		.AddInternalCall(asm_bethany_starting_book_of_virtues_bookworm)
+		.RestoreRegisters(savedRegisters)
+		.AddBytes("\x83\xF8\x24") // cmp eax, PLAYER_BETHANY_B
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, notTaintedBethany)
+		.AddRelativeJump(addr + 0x5);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Keeper and Tainted Keeper could gain infinite health with Mother's Kiss.
+// Each Mother's Kiss raises Keeper's health limit with no upper bound.
+// 1.9.7.13 instead properly caps Keeper at 12 containers. Birthright and Greed's Gullet can still go past that, though.
+static void fix_keeper_mothers_kiss_health_limit()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_GetHealthLimit_KeeperMothersKissLimit);
+	ZHL::Log("[REPENTOGON] Patching Keeper Mother's Kiss health limit at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddBytes("\x8D\x0C\x4D\x04").AddZeroes(3) // lea ecx, [ecx*2 + 4]
+		.AddBytes("\x8D\x1C\x41") // lea ebx, [ecx + eax*2]
+		.AddBytes("\xB8\x18").AddZeroes(3) // mov eax, 24
+		.AddBytes("\x3B\xD8") // cmp ebx, eax
+		.AddBytes("\x0F\x4F\xD8") // cmovg ebx, eax
+		.AddBytes(ByteBuffer().AddAny(addr, 0x7)) // cmp dword ptr [edi + _playerType], PLAYER_KEEPER
+		.AddRelativeJump(addr + 0x11); // jne
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where using Soul of Cain in the mirror room would break the mirror.
+static void fix_soul_of_cain_mirror_door()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_UseCard_SoulOfCainDoorUnlock);
+	ZHL::Log("[REPENTOGON] Patching Soul of Cain mirror door at %p\n", addr);
+
+	void* skipDoor = addr + 0xA + *(int8_t*)(addr + 0x9);
+
+	ASMPatch patch;
+	patch.AddBytes("\xF7\x80").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(GridEntity_Door, _doorFlags), false)) // test dword ptr [eax + _doorFlags], 0x10 // eax = door
+		.AddBytes(ByteBuffer().AddInteger<int32_t>(0x10, false))
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, skipDoor)
+		.AddBytes(ByteBuffer().AddAny(addr + 0xA, 0x5)) // push 1; push edi; mov ecx, eax
+		.AddRelativeJump(addr + 0xF); // call GridEntity_Door::TryUnlock
+	sASMPatcher.PatchAt(addr + 0xA, &patch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where a crawl space would not spawn if placed under certain rocks.
+// Room::Init picks the rock hiding the crawl space and only rejected walls, so it could pick a rock that can't be broken normally.
+// 1.9.7.13 also rejects blocks, bomb rocks and super secret rocks.
+static void fix_crawl_space_rock_type()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Room_Init_CrawlSpaceRockTypeCheck);
+	ZHL::Log("[REPENTOGON] Patching crawl space rock type check at %p\n", addr);
+
+	void* rejectRock = addr + 0x6;
+	void* acceptRock = addr + 0x6 + *(int8_t*)(addr + 0x5);
+
+	ASMPatch patch;
+	patch.AddBytes("\x8B\x40").AddBytes(ByteBuffer().AddAny(addr + 0x2, 0x1)) // mov eax, dword ptr [eax + _type] // eax = grid entity
+		.AddBytes("\x83\xF8").AddBytes(ByteBuffer().AddByte(GRID_WALL)) // cmp eax, GRID_WALL
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, rejectRock)
+		.AddBytes("\x83\xF8").AddBytes(ByteBuffer().AddByte(GRID_ROCKB)) // cmp eax, GRID_ROCKB
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, rejectRock)
+		.AddBytes("\x83\xF8").AddBytes(ByteBuffer().AddByte(GRID_ROCK_SS)) // cmp eax, GRID_ROCK_SS
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, rejectRock)
+		.AddBytes("\x83\xF8").AddBytes(ByteBuffer().AddByte(GRID_ROCK_BOMB)) // cmp eax, GRID_ROCK_BOMB
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, acceptRock)
+		.AddRelativeJump(rejectRock); // mov dword ptr [edi + 0x768], -1 // crawl space rock index
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Glowing Hourglass would not refund a teleport card if used to undo that teleport.
+// In 1.9.7.13, GHG additionally stores right before a pocket item is used, then skips further stores until the player leaves the room.
+// The 1.9.7.13 fix has an additional booboo in which alternating between a teleport card and GHG never actually consumes its charge,
+// so I fixed that, too.
+static bool s_glowingHourglassStoredForPocketItem = false;
+
+HOOK_STATIC(Game, StoreGlowingHourglassState, (int doorSlot) -> void, __stdcall) {
+	if (s_glowingHourglassStoredForPocketItem)
+		return;
+
+	super(doorSlot);
+}
+
+HOOK_METHOD(Game, ResetState, () -> void) {
+	s_glowingHourglassStoredForPocketItem = false;
+	super();
+}
+
+HOOK_STATIC(Game, RestoreGlowingHourglassState, (Entity_Player* player) -> void, __stdcall) {
+	s_glowingHourglassStoredForPocketItem = false;
+	super(player);
+}
+
+static void __stdcall asm_store_glowing_hourglass_state_for_pocket_item()
+{
+	Game::StoreGlowingHourglassState(-1);
+	s_glowingHourglassStoredForPocketItem = true;
+}
+
+static void __stdcall asm_clear_glowing_hourglass_pocket_item_store()
+{
+	s_glowingHourglassStoredForPocketItem = false;
+}
+
+static void fix_glowing_hourglass_pocket_item_refund()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_ControlPocketItem_UsePocketItem);
+	ZHL::Log("[REPENTOGON] Patching Glowing Hourglass pocket item store at %p\n", addr);
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch patch;
+	patch.PreserveRegisters(savedRegisters)
+		.AddInternalCall(asm_store_glowing_hourglass_state_for_pocket_item)
+		.RestoreRegisters(savedRegisters)
+		.AddBytes(ByteBuffer().AddAny(addr, 0x7)) // push "Action_PillCard_Triggered"; push 0
+		.AddRelativeJump(addr + 0x7); // call
+	sASMPatcher.PatchAt(addr, &patch);
+
+	char* doorSig = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Room_CheckPlayerExits_DoorRoomTransition);
+	char* doorJumps[] = { doorSig + 0x19, doorSig + 0x27 };
+	char* startRoomTransitionCall = doorJumps[0] + 0x5 + *(int32_t*)(doorJumps[0] + 0x1);
+	void* startRoomTransition = startRoomTransitionCall + 0x5 + *(int32_t*)(startRoomTransitionCall + 0x1);
+	ZHL::Log("[REPENTOGON] Patching Glowing Hourglass pocket item store door reset at %p\n", doorSig);
+
+	for (char* jump : doorJumps)
+	{
+		ASMPatch doorPatch;
+		doorPatch.AddInternalCall(startRoomTransition) // call Game::StartRoomTransition
+			.AddInternalCall(asm_clear_glowing_hourglass_pocket_item_store)
+			.AddRelativeJump(startRoomTransitionCall + 0x5);
+		sASMPatcher.PatchAt(jump, &doorPatch);
+	}
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Tainted Lazarus could lose story items if respawning as another player
+// and they were held by the other Lazarus half.
+// Reviving as ??? (Ankh) or Black Judas (Judas' Shadow) left the other half stranded, so its items were lost.
+// 1.9.7.13 instead calls MergeTwins when changing away from Tainted Lazarus, which falls back to the stored
+// other half (_backupPlayer) when there's no twin, merging its items and then destroying it.
+static void __stdcall asm_tainted_lazarus_merge_other_half(Entity_Player* player, int oldPlayerType)
+{
+	if (oldPlayerType == PLAYER_LAZARUS_B || oldPlayerType == PLAYER_LAZARUS2_B)
+		player->MergeTwins();
+}
+
+static void fix_tainted_lazarus_type_change_merge()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_TriggerPlayerTypeChanged_MergeTwinsCheck);
+	ZHL::Log("[REPENTOGON] Patching Tainted Lazarus type change merge at %p\n", addr);
+
+	void* notTaintedJacob = addr + 0x9 + *(int32_t*)(addr + 0x5);
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch patch;
+	patch.PreserveRegisters(savedRegisters)
+		.Push(ASMPatch::Registers::ESI) // old player type
+		.Push(ASMPatch::Registers::EBX) // player
+		.AddInternalCall(asm_tainted_lazarus_merge_other_half)
+		.RestoreRegisters(savedRegisters)
+		.AddBytes("\x8B\x8B").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity_Player, _playerType), false)) // mov ecx, dword ptr [ebx + _playerType]
+		.AddBytes(ByteBuffer().AddAny(addr, 0x3)) // cmp ecx, PLAYER_JACOB_B
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, notTaintedJacob)
+		.AddRelativeJump(addr + 0x9);
+	sASMPatcher.PatchAt(addr, &patch);
+
+	char* getTwin = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_MergeTwins_GetTwin) + 0xA;
+	ZHL::Log("[REPENTOGON] Patching MergeTwins backup player fallback at %p\n", getTwin);
+
+	ASMPatch getTwinPatch;
+	getTwinPatch.AddBytes("\xC6\x45\xF4").AddZeroes(1) // mov byte ptr [ebp - 0xC], 0
+		.AddBytes(ByteBuffer().AddAny(getTwin, 0x6)) // mov ebx, dword ptr [esi + _twinPlayer]
+		.AddBytes("\x85\xDB") // test ebx, ebx
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, getTwin + 0x6)
+		.AddBytes("\xC6\x45\xF4\x01") // mov byte ptr [ebp - 0xC], 1
+		.AddBytes("\x8B\x9E").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity_Player, _backupPlayer), false)) // mov ebx, dword ptr [esi + _backupPlayer]
+		.AddBytes("\x85\xDB") // test ebx, ebx
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, getTwin + 0x6)
+        .Pop(ASMPatch::Registers::ESI)
+        .Pop(ASMPatch::Registers::EBX)
+		.AddBytes("\x8B\xE5") // mov esp, ebp
+        .Pop(ASMPatch::Registers::EBP)
+        .AddBytes("\xC3"); // ret
+	sASMPatcher.PatchAt(getTwin, &getTwinPatch);
+
+	char* removeTwin = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_MergeTwins_RemoveTwin) + 0xA;
+	ZHL::Log("[REPENTOGON] Patching MergeTwins backup player removal at %p\n", removeTwin);
+
+	void* removeCoPlayer = removeTwin + 0x6 + *(int8_t*)(removeTwin + 0x5);
+	ByteBuffer backupPlayerOffset = ByteBuffer().AddInteger<int32_t>(offsetof(Entity_Player, _backupPlayer), false);
+
+	ASMPatch removeTwinPatch;
+	removeTwinPatch.AddBytes(ByteBuffer().AddAny(removeTwin, 0x4)) // mov ecx, dword ptr [edi]; test ecx, ecx // edi = &_twinPlayer
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, removeTwin + 0x6)
+		.AddBytes("\x80\x7D\xF4").AddZeroes(1) // cmp byte ptr [ebp - 0xC], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, removeCoPlayer)
+		.AddBytes("\x8B\x8E").AddBytes(backupPlayerOffset) // mov ecx, dword ptr [esi + _backupPlayer]
+		.AddBytes("\x8B\x01") // mov eax, dword ptr [ecx]
+		.AddBytes("\xFF\x50\x44") // call dword ptr [eax + 0x44]
+		.AddBytes("\x8B\x8E").AddBytes(backupPlayerOffset) // mov ecx, dword ptr [esi + _backupPlayer]
+		.AddBytes("\x85\xC9") // test ecx, ecx
+		.AddBytes("\x74\x10") // je epilogue
+		.AddBytes("\x8B\x01") // mov eax, dword ptr [ecx]
+		.AddBytes("\x6A\x01") // push 1
+		.AddBytes("\xFF\x10") // call dword ptr [eax]
+		.AddBytes("\xC7\x86").AddBytes(backupPlayerOffset).AddZeroes(4) // mov dword ptr [esi + _backupPlayer], 0
+        .Pop(ASMPatch::Registers::EDI)
+        .Pop(ASMPatch::Registers::ESI)
+        .Pop(ASMPatch::Registers::EBX)
+		.AddBytes("\x8B\xE5") // mov esp, ebp
+        .Pop(ASMPatch::Registers::EBP)
+        .AddBytes("\xC3"); // ret
+	sASMPatcher.PatchAt(removeTwin, &removeTwinPatch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where collecting a Bone Heart could remove charges from Alabaster Box.
+// When at the HP limit, AddBoneHearts calls AddSoulHearts with a negative amount to make room.
+// AddSoulHearts only skipped Alabaster Box adjustment for a value of 0, not negatives, so a negative amount was "added" to the box.
+static void fix_alabaster_box_negative_soul_hearts()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_AddSoulHearts_AlabasterBoxChargeCheck) + 0x3;
+	ZHL::Log("[REPENTOGON] Patching AddSoulHearts Alabaster Box charge check at %p\n", addr);
+
+	sASMPatcher.FlatPatch(addr, "\x8E", 1); // je -> jle
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where Bloaty's creep attack could hurt flying characters.
+// 1.9.7.13 removes the creep attack's splash damage.
+static void fix_bloaty_creep_splash_damage()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_AiBloaty_CreepSplashDamage);
+	ZHL::Log("[REPENTOGON] Patching Bloaty creep splash damage at %p\n", addr);
+
+	sASMPatcher.FlatPatch(addr, "\xEB\x3B", 2);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where a Blood Donation Machine would not be destroyed when Swallowed M80 made Isaac explode.
+static void fix_blood_donation_machine_swallowed_m80()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntitySlot_HandleCollision_BloodDonationTakeDamage);
+	ZHL::Log("[REPENTOGON] Patching Blood Donation Machine Swallowed M80 explosion at %p\n", addr);
+
+	void* payout = addr + 0x1A + *(int8_t*)(addr + 0x19);
+	void* skipPayout = addr + 0x27 + *(int32_t*)(addr + 0x23);
+
+	ASMPatch patch;
+	patch.AddBytes("\xFF\x50\x20") // call dword ptr [eax + 0x20]
+		.AddBytes("\x83\xBF").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity_Slot, _state), false)).AddBytes("\x01") // cmp dword ptr [edi + _state], 1 // edi = slot
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, skipPayout)
+		.AddRelativeJump(payout);
+	sASMPatcher.PatchAt(addr + 0x15, &patch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.13) where using Glowing Hourglass immediately after taking Dad's Note resulted in a softlock.
+static void __stdcall asm_store_glowing_hourglass_state_for_dads_note(int collectible)
+{
+	if (collectible == COLLECTIBLE_DADS_NOTE)
+		Game::StoreGlowingHourglassState(-1);
+}
+
+static void fix_glowing_hourglass_dads_note_softlock()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPickup_HandleCollision_CollectibleRemoveFromPools);
+	ZHL::Log("[REPENTOGON] Patching Glowing Hourglass Dad's Note store at %p\n", addr);
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch patch;
+	patch.PreserveRegisters(savedRegisters)
+		.AddBytes(ByteBuffer().AddAny(addr + 0x4, 0x6)) // push dword ptr [ebp - 0xAC]
+		.AddInternalCall(asm_store_glowing_hourglass_state_for_dads_note)
+		.RestoreRegisters(savedRegisters)
+		.AddBytes(ByteBuffer().AddAny(addr, 0xA)) // push 0; push 0; push dword ptr [ebp - 0xAC]
+		.AddRelativeJump(addr + 0xA); // lea ecx, [eax + _itemPool]
+	sASMPatcher.PatchAt(addr, &patch);
+
+	char* stageStore = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Game_StartStageTransition_StoreGlowingHourglassState) + 0x9;
+	ZHL::Log("[REPENTOGON] Patching StartStageTransition Glowing Hourglass store at %p\n", stageStore);
+
+	void* storeGlowingHourglassState = stageStore + 0x7 + *(int32_t*)(stageStore + 0x3);
+
+	ASMPatch stagePatch;
+	stagePatch.AddBytes("\x83\xFE\x05") // cmp esi, 5
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, stageStore + 0x7)
+		.AddBytes("\x6A\xFF") // push -1
+		.AddInternalCall(storeGlowingHourglassState)
+		.AddRelativeJump(stageStore + 0x7);
+	sASMPatcher.PatchAt(stageStore, &stagePatch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.19) where cards could become uncollectible if Mr. ME! grabbed them at the wrong moment.
+// Mr. ME! saves the pickup's collision class and restores it when it drops the pickup,
+// so grabbing a pickup that hadn't finished its Appear animation dropped it back with no collision.
+static void fix_mr_me_dead_pickup_grab()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityEffect_AiMrMe_GrabPickupStateCheck);
+	ZHL::Log("[REPENTOGON] Patching Mr. ME! dead pickup grab at %p\n", addr);
+
+	void* skipGrab = addr + 0xD + *(int32_t*)(addr + 0x9);
+
+	ASMPatch patch;
+	patch.AddBytes("\x80\xBE").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity, _dead), false)).AddZeroes(1) // cmp byte ptr [esi + _dead], 0 // esi = pickup
+		.AddBytes("\x75\x09") // jne giveUp
+		.AddBytes("\x83\xBE").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity, _entityCollisionClass), false)).AddZeroes(1) // cmp dword ptr [esi + _entityCollisionClass], ENTCOLL_NONE
+		.AddBytes("\x75\x0A") // jne stateCheck
+		// giveUp:
+		.AddBytes("\xC7\x87").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity_Effect, _state), false)).AddBytes(ByteBuffer().AddInteger<int32_t>(3, false)) // mov dword ptr [edi + _state], 3 // edi = Mr. ME!
+		// stateCheck:
+		.AddBytes(ByteBuffer().AddAny(addr, 0x7)) // cmp dword ptr [edi + _state], 3
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, skipGrab)
+		.AddRelativeJump(addr + 0xD); // mov eax, dword ptr [esi + _variant]
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.19's hotfix) where Greedier waves never spawned a champion.
+// Spawn indicators are what spawn enemies, not the greed mode wave, so the wave's champion roll doesn't work.
+// 1.9.7.19 instead lets the champion roll pick an indicator; the indicator then makes the NPC it spawns a champion.
+static uint32_t greed_wave_next_seed(uint32_t seed)
+{
+	const uint32_t* shifts = ((const uint32_t(*)[3])&s_Shifts)[8];
+	seed ^= seed >> shifts[0];
+	seed ^= seed << shifts[1];
+	seed ^= seed >> shifts[2];
+	return seed;
+}
+
+static bool greed_wave_can_be_champion(unsigned int type, unsigned int variant, unsigned int subtype)
+{
+	EntityConfig_Entity* config = g_Manager->GetEntityConfig()->GetEntity(type, variant, subtype);
+	return config && config->canBeChampion;
+}
+
+static void __stdcall asm_greedier_wave_champion(Room* room, uint32_t seed)
+{
+	if (seed == 0)
+		return;
+
+	EntityList_EL* updateEL = room->GetEntityList()->GetUpdateEL();
+	const bool isDeathmatchActive = g_Game->IsDeathmatchActive();
+	std::vector<Entity*> candidates;
+	bool hasChampion = false;
+
+	for (unsigned int i = 0; i < updateEL->_size; ++i)
+	{
+		Entity* entity = updateEL->_data[i];
+		const unsigned int type = entity->_type;
+		const unsigned int variant = entity->_variant;
+
+		if (type == ENTITY_EFFECT && variant == 203)
+		{
+			Entity_Effect* indicator = (Entity_Effect*)entity;
+			if (greed_wave_can_be_champion(indicator->_indicatorSpawnType, indicator->_indicatorSpawnVariant, indicator->_indicatorSpawnSubtype))
+				candidates.push_back(entity);
+			continue;
+		}
+
+		if (!isDeathmatchActive || type != ENTITY_PLAYER)
+		{
+			if (type - 10 > 0x3dd || type == 0x21 || type == 0x11 || type == 0x124 || type == 0x3c0 || type == 0x3c5 || type == 0xf5)
+				continue;
+			if (type == 0x375 && variant == 10)
+				continue;
+		}
+
+		if (entity->_dead || entity->IsBoss() || entity->_spawnFrame != g_Game->_frameCount)
+			continue;
+
+		Entity_NPC* npc = entity->ToNPC();
+		if (!npc || !greed_wave_can_be_champion(npc->_type, npc->_variant, npc->_subtype))
+			continue;
+
+		candidates.push_back(entity);
+		if (npc->_isChampion)
+			hasChampion = true;
+	}
+
+	if (hasChampion || candidates.empty())
+		return;
+
+	seed = greed_wave_next_seed(seed);
+	Entity* chosen = candidates[seed % candidates.size()];
+	seed = greed_wave_next_seed(seed);
+
+	if (Entity_NPC* npc = chosen->ToNPC())
+	{
+		npc->MakeChampion(seed, -1, false);
+	}
+	else if (Entity_Effect* effect = chosen->ToEffect())
+	{
+		if (EntityEffectPlus* effectPlus = GetEntityEffectPlus(effect))
+			effectPlus->greedChampionSeed = seed;
+	}
+}
+
+static void __stdcall asm_greed_spawn_indicator_champion(Entity_Effect* indicator, Entity* spawned)
+{
+	EntityEffectPlus* indicatorPlus = GetEntityEffectPlus(indicator);
+	if (!indicatorPlus || indicatorPlus->greedChampionSeed == 0)
+		return;
+
+	if (Entity_NPC* npc = spawned->ToNPC())
+		npc->MakeChampion(indicatorPlus->greedChampionSeed, -1, false);
+}
+
+static void fix_greedier_wave_champion()
+{
+	char* waveAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Room_SpawnGreedModeWave_GreedierChampion);
+	ZHL::Log("[REPENTOGON] Patching Greedier wave champion roll at %p\n", waveAddr);
+
+	void* waveEnd = waveAddr + 0xD + *(int32_t*)(waveAddr + 0x9);
+
+	ASMPatch wavePatch;
+	wavePatch.Push(ASMPatch::Registers::EDI) // seed
+		.Push(ASMPatch::Registers::ESI) // room
+		.AddInternalCall(asm_greedier_wave_champion)
+		.AddRelativeJump(waveEnd); // mov byte ptr [esi], 1
+	sASMPatcher.PatchAt(waveAddr + 0xD, &wavePatch);
+
+	char* indicatorAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityEffect_GreedSpawnIndicator_SpawnNPC);
+	ZHL::Log("[REPENTOGON] Patching Greed spawn indicator champion at %p\n", indicatorAddr);
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch indicatorPatch;
+	indicatorPatch.AddBytes(ByteBuffer().AddAny(indicatorAddr, 0x7)) // mov byte ptr [edx + 0xf5c], 1
+		.PreserveRegisters(savedRegisters)
+		.Push(ASMPatch::Registers::EDX) // spawned NPC
+		.Push(ASMPatch::Registers::ESI) // indicator
+		.AddInternalCall(asm_greed_spawn_indicator_champion)
+		.RestoreRegisters(savedRegisters)
+		.AddRelativeJump(indicatorAddr + 0x7);
+	sASMPatcher.PatchAt(indicatorAddr, &indicatorPatch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
+// Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
+// This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
+static void fix_satan_stomp_phase_exact_damage()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_AiSatan_StompPhaseHealthCheck) + 0x11;
+	ZHL::Log("[REPENTOGON] Patching Satan stomp phase health check at %p\n", addr);
+
+	sASMPatcher.FlatPatch(addr, "\x82", 1); // jbe -> jb
+}
+
+// Fixes a vanilla bug (partially fixed in 1.9.7.19) where de-skulled Hosts couldn't be damaged by some sources, like Mom's Knife.
+// Armored Hosts set FLAG_NO_TARGET while closed and only clear it while armored, so a Host that loses its skull keeps it forever.
+// 1.9.7.19's fix is partial. It clears it in Morph but doesn't account for Mom's Bracelet. We clear it there, too.
+static void fix_deskulled_host_no_target()
+{
+	char* morphAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_Morph_SetTypeVariant);
+	ZHL::Log("[REPENTOGON] Patching Entity_NPC::Morph host NO_TARGET clear at %p\n", morphAddr);
+
+	const int32_t flagsOffset = offsetof(Entity, _flags);
+	const int32_t typeOffset = offsetof(Entity, _type);
+
+	ASMPatch morphPatch;
+	morphPatch.AddBytes("\x83\xBE").AddBytes(ByteBuffer().AddInteger<int32_t>(typeOffset, false)).AddBytes("\x1B") // cmp dword ptr [esi + _type], ENTITY_HOST
+		.AddBytes("\x74\x0C") // je clearFlag
+		.AddBytes("\x81\xBE").AddBytes(ByteBuffer().AddInteger<int32_t>(typeOffset, false)).AddBytes(ByteBuffer().AddInteger<int32_t>(ENTITY_FLOATING_HOST, false)) // cmp dword ptr [esi + _type], ENTITY_FLOATING_HOST
+		.AddBytes("\x75\x07") // jne restore
+		// clearFlag:
+		.AddBytes("\x83\xA6").AddBytes(ByteBuffer().AddInteger<int32_t>(flagsOffset, false)).AddBytes("\xEF") // and dword ptr [esi + _flags], ~FLAG_NO_TARGET
+		// restore:
+		.AddBytes(ByteBuffer().AddAny(morphAddr, 0x6)) // mov dword ptr [esi + _type], edi; mov dword ptr [esi + _variant], edx
+		.AddRelativeJump(morphAddr + 0x6);
+	sASMPatcher.PatchAt(morphAddr, &morphPatch);
+
+	char* braceletAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_UseMomsBracelet_DeskullHost) + 0x2;
+	ZHL::Log("[REPENTOGON] Patching Mom's Bracelet host de-skull NO_TARGET clear at %p\n", braceletAddr);
+
+	ASMPatch braceletPatch;
+	braceletPatch.AddBytes("\x83\xA6").AddBytes(ByteBuffer().AddInteger<int32_t>(flagsOffset, false)).AddBytes("\xEF") // and dword ptr [esi + _flags], ~FLAG_NO_TARGET
+		.AddBytes(ByteBuffer().AddAny(braceletAddr, 0x7)) // mov dword ptr [esi + _subtype], 99
+		.AddRelativeJump(braceletAddr + 0x7);
+	sASMPatcher.PatchAt(braceletAddr, &braceletPatch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.19) where Curse of the Maze could trap players in the Ultra Secret Room.
+// On a room change, Curse of the Maze can redirect the player to a random nearby room. The candidate filter skipped
+// secret, super secret and curse rooms, but not the Ultra Secret Room, which is only reachable through red rooms.
+static void fix_curse_of_the_maze_ultra_secret_room()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Level_ChangeRoom_CurseOfTheMazeRoomTypeCheck) + 0x12;
+	ZHL::Log("[REPENTOGON] Patching Curse of the Maze room type check at %p\n", addr);
+
+	void* skipRoom = addr + 0x9 + *(int32_t*)(addr + 0x5);
+
+	ASMPatch patch;
+	patch.AddBytes("\x83\xF9").AddBytes(ByteBuffer().AddByte(ROOM_CURSE)) // cmp ecx, ROOM_CURSE // ecx = room type
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, skipRoom)
+		.AddBytes("\x83\xF9").AddBytes(ByteBuffer().AddByte(ROOM_ULTRASECRET)) // cmp ecx, ROOM_ULTRASECRET
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, skipRoom)
+		.AddRelativeJump(addr + 0x9); // cmp dword ptr [eax], 0
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+static void __stdcall asm_rebuild_tainted_isaac_inventory(Entity_Player* player)
+{
+	if (player->_playerType != PLAYER_ISAAC_B) {
+		return;
+	}
+
+	std::fill(std::begin(player->_inventoryHistoryIdx), std::end(player->_inventoryHistoryIdx), -1);
+
+	const int maxSize = player->GetMaxInventorySize();
+	auto& historyItems = player->GetHistory()->_historyItems;
+	int count = 0;
+	for (int i = 0; i < (int)historyItems.size() && count < maxSize; ++i) {
+		const History_HistoryItem& item = historyItems[i];
+		if (!item._isTrinket && player->CanAddCollectibleToInventory(item._itemID)) {
+			player->_inventoryHistoryIdx[count++] = i;
+		}
+	}
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.19) where Esau Jr. could allow Tainted Isaac to collect more than 8 items.
+// Due to Esau Jr. shifting quest items between itself and the main player upon activation,
+// but not shifting its location in Tainted Isaac's inventory, the index becomes off by one.
+// This means with two quest items, Tainted Isaac can gain an additional item with each Esau Jr. invocation.
+// 1.9.7.19 rebuilds the player's inventory from its history every invocation.
+static void fix_esau_jr_tainted_isaac_inventory()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_DischargeActiveItem_EsauJrSwapQuestItems) + 0x10;
+	ZHL::Log("[REPENTOGON] Patching Esau Jr. Tainted Isaac inventory rebuild at %p\n", addr);
+
+	void* callTarget = addr + 0x5 + *(int32_t*)(addr + 0x1);
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch patch;
+	patch.PreserveRegisters(savedRegisters)
+		.Push(ASMPatch::Registers::ESI)
+		.AddInternalCall(asm_rebuild_tainted_isaac_inventory)
+		.RestoreRegisters(savedRegisters)
+		.AddInternalCall(callTarget)
+		.AddRelativeJump(addr + 0x5);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+static bool __stdcall asm_remote_detonator_can_detonate_bomb(Entity_Bomb* bomb)
+{
+	return g_Game->_frameCount - bomb->_spawnFrame > 1;
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.19) where Remote Detonator + Expansion Pack could make Mr. Boom instantly explode and hurt the player.
+// If Expansion Pack uses Mr. Boom, it is then immediately blown up by Remote Detonator.
+// 1.9.7.19 instead only lets Remote Detonator detonate bombs that are more than a frame old.
+static void fix_remote_detonator_new_bomb_detonation()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityBomb_Update_RemoteDetonatorEffectCheck) + 0xF;
+	ZHL::Log("[REPENTOGON] Patching Remote Detonator new bomb detonation at %p\n", addr);
+
+	void* detonate = addr + 0x8 + *(int32_t*)(addr + 0x4);
+
+	ASMPatch::SavedRegisters savedRegisters((ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS | ASMPatch::SavedRegisters::Registers::XMM_REGISTERS) & ~ASMPatch::SavedRegisters::Registers::EAX, true);
+	ASMPatch patch;
+	patch.AddBytes("\x84\xC0") // test al, al
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, addr + 0x8)
+		.PreserveRegisters(savedRegisters)
+		.Push(ASMPatch::Registers::EDI) // bomb
+		.AddInternalCall(asm_remote_detonator_can_detonate_bomb)
+		.RestoreRegisters(savedRegisters)
+		.AddBytes("\x84\xC0") // test al, al
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, detonate)
+		.AddRelativeJump(addr + 0x8); // mov eax, dword ptr [edi + _type]
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.19) where D12 wisp tears could reroll destroyed grids.
+// The wisps were only checking if the rock is breakable, not if it's destroyed.
+// 1.9.7.19 fixes that, and also requires the grid entity to have solid collision.
+static void fix_d12_wisp_reroll_destroyed_grid()
+{
+	char* sig = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityTear_Update_RerollRockWispBreakableCheck);
+	char* addr = sig + 0x7;
+	ZHL::Log("[REPENTOGON] Patching D12 wisp destroyed grid reroll at %p\n", addr);
+
+	void* skipReroll = addr + 0x8 + *(int32_t*)(addr + 0x4);
+	int32_t gridEntityStackOffset = *(int32_t*)(sig + 0x2E); // mov ecx, dword ptr [ebp - 0x8a4] // gridEntity
+
+	ASMPatch patch;
+	patch.AddBytes("\x84\xC0") // test al, al // IsBreakableRock
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, skipReroll)
+		.AddBytes("\x8B\x85").AddBytes(ByteBuffer().AddInteger<int32_t>(gridEntityStackOffset, false)) // mov eax, dword ptr [ebp + gridEntityStackOffset]
+		.AddBytes("\x83\xB8").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(GridEntity, _collisionClass), false)).AddBytes(ByteBuffer().AddByte(GridCollisionClass::COLLISION_SOLID)) // cmp dword ptr [eax + _collisionClass], COLLISION_SOLID
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, skipReroll)
+		.AddRelativeJump(addr + 0x8); // lea eax, [ebp - 0x1fb0]
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+// Related, but not in patch notes: D12 wisps can no longer reroll grids into metal blocks.
+static void fix_d12_wisp_reroll_metal_block()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityTear_Update_RerollRockWispTypeSwitch) + 0xA;
+	ZHL::Log("[REPENTOGON] Patching D12 wisp metal block reroll at %p\n", addr);
+
+	void* keepDefault = addr + 0x9 + *(int32_t*)(addr + 0x5);
+	void** jumpTable = *(void***)(addr + 0xC);
+	void* spikedRock = jumpTable[4];
+
+	ASMPatch patch;
+	patch.AddBytes("\x83\xF8\x03") // cmp eax, 3
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JA, keepDefault)
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, spikedRock)
+		.AddBytes(ByteBuffer().AddAny(addr + 0x9, 0x7)) // jmp dword ptr [eax * 4 + jumpTable]
+		.AddRelativeJump(addr + 0x10); // unreachable
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 static Room* __fastcall asm_room_reset(Room* room)
 {
     if (room == nullptr)
@@ -843,5 +1817,36 @@ void ASMFixes()
 	fix_greed_keeper_item_pool_removal();
 	fix_dogma_room_bombs();
 	fix_familiar_sound_delays();
+	fix_found_soul_item_text_popup();
+	fix_suplex_mega_mush();
+	fix_suplex_fireplace_grab();
+	fix_camo_undies_mouse_shooting();
+	fix_eye_of_the_occult_mouse_direction();
+	fix_dark_esau_birthright_damage();
+	fix_camillo_jr_offscreen_fire();
+	fix_frozen_enemy_ice_shard_spawner_type();
+	fix_red_poop_hurt_radius();
+	fix_consolation_prize_tainted_blue_baby();
+	fix_dream_catcher_alt_path_treasure_room();
+	fix_tainted_bethany_coop_starting_blood_charge();
+	fix_bethany_starting_book_of_virtues_bookworm();
+	fix_keeper_mothers_kiss_health_limit();
+	fix_soul_of_cain_mirror_door();
+	fix_crawl_space_rock_type();
+	fix_glowing_hourglass_pocket_item_refund();
+	fix_tainted_lazarus_type_change_merge();
+	fix_alabaster_box_negative_soul_hearts();
+	fix_bloaty_creep_splash_damage();
+	fix_blood_donation_machine_swallowed_m80();
+	fix_glowing_hourglass_dads_note_softlock();
+	fix_mr_me_dead_pickup_grab();
+	fix_greedier_wave_champion();
+	fix_satan_stomp_phase_exact_damage();
+	fix_deskulled_host_no_target();
+	fix_curse_of_the_maze_ultra_secret_room();
+	fix_esau_jr_tainted_isaac_inventory();
+	fix_remote_detonator_new_bomb_detonation();
+	fix_d12_wisp_reroll_destroyed_grid();
+	fix_d12_wisp_reroll_metal_block();
     patch_in_place_room_reset();
 }

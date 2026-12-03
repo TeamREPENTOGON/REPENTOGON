@@ -1,4 +1,7 @@
-v1.1.x -
+v2.0.0 -
+Welcome to PROJECT BABYLON!
+* We have rewritten the entire API from scratch. Everything will run much faster!
+/newline/
 Added:
 * ModCallbacks:
 	- MC_PRE_SELECT_AMBUSH/GREED_WAVE(RoomConfig_Room, seed)
@@ -22,12 +25,17 @@ Added:
 		Can be used to override whether or not the entity should be saved.
 	- MC_ENTITY_SAVE(Entity)
 	- MC_ENTITY_RESTORE(Entity)
+    - MC_GET_BOSS_MUSIC(int bossID, bool isClear)
 * Isaac:
 	- Added overloads for the ModData functions that accept a custom filename.
+    - GetBossIdByName(string)
 * Room:
 	- RecomputeRoomBounds()
 * ModReference:
     - Added overloads for the Data functions that accept a custom filename.
+* EntityConfig:
+    - GetBoss(int bossID)
+    - GetMaxBossID()
 * EntityPlayer:
 	- Get/SetFallingSpeed
 * EntityNPC:
@@ -42,12 +50,19 @@ Added:
 * EntityTear:
 	- Get/SetBackdropType
 		Only works on TearVariant.GRIDENT
+* EntityConfig:
+	- GetNumEdenHair
+	- GetEdenHair(int ID)
+		Returns the filepath string to the png of the costume, or nil for invalid IDs. The first valid ID is 0.
 * Input:
 	- GetActionButtons(int ButtonAction, int ControllerIndex)
 		Returns the button(s) assigned to the specified action for the specified input device (-1 for unmapped/invalid actions).
 	- GetButtonFrame(int button, int ControllerIndex)
 		Returns the animation frame in `(controls_)buttons.anm2` to use for the given button (-1 for invalid buttons).
 * Added SaveStateManager class to automatically manage modded save data for the current run.
+* Added support for Custom Bosses in bossportraits.xml
+* Added EntityConfigBoss class.
+* Added EntityConfigBossAlt class.
 /newline/
 Modified:
 * ModCallbacks:
@@ -59,6 +74,11 @@ Fixes:
 * Fixed the "effectdamagemult" and "effecttearsmult" items.xml tags not working.
 * Reduced likelihood of crashes during the MC_PRE_NEW_ROOM callback.
 * Fixed sorta-vanilla bug where actives like Bob's Rotten Head or The Candle placed in the pocket slot would not be discharged properly.
+/newline/
+/versionseparator/
+v1.1.3a -
+Fixes:
+* Update save synchronization to support changes made in the latest Repentance+ version.
 /newline/
 /versionseparator/
 v1.1.3 -

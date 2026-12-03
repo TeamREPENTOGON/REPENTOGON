@@ -766,6 +766,9 @@ __thiscall int Entity_Player::GetPill(int slot);
 "558bec83ec2453568bf157":
 __thiscall bool Entity_Player::FlushQueueItem();
 
+"568bf1e8????????84c074??8d8e":
+__thiscall void Entity_Player::DestroyQueueItem();
+
 "566a00688b000000":
 __thiscall int Entity_Player::GetMaxTrinkets();
 
@@ -936,6 +939,15 @@ __thiscall void Entity_Player::SetFireDelay(float delay);
 
 "558bec83e4f85153568bf18b0d????????5783b9????????027c":
 __thiscall void Entity_Player::FireWeapons(Vector* direction, bool isShooting);
+
+"558bec83e4c083ec34538bd9":
+__thiscall bool Entity_Player::GetMouseShootingDirection(Vector* direction, bool unk);
+
+"558bec83e4f883ec0c538bd95657895c24??80bb????????00":
+__thiscall void Entity_Player::UpdateWavyCapDizziness();
+
+"558bec83ec0c53568bf18b9e":
+__thiscall void Entity_Player::MergeTwins();
 
 struct Entity_Player depends (QueueItemData, Vector, ANM2, ColorMod, KColor, PlayerCostumeMap, TemporaryEffects, ConsumableData, History, BagOfCraftingOutput, EntityDesc, GameStatePlayer, EntityPtr, BitSet128, EntityRef) : public Entity { {{
     inline int* GetMaxHearts() {return &this->_maxHearts; }
@@ -1215,6 +1227,8 @@ struct Entity_Player depends (QueueItemData, Vector, ANM2, ColorMod, KColor, Pla
 	std_map_int_int _itemWispsList : 0x1f5c;
 	int _modelingClayEffect : 0x1f94;
 	int _keepersSackBonus : 0x1f98;
+	EntityPtr _darkEsau : 0x1f9c;
+	bool _hasCurseMistEffect : 0x2010;
 	ConsumableData _consumablesBackup : 0x2014;
 	uint8_t _wildCardItemType : 0x2064;
 	int _wildCardItem : 0x2068;

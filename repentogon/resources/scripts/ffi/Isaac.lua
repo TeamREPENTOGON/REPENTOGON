@@ -43,6 +43,7 @@ ffi.cdef [[
     void L_Isaac_UndoChallenge(int);
     int L_Isaac_GetModChallengeCompletion(const char*, const char*);
     int L_Isaac_GetModChallengeClearCount(int);
+    int L_Isaac_GetBossIdByName(const char*);
     int L_Isaac_GetBossColorIdxByName(const char*);
     int L_Isaac_GetBackdropTypeByName(const char*);
     const char* L_Isaac_GetChangelog();
@@ -452,6 +453,10 @@ local isaac = {
     GetBackdropIdByName = function(name)
         name = ffichecks.checkstring(1, name)
         local result = repentogon.L_Isaac_GetBackdropTypeByName(name) return result
+    end,
+    GetBossIdByName = function(name)
+        name = ffichecks.checkstring(1, name)
+        local result = repentogon.L_Isaac_GetBossIdByName(name) return result
     end,
     GetBossColorIdxByName = function(name)
         name = ffichecks.checkstring(1, name)
