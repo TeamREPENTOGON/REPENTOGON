@@ -1267,6 +1267,128 @@ static void vf_lemon_mishap_puddle()
 	sASMPatcher.PatchAt(addr, &persistPatch);
 }
 
+static constexpr unsigned int FAMILIAR_MILK = 100;
+
+static void __stdcall asm_milk_player_hit(Entity_Familiar* familiar)
+{
+	if (!repentogonOptions.vfMilkRework && familiar->_variant == FAMILIAR_MILK && familiar->_subtype == 0) {
+		familiar->_sprite.Play("Drop", false);
+		familiar->_subtype = 1;
+	}
+}
+
+static void __stdcall asm_milk_new_room(Entity_Familiar* familiar)
+{
+	if (!repentogonOptions.vfMilkRework && familiar->_variant == FAMILIAR_MILK) {
+		familiar->_subtype = 0;
+		familiar->_visible = true;
+		familiar->_shadowSize = familiar->_entityConfig->shadowSize;
+		familiar->_sprite.Play("Idle", false);
+	}
+}
+
+// 1.9.7.4 turns Milk! into a shot blocker that breaks after 10 hits and grants a Tears Up for the floor.
+static void vf_milk_rework()
+{
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfMilkRework;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityFamiliar_TriggerPlayerTakeDamage_MilkSpill);
+	ZHL::Log("[REPENTOGON] Patching Entity_Familiar player damage handler Milk! spill at %p\n", addr);
+
+	ASMPatch::SavedRegisters hitRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch hitPatch;
+	hitPatch.PreserveRegisters(hitRegisters)
+		.Push(ASMPatch::Registers::EBX) // familiar
+		.AddInternalCall(asm_milk_player_hit)
+		.RestoreRegisters(hitRegisters)
+		.AddBytes(ByteBuffer().AddAny(addr, 0xC)) // mov eax, [ebx + x]; mov ecx, [ebp + x]; mov [ebp - x], ecx; cmp eax, 0x32
+		.AddRelativeJump(addr + 0xC);
+	sASMPatcher.PatchAt(addr, &hitPatch);
+
+	addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityFamiliar_TriggerNewRoom_MilkRefill);
+	ZHL::Log("[REPENTOGON] Patching Entity_Familiar new room Milk! refill at %p\n", addr);
+
+	ASMPatch::SavedRegisters roomRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch roomPatch;
+	roomPatch.PreserveRegisters(roomRegisters)
+		.Push(ASMPatch::Registers::ESI) // familiar
+		.AddInternalCall(asm_milk_new_room)
+		.RestoreRegisters(roomRegisters)
+		.AddBytes(ByteBuffer().AddAny(addr, 0x8)) // mov eax, [esi + x]; cmp eax, 900
+		.AddRelativeJump(addr + 0x8);
+	sASMPatcher.PatchAt(addr, &roomPatch);
+
+	addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityFamiliar_Update_MilkHitCount);
+	ZHL::Log("[REPENTOGON] Patching Entity_Familiar::Update Milk! hit count at %p\n", addr);
+
+	char* drop = addr + 0xB + *(int8_t*)(addr + 0xA);
+
+	ASMPatch updatePatch;
+	updatePatch.AddBytes(ByteBuffer().AddAny(addr, 0x3)) // mov eax, [edi + x] (subtype)
+		.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddBytes("\x75\x05") // jnz +5
+		.AddBytes("\x83\xF8\x01") // cmp eax, 1
+		.AddBytes("\xEB\x06") // jmp +6
+		.AddBytes(ByteBuffer().AddAny(addr + 0x3, 0x6)) // cmp eax, [edi + x] (max hits)
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JAE, drop)
+		.AddRelativeJump(addr + 0xB); // FollowParent
+	sASMPatcher.PatchAt(addr, &updatePatch);
+
+	addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityFamiliar_IsFollowing_MilkHitCount);
+	ZHL::Log("[REPENTOGON] Patching Entity_Familiar::IsFollowing Milk! hit count at %p\n", addr);
+
+	char* following = addr + 0xB + *(int8_t*)(addr + 0xA);
+
+	ASMPatch followingPatch;
+	followingPatch.AddBytes(ByteBuffer().AddAny(addr, 0x3)) // mov eax, [ecx + x] (subtype)
+		.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddBytes("\x75\x05") // jnz +5
+		.AddBytes("\x83\xF8\x01") // cmp eax, 1
+		.AddBytes("\xEB\x06") // jmp +6
+		.AddBytes(ByteBuffer().AddAny(addr + 0x3, 0x6)) // cmp eax, [ecx + x] (max hits)
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, following)
+		.AddRelativeJump(addr + 0xB); // xor al, al; ret
+	sASMPatcher.PatchAt(addr, &followingPatch);
+
+	addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityFamiliar_FollowParent_MilkDistance);
+	ZHL::Log("[REPENTOGON] Patching Entity_Familiar::FollowParent Milk! distance at %p\n", addr);
+
+	ASMPatch distancePatch;
+	distancePatch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, addr + 0xD)
+		.AddBytes(ByteBuffer().AddAny(addr, 0xD)) // movss xmm0, 10.0; movss [ebp - x], xmm0
+		.AddRelativeJump(addr + 0xD);
+	sASMPatcher.PatchAt(addr, &distancePatch);
+
+	addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityFamiliar_TakeDamage_MilkHit);
+	ZHL::Log("[REPENTOGON] Patching Entity_Familiar::TakeDamage Milk! hits at %p\n", addr);
+
+	char* takeDamageEnd = addr + 0x6 + *(int8_t*)(addr + 0x5);
+
+	ASMPatch takeDamagePatch;
+	takeDamagePatch.AddBytes(ByteBuffer().AddAny(addr, 0x4)) // cmp dword ptr [edi + x], 100
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, takeDamageEnd)
+		.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, takeDamageEnd)
+		.AddRelativeJump(addr + 0x6);
+	sASMPatcher.PatchAt(addr, &takeDamagePatch);
+
+	addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_MotherBall_UpdateAI_MilkDamage);
+	ZHL::Log("[REPENTOGON] Patching Entity_NPC_MotherBall::UpdateAI Milk! damage at %p\n", addr);
+
+	char* noDamage = addr + 0x9 + *(int32_t*)(addr + 0x5);
+
+	ASMPatch motherBallPatch;
+	motherBallPatch.AddBytes(ByteBuffer().AddAny(addr, 0x3)) // cmp eax, 100
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, noDamage)
+		.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, noDamage)
+		.AddRelativeJump(addr + 0x9);
+	sASMPatcher.PatchAt(addr, &motherBallPatch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1399,4 +1521,5 @@ void ASMVanillaFeatures()
 	vf_lil_portal_rework();
 	vf_tammys_head_quick_use();
 	vf_lemon_mishap_puddle();
+	vf_milk_rework();
 }

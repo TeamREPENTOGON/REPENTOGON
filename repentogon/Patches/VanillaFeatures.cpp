@@ -129,9 +129,38 @@ static void ApplyItemCharges(ItemConfig* config) {
 	}
 }
 
+// ----- ITEM PERSISTENT EFFECT OVERRIDE SYSTEM -----
+struct ItemPersistentOverride {
+	bool REPENTOGONOptions::* toggle;
+	int id;
+	bool repPlus;
+	bool vanilla;
+};
+
+static const ItemPersistentOverride itemPersistentOverrides[] = {
+	// 1.9.7.4 keeps Milk!'s Tears up for the rest of the floor instead of the room.
+	{ &REPENTOGONOptions::vfMilkRework, COLLECTIBLE_MILK, true, false },
+};
+
+static void ApplyItemPersistentEffects(ItemConfig* config) {
+	for (const ItemPersistentOverride& entry : itemPersistentOverrides) {
+		ItemConfig_Item* item = config->GetCollectible(entry.id);
+		if (!item) {
+			continue;
+		}
+
+		const bool repPlus = repentogonOptions.*entry.toggle;
+		const bool from = repPlus ? entry.vanilla : entry.repPlus;
+		if (item->persistentEffect == from) {
+			item->persistentEffect = repPlus ? entry.repPlus : entry.vanilla;
+		}
+	}
+}
+
 HOOK_METHOD(ItemConfig, Load, (char* xmlpath, ModEntry* modentry) -> void) {
 	super(xmlpath, modentry);
 	ApplyItemCharges(this);
+	ApplyItemPersistentEffects(this);
 }
 
 void ApplyVanillaItemMetadata() {
@@ -140,6 +169,7 @@ void ApplyVanillaItemMetadata() {
 		ApplyItemMetadata(id, item, state);
 	});
 	ApplyItemCharges(g_Manager->GetItemConfig());
+	ApplyItemPersistentEffects(g_Manager->GetItemConfig());
 }
 
 // ----- ITEM POOL WEIGHT OVERRIDE SYSTEM -----
@@ -1295,6 +1325,25 @@ HOOK_METHOD_PRIORITY(Entity_Familiar, CanCharm, 1000, () -> bool) {
 		return true;
 	}
 	
+	return super();
+}
+
+// 1.9.7.4 makes Milk! block enemy shots and lets enemies damage it.
+static constexpr unsigned int FAMILIAR_MILK = 100;
+
+HOOK_METHOD_PRIORITY(Entity_Familiar, CanBlockProjectiles, 1000, () -> bool) {
+	if (!repentogonOptions.vfMilkRework && _variant == FAMILIAR_MILK) {
+		return false;
+	}
+
+	return super();
+}
+
+HOOK_METHOD_PRIORITY(Entity_Familiar, CanBeDamagedByEnemy, 1000, () -> bool) {
+	if (!repentogonOptions.vfMilkRework && _variant == FAMILIAR_MILK) {
+		return false;
+	}
+
 	return super();
 }
 
