@@ -1,4 +1,7 @@
-v1.1.x -
+v2.0.0 -
+Welcome to PROJECT BABYLON!
+* We have rewritten the entire API from scratch. Everything will run much faster!
+/newline/
 Added:
 * ModCallbacks:
 	- MC_PRE_SELECT_AMBUSH/GREED_WAVE(RoomConfig_Room, seed)
@@ -47,6 +50,10 @@ Added:
 * EntityTear:
 	- Get/SetBackdropType
 		Only works on TearVariant.GRIDENT
+* EntityConfig:
+	- GetNumEdenHair
+	- GetEdenHair(int ID)
+		Returns the filepath string to the png of the costume, or nil for invalid IDs. The first valid ID is 0.
 * Input:
 	- GetActionButtons(int ButtonAction, int ControllerIndex)
 		Returns the button(s) assigned to the specified action for the specified input device (-1 for unmapped/invalid actions).
@@ -66,6 +73,12 @@ Fixes:
 * Fixed "?" sometimes appearing next to the lives counter unintentionally for custom revive items.
 * Fixed the "effectdamagemult" and "effecttearsmult" items.xml tags not working.
 * Reduced likelihood of crashes during the MC_PRE_NEW_ROOM callback.
+* Fixed sorta-vanilla bug where actives like Bob's Rotten Head or The Candle placed in the pocket slot would not be discharged properly.
+/newline/
+/versionseparator/
+v1.1.3a -
+Fixes:
+* Update save synchronization to support changes made in the latest Repentance+ version.
 /newline/
 /versionseparator/
 v1.1.3 -
