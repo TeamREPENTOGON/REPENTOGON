@@ -355,7 +355,7 @@ static bool __stdcall asm_delirious_use(Entity_Player* player, bool addWisp)
 	return true;
 }
 
-// 1.9.7.11 gives Delirious bosses fixed health, a 1 damage per hit cap and health decay (1.7.9.4 also made them persistent, replaced on reuse, with a new pool).
+// 1.9.7.4 made Delirious bosses persistent, replaced on reuse, with a new pool. 1.9.7.11 gave them fixed health, a 1 damage per hit cap and health decay.
 static void vf_delirious_boss_rework()
 {
 	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_UseActiveItem_DeliriousUse);
