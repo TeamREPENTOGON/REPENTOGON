@@ -1236,6 +1236,37 @@ static void vf_tammys_head_quick_use()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// 1.9.7.4 makes Lemon Mishap's puddle bigger and stops it from drying up while Isaac stays in the room.
+static void vf_lemon_mishap_puddle()
+{
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfLemonMishapPuddle;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityEffect_Init_LemonMishapScale);
+	ZHL::Log("[REPENTOGON] Patching Entity_Effect::Init Lemon Mishap scale at %p\n", addr);
+
+	ASMPatch scalePatch;
+	scalePatch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, addr + 0xA) // jmp (case end)
+		.AddBytes(ByteBuffer().AddAny(addr, 0xA)) // mov dword ptr [esi + x], 1.3f
+		.AddRelativeJump(addr + 0xA);
+	sASMPatcher.PatchAt(addr, &scalePatch);
+
+	addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityEffect_Update_LemonMishapPersist);
+	ZHL::Log("[REPENTOGON] Patching Entity_Effect::Update Lemon Mishap persistence at %p\n", addr);
+
+	char* shrink = addr + 0x6 + *(int8_t*)(addr + 0x5);
+
+	ASMPatch persistPatch;
+	persistPatch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, shrink)
+		.AddBytes(ByteBuffer().AddAny(addr, 0x4)) // cmp dword ptr [eax + x], 0x20
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, shrink)
+		.AddRelativeJump(addr + 0x6); // spawner player check
+	sASMPatcher.PatchAt(addr, &persistPatch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1367,4 +1398,5 @@ void ASMVanillaFeatures()
 	vf_abyss_rework();
 	vf_lil_portal_rework();
 	vf_tammys_head_quick_use();
+	vf_lemon_mishap_puddle();
 }
