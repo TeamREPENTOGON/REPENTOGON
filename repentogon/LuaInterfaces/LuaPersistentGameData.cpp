@@ -2,6 +2,7 @@
 #include "../Patches/XMLData.h"
 #include "../Patches/ChallengesStuff.h"
 #include "../Patches/AchievementsStuff.h"
+#include "../Bosses/BossManager.h"
 
 static const unsigned int CHALLENGE_MAX = 45;
 
@@ -13,8 +14,14 @@ MOD_EXPORT bool L_PersistentGameData_AddBestiaryKill(PersistentGameData* pgd, in
 	return pgd->AddBestiaryKill(type, variant);
 }
 
-MOD_EXPORT void L_PersistentGameData_AddBossKilled(PersistentGameData* pgd, int boss) {
-	pgd->AddBoss(boss);
+MOD_EXPORT void L_PersistentGameData_AddBossKilled(PersistentGameData* pgd, int bossId)
+{
+    BossManager::AddBossDefeated(bossId);
+}
+
+MOD_EXPORT bool L_PersistentGameData_IsBossKilled(PersistentGameData* pgd, int bossId)
+{
+    return BossManager::IsBossDefeated(bossId);
 }
 
 MOD_EXPORT int L_PersistentGameData_GetBestiaryDeathCount(PersistentGameData* pgd, int type, int variant) {

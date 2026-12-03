@@ -6,6 +6,7 @@
 #include "../Patches/XMLData.h"
 #include "../Patches/ItemSpoofSystem.h"
 #include "../LuaClasses.h"
+#include "../Bosses/BossManager.h"
 #include "LuaEntityBridge.h"
 
 #include "Windows.h"
@@ -506,6 +507,10 @@ MOD_EXPORT int L_Isaac_GetModChallengeCompletion(const char* modidString, const 
 MOD_EXPORT int L_Isaac_GetModChallengeClearCount(int challengeid) {
 	XMLAttributes node = XMLStuff.ChallengeData->GetNodeById(challengeid);
 	return Challenges[node["name"] + node["sourceid"]];
+}
+
+MOD_EXPORT int L_Isaac_GetBossIdByName(const char* name) {
+    return BossManager::GetBossIdByName(name).value_or(-1);
 }
 
 MOD_EXPORT int L_Isaac_GetBossColorIdxByName(const char* name) {

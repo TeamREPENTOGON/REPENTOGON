@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "IsaacRepentance.h"
 #include "LuaCore.h"
@@ -796,6 +796,22 @@ namespace LuaTraits
         static constexpr lua::ffi::CDataID C_DATA_ID = lua::ffi::CDataID::ENTITY_CONFIG_BABY;
         static constexpr lua::ffi::CDataID C_DATA_PTR = lua::ffi::CDataID::ENTITY_CONFIG_BABY_PTR;
     };
+
+    struct LuaEntityConfigBoss
+    {
+        static constexpr const char* Name = "EntityConfigBoss";
+        using Type = EntityConfig_Boss;
+        static constexpr lua::ffi::CDataID C_DATA_ID = lua::ffi::CDataID::ENTITY_CONFIG_BOSS;
+        static constexpr lua::ffi::CDataID C_DATA_PTR = lua::ffi::CDataID::ENTITY_CONFIG_BOSS_PTR;
+    };
+
+    struct LuaEntityConfigBossAlt
+    {
+        static constexpr const char* Name = "EntityConfigBossAlt";
+        using Type = EntityConfig_Boss_Alt;
+        static constexpr lua::ffi::CDataID C_DATA_ID = lua::ffi::CDataID::ENTITY_CONFIG_BOSS_ALT;
+        static constexpr lua::ffi::CDataID C_DATA_PTR = lua::ffi::CDataID::ENTITY_CONFIG_BOSS_ALT_PTR;
+    };
 }
 
 using LuaVector = CDataType<LuaTraits::LuaVector>;
@@ -939,3 +955,5 @@ using LuaGridEntitiesSaveStateVector = CDataType<LuaTraits::LuaGridEntitiesSaveS
 using LuaEntityConfigEntity = CDataType<LuaTraits::LuaEntityConfigEntity>;
 using LuaEntityConfigPlayer = CDataType<LuaTraits::LuaEntityConfigPlayer>;
 using LuaEntityConfigBaby = CDataType<LuaTraits::LuaEntityConfigBaby>;
+using LuaEntityConfigBoss = CDataType<LuaTraits::LuaEntityConfigBoss>;
+using LuaEntityConfigBossAlt = CDataType<LuaTraits::LuaEntityConfigBossAlt>;
