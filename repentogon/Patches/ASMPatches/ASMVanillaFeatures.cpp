@@ -1184,6 +1184,26 @@ static void vf_berkano_abyss_locusts()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// 1.9.7.7 opens a Void portal after Mother provided she has been killed at least once.
+static void vf_mother_void_portal()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Room_SpawnClearAward_MotherVoidPortal);
+	ZHL::Log("[REPENTOGON] Patching Room::SpawnClearAward Mother Void portal at %p\n", addr);
+
+	char* skip = addr + 0x12 + *(int32_t*)(addr + 0xE);
+
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfMotherVoidPortal;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	ASMPatch patch;
+	patch.AddBytes(ByteBuffer().AddAny(addr, 0x5)) // mov eax, [g_Manager]
+		.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, addr + 0x5) // cmp dword ptr [eax + x], 1 (Mother kills)
+		.AddRelativeJump(skip);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1307,6 +1327,9 @@ void ASMVanillaFeatures()
 	vf_restock_machine_single_restock();
 	vf_edens_blessing_item_cap();
 	vf_berkano_abyss_locusts();
+
+	// 1.9.7.7
+	vf_mother_void_portal();
 
 	// 1.9.7.4
 	vf_abyss_rework();
