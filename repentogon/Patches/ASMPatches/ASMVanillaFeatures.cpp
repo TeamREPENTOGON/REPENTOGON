@@ -1410,6 +1410,44 @@ static void vf_tainted_lazarus_flip_charge()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+static void __stdcall asm_slot_machine_prize_roll(Entity_Slot* slot)
+{
+	int prize = slot->_prizeType;
+	if (prize >= 9) {
+		if (slot->_dropRNG.RandomInt(10) != 0) {
+			++prize;
+		}
+		if (prize >= 10) {
+			++prize;
+		}
+	}
+	slot->_prizeType = prize;
+}
+
+// 1.9.7.4 adds Portable Slot as a Slot Machine prize (and makes A Dollar more likely)
+static void vf_portable_slot_slot_machine_reward()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntitySlot_Update_PortableSlotPrizeRoll);
+	ZHL::Log("[REPENTOGON] Patching Entity_Slot::Update Portable Slot prize roll at %p\n", addr);
+
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfPortableSlotSlotMachineReward;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch patch;
+	patch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddBytes("\x74\x08") // jz +8
+		.AddBytes(ByteBuffer().AddAny(addr, 0x3)) // cmp eax, 9
+		.AddRelativeJump(addr + 0x3) // jne
+		.PreserveRegisters(savedRegisters)
+		.Push(ASMPatch::Registers::EDI) // slot
+		.AddInternalCall(asm_slot_machine_prize_roll)
+		.RestoreRegisters(savedRegisters)
+		.AddRelativeJump(addr + 0x61); // cmp dword ptr [edi + 0x414], 7
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1544,4 +1582,5 @@ void ASMVanillaFeatures()
 	vf_lemon_mishap_puddle();
 	vf_milk_rework();
 	vf_tainted_lazarus_flip_charge();
+	vf_portable_slot_slot_machine_reward();
 }

@@ -228,6 +228,72 @@ HOOK_METHOD(ItemPool, shuffle_pools, () -> void) {
 	super();
 }
 
+// ----- ITEM POOL ENTRY OVERRIDE SYSTEM -----
+struct ItemPoolEntryOverride {
+	bool REPENTOGONOptions::* toggle;
+	int pool;
+	int id;
+	int after;
+	PoolWeights vanilla;
+};
+
+static const ItemPoolEntryOverride itemPoolEntryOverrides[] = {
+	// 1.9.7.4 removes Portable Slot from the Shop and Beggar pools and makes it a Slot Machine reward.
+	{ &REPENTOGONOptions::vfPortableSlotSlotMachineReward, POOL_SHOP, COLLECTIBLE_PORTABLE_SLOT, COLLECTIBLE_CANDLE, { 1.0f, 1.0f, 0.1f } },
+	{ &REPENTOGONOptions::vfPortableSlotSlotMachineReward, POOL_BEGGAR, COLLECTIBLE_PORTABLE_SLOT, COLLECTIBLE_BUM_FRIEND, { 1.0f, 0.5f, 0.1f } },
+};
+
+static const PoolItem* FindPoolItem(const ItemPool_Item& pool, int id) {
+	for (const PoolItem& item : pool._poolList) {
+		if (item._itemID == (uint32_t)id) {
+			return &item;
+		}
+	}
+	return nullptr;
+}
+
+static void RestoreItemPoolEntries(ItemPool* itemPool) {
+	for (const ItemPoolEntryOverride& entry : itemPoolEntryOverrides) {
+		if (repentogonOptions.*entry.toggle) {
+			continue;
+		}
+
+		ItemPool_Item& pool = itemPool->_pools[entry.pool];
+		if (FindPoolItem(pool, entry.id)) {
+			continue;
+		}
+
+		std::vector<PoolItem>& list = pool._poolList;
+		auto after = std::find_if(list.begin(), list.end(), [&](const PoolItem& item) { return item._itemID == (uint32_t)entry.after; });
+		if (after == list.end()) {
+			continue;
+		}
+
+		const PoolItem* source = nullptr;
+		for (int i = 0; i < NUM_ITEMPOOLS && !source; i++) {
+			source = FindPoolItem(itemPool->_pools[i], entry.id);
+		}
+		if (!source) {
+			continue;
+		}
+
+		PoolItem item = *source;
+		item._initialWeight = entry.vanilla.weight;
+		item._weight = entry.vanilla.weight;
+		item._decreaseBy = entry.vanilla.decreaseBy;
+		item._removeOn = entry.vanilla.removeOn;
+		list.insert(after + 1, item);
+		pool._totalWeight += item._weight;
+	}
+}
+
+HOOK_METHOD(ItemPool, load_pools, (char* xmlpath, bool ismod) -> void) {
+	super(xmlpath, ismod);
+	if (!ismod && !IsModXmlPath(xmlpath)) {
+		RestoreItemPoolEntries(this);
+	}
+}
+
 void RefreshVanillaFeatureStats(const bool* toggle) {
 	int cacheFlags = 0;
 	if (toggle == &repentogonOptions.vfLudovicoShotSpeed) {
