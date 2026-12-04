@@ -1448,6 +1448,62 @@ static void vf_portable_slot_slot_machine_reward()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// 1.9.7.4 makes Epiphora's tears up smooth, calling EvaluateItems every frame for 180 frames (yuck)
+static void vf_epiphora_smooth_tears()
+{
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfEpiphoraSmoothTears;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_ControlFire_EpiphoraIncrement);
+	ZHL::Log("[REPENTOGON] Patching Epiphora charge increment at %p\n", addr);
+
+	char* increment = addr + 0xD; // or [edi + 0x1568], 2; inc eax; mov [edi + 0x1890], eax; EvaluateItems
+	char* atCap = increment + *(int8_t*)(addr + 0xC);
+	char* noEvaluate = addr + 0x22; // movss xmm6, dword ptr [ebp - 0x15c]
+
+	ASMPatch incrementPatch;
+	incrementPatch.AddBytes(ByteBuffer().AddAny(addr, 0x6)) // mov eax, dword ptr [edi + 0x1890]
+		.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddBytes("\x74\x10") // jz +16
+		.AddBytes(ByteBuffer().AddAny(addr + 0x6, 0x5)) // cmp eax, 180
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JGE, atCap)
+		.AddRelativeJump(increment)
+		.AddBytes("\x3D\x0E\x01").AddZeroes(2) // cmp eax, 270
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JGE, atCap)
+		.Push(ASMPatch::Registers::EAX)
+		.AddBytes("\x40") // inc eax
+		.AddBytes("\x99") // cdq
+		.AddBytes("\xB9\x5A").AddZeroes(3) // mov ecx, 90
+		.AddBytes("\xF7\xF9") // idiv ecx
+		.AddBytes("\x85\xD2") // test edx, edx
+		.Pop(ASMPatch::Registers::EAX)
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, increment)
+		.AddBytes("\x40") // inc eax
+		.AddBytes(ByteBuffer().AddAny(addr + 0x17, 0x6)) // mov dword ptr [edi + 0x1890], eax
+		.AddRelativeJump(noEvaluate);
+	sASMPatcher.PatchAt(addr, &incrementPatch);
+
+	addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_EvaluateItems_EpiphoraMultiplier);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::EvaluateItems Epiphora multiplier at %p\n", addr);
+
+	ASMPatch multiplierPatch;
+	multiplierPatch.AddBytes(ByteBuffer().AddAny(addr, 0x6)) // mov ecx, dword ptr [eax + 0x1890]
+		.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, addr + 0x6)
+		.Push(ASMPatch::Registers::EAX)
+		.Push(ASMPatch::Registers::EDX)
+		.AddBytes("\x8B\xC1") // mov eax, ecx
+		.AddBytes("\x99") // cdq
+		.AddBytes("\xB9\x5A").AddZeroes(3) // mov ecx, 90
+		.AddBytes("\xF7\xF9") // idiv ecx
+		.AddBytes("\x6B\xC8\x3C") // imul ecx, eax, 60
+		.Pop(ASMPatch::Registers::EDX)
+		.Pop(ASMPatch::Registers::EAX)
+		.AddRelativeJump(addr + 0x6); // test ecx, ecx
+	sASMPatcher.PatchAt(addr, &multiplierPatch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1583,4 +1639,5 @@ void ASMVanillaFeatures()
 	vf_milk_rework();
 	vf_tainted_lazarus_flip_charge();
 	vf_portable_slot_slot_machine_reward();
+	vf_epiphora_smooth_tears();
 }

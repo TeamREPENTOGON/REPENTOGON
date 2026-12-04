@@ -301,12 +301,18 @@ void RefreshVanillaFeatureStats(const bool* toggle) {
 	if (toggle == &repentogonOptions.vfLudovicoShotSpeed) {
 		cacheFlags |= CACHE_SHOTSPEED;
 	}
+	if (toggle == &repentogonOptions.vfEpiphoraSmoothTears) {
+		cacheFlags |= CACHE_FIREDELAY;
+	}
 
 	if (cacheFlags == 0 || !Isaac::IsInGame()) {
 		return;
 	}
 
 	for (Entity_Player* player : g_Game->GetPlayerManager()->_playerList) {
+		if (toggle == &repentogonOptions.vfEpiphoraSmoothTears && *toggle && player->_epiphoraCharge > 180) {
+			player->_epiphoraCharge = 180;
+		}
 		player->AddCacheFlags(cacheFlags);
 		player->EvaluateItems();
 	}

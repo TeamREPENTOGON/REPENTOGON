@@ -445,6 +445,8 @@ asm EntityFamiliar_TakeDamage_MilkHit "837f??6475??8b47";
 asm EntityNPC_MotherBall_UpdateAI_MilkDamage "83f8640f85????????f30f108e";
 asm EntityPlayer_GetActiveMaxCharge_TaintedLazarusFlip "81fec7020000";
 asm EntitySlot_Update_PortableSlotPrizeRoll "83f80975??6a0a";
+asm EntityPlayer_ControlFire_EpiphoraIncrement "8b87????????3db40000007d";
+asm EntityPlayer_EvaluateItems_EpiphoraMultiplier "8b88????????85c97e??660f6ec1";
 asm EntityFamiliar_ai_star_of_bethlehem_PlayerInAura "8bb1????????ba04000000";
 asm EntityFamiliar_wisp_init_SetTemporary "c687????????0181fec8020000";
 asm Room_SpawnGreedModeWave_EnemyIndicatorField "c781????????e9030000";
