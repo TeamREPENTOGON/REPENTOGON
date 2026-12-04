@@ -112,6 +112,8 @@ struct ItemChargeOverride {
 static const ItemChargeOverride itemChargeOverrides[] = {
 	// 1.9.7.9 raises Mega Bean's charge from 3 to 6 as part of its rework.
 	{ &REPENTOGONOptions::vfMegaBeanRework, COLLECTIBLE_MEGA_BEAN, 6, 3 },
+	// 1.9.7.4 lowers Void's charge from 6 to 4.
+	{ &REPENTOGONOptions::vfVoidCharge, COLLECTIBLE_VOID, 4, 6 },
 };
 
 static void ApplyItemCharges(ItemConfig* config) {
