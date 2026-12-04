@@ -1389,6 +1389,27 @@ static void vf_milk_rework()
 	sASMPatcher.PatchAt(addr, &motherBallPatch);
 }
 
+// 1.9.7.4 lowers Flip's max charge from 6 to 4 for Tainted Lazarus.
+static void vf_tainted_lazarus_flip_charge()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_GetActiveMaxCharge_TaintedLazarusFlip);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::GetActiveMaxCharge Tainted Lazarus Flip charge at %p\n", addr);
+
+	char* notFlip = addr + 0x8 + *(int8_t*)(addr + 0x7);
+
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfTaintedLazarusFlipCharge;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	ASMPatch patch;
+	patch.AddBytes(ByteBuffer().AddAny(addr, 0x6)) // cmp esi, 711
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, notFlip)
+		.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, notFlip)
+		.AddRelativeJump(addr + 0x8);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1522,4 +1543,5 @@ void ASMVanillaFeatures()
 	vf_tammys_head_quick_use();
 	vf_lemon_mishap_puddle();
 	vf_milk_rework();
+	vf_tainted_lazarus_flip_charge();
 }

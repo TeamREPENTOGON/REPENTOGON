@@ -443,6 +443,7 @@ asm EntityFamiliar_IsFollowing_MilkHitCount "8b41??3b81????????75??32c0";
 asm EntityFamiliar_FollowParent_MilkDistance "f30f1005????????f30f1145??8b8e";
 asm EntityFamiliar_TakeDamage_MilkHit "837f??6475??8b47";
 asm EntityNPC_MotherBall_UpdateAI_MilkDamage "83f8640f85????????f30f108e";
+asm EntityPlayer_GetActiveMaxCharge_TaintedLazarusFlip "81fec7020000";
 asm EntityFamiliar_ai_star_of_bethlehem_PlayerInAura "8bb1????????ba04000000";
 asm EntityFamiliar_wisp_init_SetTemporary "c687????????0181fec8020000";
 asm Room_SpawnGreedModeWave_EnemyIndicatorField "c781????????e9030000";
