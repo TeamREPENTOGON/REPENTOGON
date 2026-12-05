@@ -3465,7 +3465,7 @@ HOOK_METHOD(Weapon, TriggerTearFired, (const Vector& dir, int FireAmount) -> voi
 }
 
 //PRE_WEAPON_FIRE (1497)
-bool RunPreWeaponFireCallback(Weapon* weapon, Vector& dir, bool& isShooting, bool& isInterpolated) {
+bool RunPreWeaponFireCallback(Weapon* weapon, Vector& dir, bool& isShooting, bool isInterpolated) {
 	const int callbackid = 1497;
 	if (!CallbackState.test(callbackid - 1000)) {
 		return true;
@@ -3498,12 +3498,6 @@ bool RunPreWeaponFireCallback(Weapon* weapon, Vector& dir, bool& isShooting, boo
 			lua_rawgeti(L, -1, 2);
 			if (lua_isboolean(L, -1)) {
 				isShooting = lua_toboolean(L, -1);
-			}
-			lua_pop(L, 1);
-
-			lua_rawgeti(L, -1, 3);
-			if (lua_isboolean(L, -1)) {
-				isInterpolated = lua_toboolean(L, -1);
 			}
 			lua_pop(L, 1);
 		}

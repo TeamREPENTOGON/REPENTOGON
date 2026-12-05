@@ -616,7 +616,7 @@ local typecheckFunctions = {
     },
 	[ModCallbacks.MC_PRE_WEAPON_FIRE] = {
 		["boolean"] = true,
-		["table"] = checkTableTypeFunction({ "Vector", "boolean", "boolean" }),
+		["table"] = checkTableTypeFunction({ "Vector", "boolean" }),
 	},
 	[ModCallbacks.MC_PRE_TRIGGER_WEAPON_FIRED] = {
 		["boolean"] = true,
@@ -744,7 +744,7 @@ local typecheckWarnFunctions = {
 	},
 	[ModCallbacks.MC_PRE_WEAPON_FIRE] = {
 		["boolean"] = true,
-		["table"] = checkTableSizeFunctionUpTo(3),
+		["table"] = checkTableSizeFunctionUpTo(2),
 	},
 	[ModCallbacks.MC_PRE_TRIGGER_WEAPON_FIRED] = {
 		["boolean"] = true,
@@ -2390,10 +2390,7 @@ local function RunPreWeaponFireCallback(callbackID, callbackList, weapon, dir, i
 				if type(ret[2]) == "boolean" then
 					isShooting = ret[2]
 				end
-				if type(ret[3]) == "boolean" then
-					isInterpolated = ret[3]
-				end
-				combinedRet = { dir, isShooting, isInterpolated }
+				combinedRet = { dir, isShooting }
 			end
 		end
 	end
@@ -2913,8 +2910,7 @@ local GeneratedCallbackRunLogic = {
 			elseif type(r) == "table" then
 				if ]] .. isMetatype("r[1]", "Vector") .. [[ then a2 = r[1] end
 				if type(r[2]) == "boolean" then a3 = r[2] end
-				if type(r[3]) == "boolean" then a4 = r[3] end
-				combinedRet = { a2, a3, a4 }
+				combinedRet = { a2, a3 }
 			end]]) },
 	[RunPreTriggerWeaponFiredCallback] = { fixedArgs = 4, pre = "local combinedRet", post = "return combinedRet",
 		body = nonNil([[
