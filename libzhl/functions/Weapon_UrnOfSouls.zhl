@@ -1,0 +1,27 @@
+struct Weapon_UrnOfSouls : public Weapon { {{
+
+}}
+    __vtable {
+		skip; // Free
+		skip; // Init
+		skip; // Update
+
+        override
+        "558bec83e4f081ec88000000a1????????33c4898424840000008b4508":
+        void Fire(const Vector& pos, bool IsShooting, bool IsInterpolated);
+
+		skip; // Reset
+		skip; // ClearReferences
+		skip; // GetMaxCharge
+		skip; // GetChargeBarAmount
+		skip; // GetChargeBarAmount?
+		skip; // GetFocusEntity
+		skip; // GetMainEntity
+		skip; // TriggerNewRoom
+		skip; // GetMarkedTargetVariant
+		skip; // SupportsTractorBeam
+		skip; // CanTriggerCursedEyeTeleport
+		skip; // CanTriggerKidneyStone
+		skip; // CanOverrideForgottenThrow
+    };
+} : 0x54;
