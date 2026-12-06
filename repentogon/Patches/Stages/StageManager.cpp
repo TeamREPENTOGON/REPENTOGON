@@ -5,6 +5,7 @@
 #include "IsaacRepentance.h"
 #include "HookSystem.h"
 #include "../../LuaInterfaces/CustomCallbacks.h"
+#include "../../Bosses/BossManager.h"
 
 namespace StageManager {
 
@@ -102,6 +103,8 @@ void StageConfig::PostLoadStages() {
 			}
 		}
 	}
+
+    BossManager::detail::PostLoadStages();
 }
 
 std::vector<StageConfig*> GetStagesByLevel(int levelStage) {

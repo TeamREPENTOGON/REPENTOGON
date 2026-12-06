@@ -34,6 +34,7 @@ struct LuaCallbacks
 } // end namespace
 
 static LuaCallbacks s_luaCallbacks;
+static std::array<GameStateEx, 3> s_gameStates;
 
 #pragma endregion
 
@@ -292,23 +293,27 @@ static void LuaCleanupState()
 
 #pragma endregion
 
-static inline void save_game_state(uint32_t slot)
+static inline void save_game_state(GameStateEx& gameStateEx, uint32_t slot)
 {
 	ItemPoolManager::__SaveState(slot);
+    BossManager::detail::StoreState(gameStateEx);
 }
 
-static inline void restore_game_state(uint32_t slot, bool startGame)
+static inline void restore_game_state(const GameStateEx& gameStateEx, uint32_t slot, bool startGame)
 {
 	ItemPoolManager::__RestoreState(slot);
+    BossManager::detail::RestoreState(gameStateEx);
 }
 
-static inline void clear_game_state(uint32_t slot)
+static inline void clear_game_state(GameStateEx& gameStateEx, uint32_t slot)
 {
 	ItemPoolManager::__ClearSaveState(slot);
+	BossManager::detail::ClearState(gameStateEx);
 }
 
 static inline bool write_save(GameState& gameState, const GameStateSaveInfo& info, bool isRerun)
 {
+    GameStateEx& gameStateEx = s_gameStates[0];
 	const std::string& fileName = info.fileName;
 
 	if (!VirtualRoomSetManager::detail::WriteSave(gameState, info, isRerun))
@@ -317,13 +322,14 @@ static inline bool write_save(GameState& gameState, const GameStateSaveInfo& inf
 	}
 
 	ItemPoolManager::__SaveToDisk(fileName, isRerun);
-    BossManager::detail::SaveGameState(info, isRerun);
+    BossManager::detail::SaveGameState(gameStateEx, info, isRerun);
 	return true;
 }
 
 // Return false to invalidate the game state
 static inline bool read_save(GameState& gameState, const GameStateSaveInfo& info, bool isRerun)
 {
+    GameStateEx& gameStateEx = s_gameStates[0];
 	const std::string& fileName = info.fileName;
 
 	if (!VirtualRoomSetManager::detail::ReadSave(gameState, info, isRerun))
@@ -332,7 +338,7 @@ static inline bool read_save(GameState& gameState, const GameStateSaveInfo& info
 	}
 
 	ItemPoolManager::__LoadFromDisk(fileName, isRerun);
-    BossManager::detail::LoadGameState(info, isRerun);
+    BossManager::detail::LoadGameState(gameStateEx, info, isRerun);
 	return true;
 }
 
@@ -440,7 +446,7 @@ HOOK_METHOD(Game, SaveState, (GameState* state) -> void)
 
 	super(state);
 	zero_skipped_room_configs(this, state);
-	save_game_state(slot);
+	save_game_state(s_gameStates[slot], slot);
 
 	CustomCallbacks::POST_GAME_STATE_SAVE();
 	if (isGlowingHourglass)
@@ -472,7 +478,7 @@ HOOK_METHOD(Game, RestoreState, (GameState* state, bool startGame) -> void)
 	}
 
 	super(state, startGame);
-	restore_game_state(slot, startGame);
+	restore_game_state(s_gameStates[slot], slot, startGame);
 
 	CustomCallbacks::POST_GAME_STATE_RESTORE();
 	if (isGlowingHourglass)
@@ -492,7 +498,7 @@ HOOK_METHOD(GameState, Clear, () -> void)
 		return;
 	}
 
-	clear_game_state(slot);
+	clear_game_state(s_gameStates[slot], slot);
 	LuaClearGameState(slot);
 }
 

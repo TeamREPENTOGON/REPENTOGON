@@ -4,6 +4,8 @@
 #include "../../Utils/StringUtils.h"
 #include "rapidxml_print.hpp"
 
+#undef max
+
 using NodeMap = std::unordered_map<int, rapidxml::xml_node<char>*>;
 // for each document we keep track of the nodes by id.
 // This, in order to avoid problems caused by the presence of multiple entries with the same id.
@@ -370,12 +372,34 @@ void BuildXmlSourceText(char* sourceText)
         root = doc.first_node(NODE_ROOT);
     }
 
-    // init byname map
+    // init byname map and maxId
     for (auto [name, stageId] : BASE_POOLS)
     {
         xmlData.byname[std::string(name)] = stageId;
     }
-    xmlData.maxid = NUM_STAGES - 1;
+
+    int maxId = NUM_STB - 1;
+
+    for (const auto& [name, id] : XMLStuff.StageData->byname)
+    {
+        if (id < NUM_STB) // isVanilla
+        {
+            continue;
+        }
+
+        maxId = std::max(maxId, id);
+        auto [it, wasInserted] = xmlData.byname.try_emplace(name, id);
+        bool shouldReplace = !wasInserted
+            && id > it->second // has higher priority
+            && it->second >= NUM_STB; // original is not vanilla
+
+        if (shouldReplace)
+        {
+            it->second = id;
+        }
+    }
+
+    xmlData.maxid = maxId;
 
     // process resources
     ParseContext ctx(doc, root);

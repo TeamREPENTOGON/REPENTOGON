@@ -4,6 +4,7 @@
 #include <IsaacRepentance.h>
 #include <Windows.h>
 
+#include <iterator>
 #include <filesystem>
 #include <chrono>
 #include <iomanip>
@@ -15,6 +16,7 @@
 #include <array>
 #include <string_view>
 #include <charconv>
+#include <utility>
 #include "Utils/StringUtils.h"
 
 extern std::string GetUserPath();
@@ -127,6 +129,19 @@ namespace REPENTOGON {
 		ChangeWindowTitle(newText);
 		LoadingScreen::SetStatus(text);
 	}
+
+    template <typename It, typename Rng>
+    static void RandomShuffle(Rng& rng, It first, It last)
+    {
+        using Diff = typename std::iterator_traits<It>::difference_type;
+        Diff length = last - first;
+
+        for (Diff idx = length - 1; idx >= 1; --idx)
+        {
+            Diff shuffleIdx = rng.Next() % (idx + 1);
+            std::swap(first[idx], first[shuffleIdx]);
+        }
+    }
 
 	static std::string GetRGONGfxAbsolutePath(const char* relpath) {
 		DWORD len = GetCurrentDirectoryW(0, nullptr);

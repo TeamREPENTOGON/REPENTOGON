@@ -2,11 +2,13 @@
 #include "../Utils/Array.h"
 #include "../Utils/StringUtils.h"
 #include "../MiscFunctions.h"
+#include "../Patches/Stages/StageManager.h"
 #include "document.h" // rapidjson
 #include "writer.h" // rapidjson
 #include "stringbuffer.h" // rapidjson
 
 #undef max
+#undef min
 
 #define LOG_INFO_HEADER "[INFO] [BossManager] - "
 #define LOG_WARN_HEADER "[WARN] [BossManager] - "
@@ -23,7 +25,7 @@ static std::string get_game_state_path(const GameStateSaveInfo& info);
 /// @brief Loads the id map from the specified json path.
 /// @param idMap reperesents a map that ties newCustomId -> gameStateCustomId.
 /// It is expected have size() == numCustomBosses and have all values initialized to a default value.
-static void load_game_state_json(const std::string& loadPath, std::vector<int>& idMap);
+static void load_game_state_json(const std::string& loadPath, BossManagerGameState& gameState, std::vector<int>& idMap);
 
 #pragma endregion
 
@@ -216,7 +218,34 @@ void BossManager::detail::LoadPersistentGameData(uint32_t saveSlot)
     ZHL::Log(LOG_INFO_HEADER "Loaded Persistent Game Data from '%s'\n", loadPath.c_str());
 }
 
-void BossManager::detail::SaveGameState(const GameStateSaveInfo& info, bool isRerun)
+void BossManager::detail::StoreState(GameStateEx& gameState)
+{
+    auto& data = BossManager::m_data;
+    auto& state = gameState.bossManager;
+
+    state.customBossPools.resize(data.customBossPools.size());
+
+    for (size_t i = 0; i < data.customBossPools.size(); i++)
+    {
+        state.customBossPools[i].seed = data.customBossPools[i]._rng._seed;
+    }
+}
+
+void BossManager::detail::RestoreState(const GameStateEx& gameState)
+{
+
+    auto& data = BossManager::m_data;
+    auto& state = gameState.bossManager;
+
+    assert(data.customBossPools.size() == state.customBossPools.size());
+
+    for (size_t i = 0; i < data.customBossPools.size(); i++)
+    {
+        data.customBossPools[i]._rng._seed = state.customBossPools[i].seed;
+    }
+}
+
+void BossManager::detail::SaveGameState(const GameStateEx& gameState, const GameStateSaveInfo& info, bool isRerun)
 {
     if (isRerun)
     {
@@ -257,6 +286,32 @@ void BossManager::detail::SaveGameState(const GameStateSaveInfo& info, bool isRe
 
     writer.EndArray(); // idMap
 
+    writer.Key("stageIdMap");
+    writer.StartArray(); // stageIdMap
+
+    for (size_t i = NUM_STB; i < StageManager::GetNumStages(); i++)
+    {
+        auto& name = StageManager::GetStage(i)->GetName();
+        writer.String(name.c_str(), name.size());
+    }
+
+    writer.EndArray(); // stageIdMap
+
+    writer.Key("bossPools");
+    writer.StartArray(); // bossPools
+
+    for (const auto& bossPool : gameState.bossManager.customBossPools)
+    {
+        writer.StartObject(); // bossPool
+
+        writer.Key("seed");
+        writer.Uint(bossPool.seed);
+
+        writer.EndObject(); // bossPool
+    }
+
+    writer.EndArray(); // bossPools
+
     writer.EndObject(); // doc
 
     std::ofstream ofs(savePath, std::ios::binary);
@@ -279,7 +334,7 @@ void BossManager::detail::SaveGameState(const GameStateSaveInfo& info, bool isRe
     ZHL::Log(LOG_INFO_HEADER "Saved GameState to '%s'\n", savePath.c_str());
 }
 
-static void load_game_state_json(const std::string& loadPath, std::vector<int>& idMap)
+static void load_game_state_json(const std::string& loadPath, BossManagerGameState& gameState, std::vector<int>& idMap)
 {
     std::string text;
     {
@@ -342,10 +397,77 @@ static void load_game_state_json(const std::string& loadPath, std::vector<int>& 
         }
     }
 
+    // maps [gameStateId] -> realId (or -1 if not found)
+    std::vector<int> stageMap;
+    auto json_stageIdMap = doc.FindMember("stageIdMap");
+    if (json_stageIdMap == doc.MemberEnd() || !json_stageIdMap->value.IsArray())
+    {
+        ZHL::Log(LOG_WARN_HEADER "GameState Load: missing 'stageIdMap' array in '%s'\n", loadPath.c_str());
+    }
+    else
+    {
+        auto array = json_stageIdMap->value.GetArray();
+        stageMap.resize(array.Size(), -1);
+
+        size_t it = 0;
+        for (const auto& json_name : array)
+        {
+            size_t customId = it++;
+
+            if (!json_name.IsString())
+            {
+                ZHL::Log(LOG_WARN_HEADER "GameState Load: skipping malformed 'stageIdMap' entry in '%s'\n", loadPath.c_str());
+                continue;
+            }
+
+            const std::string name(json_name.GetString(), json_name.GetStringLength());
+            auto stage = StageManager::GetStageByName(name);
+            if (stage && stage->GetStageId() >= NUM_STB)
+            {
+                stageMap[customId] = stage->GetStageId();
+            }
+        }
+    }
+
+    auto json_bossPools = doc.FindMember("bossPools");
+    if (json_bossPools == doc.MemberEnd() || !json_bossPools->value.IsArray())
+    {
+        ZHL::Log(LOG_WARN_HEADER "GameState Load: missing 'bossPools' array in '%s'\n", loadPath.c_str());
+    }
+    else
+    {
+        auto array = json_bossPools->value.GetArray();
+        size_t loopCount = std::min(stageMap.size(), (size_t)array.Size());
+        for (size_t i = 0; i < loopCount; i++)
+        {
+            int stageId = stageMap[i];
+            if (stageId < 0)
+            {
+                continue;
+            }
+
+            assert(stageId >= NUM_STB);
+            int customPoolId = stageId - NUM_STB;
+
+            auto& entry = array[i];
+            if (!entry.IsObject())
+            {
+                ZHL::Log(LOG_WARN_HEADER "GameState Load: skipping malformed 'bossPools' entry in '%s'\n", loadPath.c_str());
+                continue;
+            }
+
+            auto& bossPool = gameState.customBossPools[customPoolId];
+            if (auto member = entry.FindMember("seed"); member != entry.MemberEnd() && member->value.IsUint())
+            {
+                bossPool.seed = member->value.GetUint();
+            }
+        }
+    }
+
     ZHL::Log(LOG_INFO_HEADER "Loaded GameState from '%s'\n", loadPath.c_str());
 }
 
-void BossManager::detail::LoadGameState(const GameStateSaveInfo& info, bool isRerun)
+void BossManager::detail::LoadGameState(GameStateEx& gameStateEx, const GameStateSaveInfo& info, bool isRerun)
 {
     if (isRerun)
     {
@@ -353,13 +475,22 @@ void BossManager::detail::LoadGameState(const GameStateSaveInfo& info, bool isRe
     }
 
     auto& gameState = g_Manager->_gamestate;
+    auto& state = gameStateEx.bossManager;
+
     // removed bosses is expected to be in the same state as when it was saved, both in terms of values and size
     auto& removedBosses = gameState._bossPool._removedBosses;
     std::vector<int> idMap;
     idMap.resize(BossManager::GetNumBosses() - NUM_BOSSES, -1);
 
+    // init boss pools seeds (some may not have a restored seed, so a default value is needed)
+    RNG seederRNG(gameState._seeds._gameStartSeed, 26);
+    for (size_t i = 0; i < state.customBossPools.size(); i++)
+    {
+        state.customBossPools[i].seed = seederRNG.Next();
+    }
+
     std::string loadPath = get_game_state_path(info);
-    load_game_state_json(loadPath, idMap);
+    load_game_state_json(loadPath, gameStateEx.bossManager, idMap);
 
     // remap the bosses' state.
 
@@ -378,6 +509,17 @@ void BossManager::detail::LoadGameState(const GameStateSaveInfo& info, bool isRe
         int gameStateCustomId = idMap[BossManager::ToCustomBossId(i)];
         bool value = gameStateCustomId >= 0 ? gameStateRemovedCustomBosses[gameStateCustomId] : false;
         removedBosses[i] = value;
+    }
+}
+
+void BossManager::detail::ClearState(GameStateEx& gameState)
+{
+    auto& state = gameState.bossManager;
+    state.customBossPools.resize(BossManager::m_data.customBossPools.size());
+
+    for (auto& bossPool : state.customBossPools)
+    {
+        bossPool.seed = 2853650767; // default seed
     }
 }
 

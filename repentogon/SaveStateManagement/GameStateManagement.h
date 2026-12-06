@@ -26,6 +26,21 @@ struct GameStateSaveInfo
 	bool IsUnknown() const;
 };
 
+struct BossPoolState
+{
+    uint32_t seed;
+};
+
+struct BossManagerGameState
+{
+    std::vector<BossPoolState> customBossPools; 
+};
+
+struct GameStateEx
+{
+    BossManagerGameState bossManager;
+};
+
 inline bool GameStateSaveInfo::IsUnknown() const
 {
 	return this->saveSlot < 1;

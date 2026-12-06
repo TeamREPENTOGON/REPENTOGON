@@ -457,3 +457,4 @@ asm NightmareScene_Show_IsDoubleTroubleBossRoom "8378??0575??8b40??2d740e0000"; 
 asm Room_PlayMusic_GetRoomBossMusic "8b4b??f641??01"; // EBX: room
 asm Room_PlayMusic_PostGetRoomTypeMusic "8b4c24??8b87????????83f802"; // EBX needs to be the music by this point
 asm Room_TriggerBossDeath_QueueBossOverMusic "c783????????25000000"; // EBX: g_Manager
+asm BossPool_GetBossId_GetBossPool "8d04??894424??83c028"; // EAX: StageID
