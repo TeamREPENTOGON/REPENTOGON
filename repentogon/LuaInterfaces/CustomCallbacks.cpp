@@ -3402,11 +3402,52 @@ HOOK_METHOD(Entity_Player, TriggerTrinketRemoved, (unsigned int trinketID) -> vo
 }
 
 
-//POST_TRIGGER_WEAPON_FIRED (1098)
+//PRE/POST_TRIGGER_WEAPON_FIRED (1498/1098)
 HOOK_METHOD(Weapon, TriggerTearFired, (const Vector& dir, int FireAmount) -> void) {
-	super(dir, FireAmount);
-	const int callbackid = 1098;
+	Vector dirCopy = dir;
 	Entity* ent = this->GetOwner();
+
+	const int preCallbackId = 1498;
+	if (CallbackState.test(preCallbackId - 1000)) {
+		lua_State* L = g_LuaEngine->_state;
+		lua::LuaStackProtector protector(L);
+
+		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
+
+		lua::LuaResults result = lua::LuaCaller(L).push(preCallbackId)
+			.push(GetWeaponType())
+			.pushClass<LuaVector>(dirCopy)
+			.push(FireAmount)
+			.pushClassPtr<LuaEntity>(ent)
+			.pushClassPtr<LuaWeapon>(this)
+			.call(1);
+
+		if (!result) {
+			if (lua_isboolean(L, -1) && !lua_toboolean(L, -1)) {
+				return;
+			}
+			else if (lua_isinteger(L, -1)) {
+				FireAmount = (int)lua_tointeger(L, -1);
+			}
+			else if (lua_istable(L, -1)) {
+				lua_rawgeti(L, -1, 1);
+				if (LuaVector::IsUnderlyingType(L, -1)) {
+					dirCopy = *LuaVector::Get(L, -1);
+				}
+				lua_pop(L, 1);
+
+				lua_rawgeti(L, -1, 2);
+				if (lua_isinteger(L, -1)) {
+					FireAmount = (int)lua_tointeger(L, -1);
+				}
+				lua_pop(L, 1);
+			}
+		}
+	}
+
+	super(dirCopy, FireAmount);
+
+	const int callbackid = 1098;
 	if (CallbackState.test(callbackid - 1000)) {
 		lua_State* L = g_LuaEngine->_state;
 		lua::LuaStackProtector protector(L);
@@ -3415,13 +3456,81 @@ HOOK_METHOD(Weapon, TriggerTearFired, (const Vector& dir, int FireAmount) -> voi
 
 		lua::LuaCaller(L).push(callbackid)
 			.push(GetWeaponType())
-			.pushClass<LuaVector>(dir)
+			.pushClass<LuaVector>(dirCopy)
 			.push(FireAmount)
 			.pushClassPtr<LuaEntity>(ent)
 			.pushClassPtr<LuaWeapon>(this)
 			.call(1);
 	}
 }
+
+//PRE_WEAPON_FIRE (1497)
+bool RunPreWeaponFireCallback(Weapon* weapon, Vector& dir, bool& isShooting, bool isInterpolated) {
+	const int callbackid = 1497;
+	if (!CallbackState.test(callbackid - 1000)) {
+		return true;
+	}
+
+	lua_State* L = g_LuaEngine->_state;
+	lua::LuaStackProtector protector(L);
+
+	lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
+
+	lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
+		.push(weapon->GetWeaponType())
+		.pushClassPtr<LuaWeapon>(weapon)
+		.pushClass<LuaVector>(dir)
+		.push(isShooting)
+		.push(isInterpolated)
+		.call(1);
+
+	if (!result) {
+		if (lua_isboolean(L, -1) && !lua_toboolean(L, -1)) {
+			return false;
+		}
+		else if (lua_istable(L, -1)) {
+			lua_rawgeti(L, -1, 1);
+			if (LuaVector::IsUnderlyingType(L, -1)) {
+				dir = *LuaVector::Get(L, -1);
+			}
+			lua_pop(L, 1);
+
+			lua_rawgeti(L, -1, 2);
+			if (lua_isboolean(L, -1)) {
+				isShooting = lua_toboolean(L, -1);
+			}
+			lua_pop(L, 1);
+		}
+	}
+
+	return true;
+}
+
+// Every Weapon subclass overrides Fire, so each one needs its own hook
+#define HOOK_PRE_WEAPON_FIRE_CALLBACK(_type) \
+HOOK_METHOD(_type, Fire, (const Vector& dir, bool isShooting, bool isInterpolated) -> void) { \
+	Vector dirCopy = dir; \
+	if (!RunPreWeaponFireCallback(this, dirCopy, isShooting, isInterpolated)) { \
+		return; \
+	} \
+	super(dirCopy, isShooting, isInterpolated); \
+}
+
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_Tears)
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_Brimstone)
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_Laser)
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_TechX)
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_MonstrosLung)
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_Knife)
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_Bone)
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_Bombs)
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_Rockets)
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_Ludovico)
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_SpiritSword)
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_Fetus)
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_UmbilicalWhip)
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_UrnOfSouls)
+HOOK_PRE_WEAPON_FIRE_CALLBACK(Weapon_Deathmatch)
 
 //POST_WEAPON_FIRE (1105)
 HOOK_METHOD(Weapon, Fire, (const Vector& dir, bool isShooting, bool isInterpolated)-> void) {
