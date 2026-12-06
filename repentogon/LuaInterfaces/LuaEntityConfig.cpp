@@ -2,6 +2,8 @@
 #include "LuaCore.h"
 #include "../LuaClasses.h"
 #include "../Patches/EntityConfigEx.h"
+#include "../Patches/MinimapPatches.h"
+#include "../Patches/CustomModManager.h"
 
 MOD_EXPORT EntityConfig_Entity* L_EntityConfig_GetEntity(int type, int variant, int subtype) {
 	return g_Manager->GetEntityConfig()->GetEntity(type, variant, subtype);
@@ -43,7 +45,28 @@ MOD_EXPORT EntityConfig_Boss* L_EntityConfig_GetBoss(int idx)
 
 MOD_EXPORT int L_EntityConfig_GetBossCount()
 {
-    return g_Manager->GetEntityConfig()->GetBosses()->size();
+	return g_Manager->GetEntityConfig()->GetBosses()->size();
+}
+
+MOD_EXPORT bool L_EntityConfig_GetMinimapIcon(int type, int variant, int subtype, MinimapIcon* out) {
+	if (MinimapIcon* icon = GetEntityMinimapIcon(type, variant, subtype); icon && icon->IsValid()) {
+		new (out) MinimapIcon(*icon);
+		return true;
+	}
+	return false;
+}
+
+MOD_EXPORT bool L_EntityConfig_SetMinimapIcon(int type, int variant, int subtype, const char* group, int priority, const char* anim, int frame, const char* modpath) {
+	MinimapIcon icon(group, anim, frame, priority, REPENTOGON::GetModByPath(modpath));
+	if (icon.IsValid()) {
+		AddEntityMinimapIcon(type, variant, subtype, std::move(icon));
+		return true;
+	}
+	return false;
+}
+
+MOD_EXPORT void L_EntityConfig_HideMinimapIcon(int type, int variant, int subtype) {
+	AddEntityMinimapIcon(type, variant, subtype, MinimapIcon::CreateNullIcon());
 }
 
 /*

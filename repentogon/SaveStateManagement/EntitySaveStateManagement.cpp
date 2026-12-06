@@ -783,6 +783,13 @@ namespace ESSM
 		return data._intStorage7;
     }
 
+	std::optional<uint32_t> EntitySaveState_GetHijackID(EntitySaveState& data) {
+		if (EntityHijackManager::IsHijacked(data)) {
+			return EntityHijackManager::GetId(data);
+		}
+		return std::nullopt;
+	}
+
     int& GameStatePlayer_GetImmaculateConceptionState(GameStatePlayer& data)
     {
 		if (PlayerHijackManager::IsHijacked(data))

@@ -61,8 +61,16 @@ static void bind_lua_internals(lua_State* L, int tblIdx)
 	}
 }
 
+// Name of an internal-use-only bindings table, initialized in LuaEngine::RegisterClasses (so as to be available to ffi)
+// and "deleted" at the end of LuaEngine::Init (remaining accessible to any internal code that created a local reference).
+constexpr char C_BINDINGS_NAME[] = "_CBindings";
+
 HOOK_METHOD_PRIORITY(LuaEngine, RegisterClasses, INT_MAX, () -> void) {
 	lua_State* L = g_LuaEngine->_state;
+
+	lua_newtable(L);
+	LuaInternals::RegisterInternals(L);
+	lua_setglobal(L, C_BINDINGS_NAME);
 
 	lua_newtable(L);
 	lua_setglobal(L, "Isaac");
@@ -108,9 +116,6 @@ HOOK_GLOBAL(mi_reserve_os_memory_ex, (unsigned int size, bool commit, bool allow
 }
 
 HOOK_METHOD(LuaEngine, Init, (bool Debug) -> void) {
-	const char* C_BINDINGS_NAME = "_CBindings";
-	const char* LUA_BINDINGS_NAME = "_LuaBindings";
-
 	super(Debug);
 	lua_State* L = g_LuaEngine->_state;
 	luaJIT_setapifatal([](const char* msg) { ZHL::Log("[ERROR] %s", msg); });
@@ -141,10 +146,6 @@ HOOK_METHOD(LuaEngine, Init, (bool Debug) -> void) {
 		lua_setglobal(L, "package");
 	}
 	lua_pop(L, 1);
-
-	lua_newtable(L);
-	LuaInternals::RegisterInternals(L);
-	lua_setglobal(L, C_BINDINGS_NAME);
 
 	lua_State* state = g_LuaEngine->runCallbackRegistry->state;
 	this->RunBundledScript("resources/scripts/enums_ex.lua");
@@ -347,6 +348,8 @@ HOOK_METHOD(LuaEngine, Init, (bool Debug) -> void) {
 	lua::ffi::CData[lua::ffi::CDataID::ENTITY_DELIRIUM_PTR] = lua_ctypeid(L, "EntityDeliriumPtr");
 	lua::ffi::CData[lua::ffi::CDataID::ENTITY_PLAYER] = lua_ctypeid(L, "EntityPlayer");
 	lua::ffi::CData[lua::ffi::CDataID::ENTITY_PLAYER_PTR] = lua_ctypeid(L, "EntityPlayerPtr");
+	lua::ffi::CData[lua::ffi::CDataID::MINIMAP_ICON] = lua_ctypeid(L, "MinimapIcon");
+	lua::ffi::CData[lua::ffi::CDataID::MINIMAP_ICON_PTR] = lua_ctypeid(L, "MinimapIconPtr");
 
 	luaL_unref(state, LUA_REGISTRYINDEX, g_LuaEngine->_unloadModFuncRef->_ref);
 	lua_getglobal(state, "_UnloadMod");
@@ -355,6 +358,8 @@ HOOK_METHOD(LuaEngine, Init, (bool Debug) -> void) {
 	luaL_unref(state, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
 	lua_getglobal(state, "_RunCallback");
 	g_LuaEngine->runCallbackRegistry->key = luaL_ref(state, LUA_REGISTRYINDEX);
+
+	constexpr char LUA_BINDINGS_NAME[] = "_LuaBindings";
 
 	{
 		lua::LuaStackProtector protector(L);

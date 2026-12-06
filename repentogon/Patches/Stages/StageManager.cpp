@@ -254,6 +254,7 @@ void ProcessLevelSelectCallbackResult(lua_State* L, lua::LuaResults& results, in
 		// Passed validations
 		levelStageOut = levelStage;
 		stageTypeOut = stageType;
+		customStageOut = 0;
 	}
 }
 

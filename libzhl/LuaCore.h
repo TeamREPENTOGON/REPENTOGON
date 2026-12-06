@@ -390,6 +390,8 @@ namespace lua {
             ENTITY_DELIRIUM_PTR,
             ENTITY_PLAYER,
             ENTITY_PLAYER_PTR,
+			MINIMAP_ICON,
+			MINIMAP_ICON_PTR,
             MAX_CDATA
         };
 

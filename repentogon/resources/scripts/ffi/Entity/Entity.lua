@@ -159,10 +159,16 @@ ffi.cdef [[
     void* L_Entity_ToPickup(void*);
     void* L_Entity_ToProjectile(void*);
     void* L_Entity_FireSplitTear(void*, struct Vector*, struct Vector*, float, float, int, int, const char*);
+    bool L_Entity_GetMinimapIcon(void*, struct MinimapIcon*);
+    bool L_Entity_GetMinimapIconOverride(void*, struct MinimapIcon*);
+    bool L_Entity_SetMinimapIconOverride(void*, const char*, int, const char*, int, const char*);
+    void L_Entity_ClearMinimapIconOverride(void*);
+    void L_Entity_HideMinimapIcon(void*);
 ]]
 
 local ffi = ffi
 local repentogon = ffidll
+local GetModId = _CBindings.GetModId
 
 ffi.reentrant(repentogon.L_Entity_Update)
 ffi.reentrant(repentogon.L_Entity_TakeDamage)
@@ -845,6 +851,46 @@ Methods {
         local result = repentogon.L_Entity_TryThrow(self, source, direction, force) return result
     end,
     Update = VoidMethod(repentogon.L_Entity_Update),
+
+    GetMinimapIcon = function(self)
+        local icon = ffi.new("struct MinimapIcon")
+        if repentogon.L_Entity_GetMinimapIcon(self, icon) then
+            return icon
+        end
+    end,
+    GetMinimapIconOverride = function(self)
+        local icon = ffi.new("struct MinimapIcon")
+        if repentogon.L_Entity_GetMinimapIconOverride(self, icon) then
+            return icon
+        end
+    end,
+    SetMinimapIconOverride = function(self, group, priority, anim, frame, mod)
+        group = ffichecks.checkstring(1, group)
+        priority = ffichecks.checkinteger(2, priority)
+        anim = ffichecks.checkstring(3, anim)
+        if anim == "" then
+            ffichecks.argerror(3, "Animation name must be non-empty")
+        end
+        frame = ffichecks.checkinteger(4, frame)
+        if frame < 0 then
+            ffichecks.argerror(4, "Invalid animation frame")
+        end
+        local modid = nil
+        if type(mod) == "table" then
+            modid = GetModId(mod)
+        elseif mod then
+            ffichecks.argerror(5, "Expected a Mod Reference table, got " .. type(mod))
+        end
+        if not repentogon.L_Entity_SetMinimapIconOverride(self, group, priority, anim, frame, modid) then
+            error("Failed to load icon\n", 2)
+        end
+    end,
+    ClearMinimapIconOverride = function(self)
+        repentogon.L_Entity_ClearMinimapIconOverride(self)
+    end,
+    HideMinimapIcon = function(self)
+        repentogon.L_Entity_HideMinimapIcon(self)
+    end,
 }
 
 local Entity = {}

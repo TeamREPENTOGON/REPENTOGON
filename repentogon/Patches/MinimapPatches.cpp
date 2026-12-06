@@ -11,116 +11,148 @@
 #include "Log.h"
 #include "../MiscFunctions.h"
 #include "CustomModManager.h"
+#include "../SaveStateManagement/EntitySaveStateEx.h"
+#include "EntityPlus.h"
 
-static const MinimapIcon NULL_MINIMAP_ICON;
-static MinimapIcon RUNE_MINIMAP_ICON{"runes", "IconRune", 0, 11000};
+namespace {
 
-static std::map<std::tuple<int, int, int>, MinimapIcon> s_EntityMinimapIcons = {
-	{ {ENTITY_PICKUP, PICKUP_HEART, HEART_ETERNAL},		{"hearts", "IconHeart", 9, 15900} },
-	{ {ENTITY_PICKUP, PICKUP_HEART, HEART_GOLDEN},		{"hearts", "IconHeart", 8, 15800} },
-	{ {ENTITY_PICKUP, PICKUP_HEART, HEART_BONE},		{"hearts", "IconHeart", 7, 15700} },
-	{ {ENTITY_PICKUP, PICKUP_HEART, HEART_BLACK},		{"hearts", "IconHeart", 6, 15600} },
-	{ {ENTITY_PICKUP, PICKUP_HEART, HEART_SOUL},		{"hearts", "IconHeart", 5, 15500} },
-	{ {ENTITY_PICKUP, PICKUP_HEART, HEART_BLENDED},		{"hearts", "IconHeart", 4, 15400} },
-	{ {ENTITY_PICKUP, PICKUP_HEART, HEART_HALF_SOUL},	{"hearts", "IconHeart", 3, 15300} },
-	{ {ENTITY_PICKUP, PICKUP_HEART, HEART_ROTTEN},		{"hearts", "IconHeart", 2, 15200} },
-	{ {ENTITY_PICKUP, PICKUP_HEART, -1},				{"hearts", "IconHeart", 1, 15100} },
-	{ {ENTITY_PICKUP, PICKUP_HEART, HEART_HALF},		{"hearts", "IconHeart", 0, 15000} },
+using EntityMinimapIconMap = std::map<std::tuple<int, int, int>, MinimapIcon>;
+using GridMinimapIconMap = std::map<std::tuple<int, int>, MinimapIcon>;
 
-	{ {ENTITY_PICKUP, PICKUP_COLLECTIBLE, -1},			{"collectibles", "IconItem", 0, 14000} },
-	{ {ENTITY_PICKUP, PICKUP_TRINKET, -1},				{"trinkets", "IconTrinket", 0, 13000} },
-	
-	{ {ENTITY_PICKUP, PICKUP_MEGACHEST, CHEST_CLOSED},		{"chests", "IconChest", 9, 12900} },
-	{ {ENTITY_PICKUP, PICKUP_LOCKEDCHEST, CHEST_CLOSED},	{"chests", "IconChest", 8, 12800} },
-	{ {ENTITY_PICKUP, PICKUP_ETERNALCHEST, CHEST_CLOSED},	{"chests", "IconChest", 7, 12700} },
-	{ {ENTITY_PICKUP, PICKUP_WOODENCHEST, CHEST_CLOSED},	{"chests", "IconChest", 6, 12600} },
-	{ {ENTITY_PICKUP, PICKUP_REDCHEST, CHEST_CLOSED},		{"chests", "IconChest", 5, 12500} },
-	{ {ENTITY_PICKUP, PICKUP_CHEST, CHEST_CLOSED},			{"chests", "IconChest", 4, 12400} },
-	{ {ENTITY_PICKUP, PICKUP_OLDCHEST, CHEST_CLOSED},		{"chests", "IconChest", 4, 12400} },
-	{ {ENTITY_PICKUP, PICKUP_HAUNTEDCHEST, CHEST_CLOSED},	{"chests", "IconChest", 4, 12400} },
-	{ {ENTITY_PICKUP, PICKUP_GRAB_BAG, 2},					{"chests", "IconChest", 3, 12300} },
-	{ {ENTITY_PICKUP, PICKUP_GRAB_BAG, 1},					{"chests", "IconChest", 2, 12200} },
-	{ {ENTITY_PICKUP, PICKUP_BOMBCHEST, CHEST_CLOSED},		{"chests", "IconChest", 1, 12100} },
-	{ {ENTITY_PICKUP, PICKUP_MIMICCHEST, CHEST_CLOSED},		{"chests", "IconChest", 0, 12000} },
-	{ {ENTITY_PICKUP, PICKUP_SPIKEDCHEST, CHEST_CLOSED},	{"chests", "IconChest", 0, 12000} },
+MinimapIcon& GetDefaultRuneMinimapIcon() {
+	static MinimapIcon s_RuneMinimapIcon{"runes", "IconRune", 0, 11000};
+	return s_RuneMinimapIcon;
+}
 
-	// Cards use their PickupSubtype value instead of the ID of the card itself
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_RUNE_LEFT},			RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_RUNE_RIGHT},			RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_RUNE_BLACK},			RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_ISAAC},			RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_MAGDALENE},		RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_CAIN},			RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_JUDAS},			RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_BLUEBABY},		RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_EVE},				RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_SAMSON},			RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_AZAZEL},			RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_LAZARUS},			RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_EDEN},			RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_THE_LOST},		RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_LILITH},			RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_THE_KEEPER},		RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_APOLLYON},		RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_THE_FORGOTTEN},	RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_BETHANY},			RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_JACOB_AND_ESAU},	RUNE_MINIMAP_ICON },
-	{ {ENTITY_PICKUP, PICKUP_TAROTCARD, -1},							{"cards", "IconCard", 0, 10000} },
+EntityMinimapIconMap& GetEntityMinimapIcons() {
+	assert(g_Game && g_Game->_minimap._iconsSprite._loaded);
+	static EntityMinimapIconMap s_EntityMinimapIcons = {
+		{ {ENTITY_PICKUP, PICKUP_HEART, HEART_ETERNAL},		{"hearts", "IconHeart", 9, 15900} },
+		{ {ENTITY_PICKUP, PICKUP_HEART, HEART_GOLDEN},		{"hearts", "IconHeart", 8, 15800} },
+		{ {ENTITY_PICKUP, PICKUP_HEART, HEART_BONE},		{"hearts", "IconHeart", 7, 15700} },
+		{ {ENTITY_PICKUP, PICKUP_HEART, HEART_BLACK},		{"hearts", "IconHeart", 6, 15600} },
+		{ {ENTITY_PICKUP, PICKUP_HEART, HEART_SOUL},		{"hearts", "IconHeart", 5, 15500} },
+		{ {ENTITY_PICKUP, PICKUP_HEART, HEART_BLENDED},		{"hearts", "IconHeart", 4, 15400} },
+		{ {ENTITY_PICKUP, PICKUP_HEART, HEART_HALF_SOUL},	{"hearts", "IconHeart", 3, 15300} },
+		{ {ENTITY_PICKUP, PICKUP_HEART, HEART_ROTTEN},		{"hearts", "IconHeart", 2, 15200} },
+		{ {ENTITY_PICKUP, PICKUP_HEART, -1},				{"hearts", "IconHeart", 1, 15100} },
+		{ {ENTITY_PICKUP, PICKUP_HEART, HEART_HALF},		{"hearts", "IconHeart", 0, 15000} },
 
-	{ {ENTITY_PICKUP, PICKUP_PILL, PILL_GOLD},			{"pills", "IconPill", 1, 9100} },
-	{ {ENTITY_PICKUP, PICKUP_PILL, -1},					{"pills", "IconPill", 0, 9000} },
+		{ {ENTITY_PICKUP, PICKUP_COLLECTIBLE, -1},			{"collectibles", "IconItem", 0, 14000} },
+		{ {ENTITY_PICKUP, PICKUP_TRINKET, -1},				{"trinkets", "IconTrinket", 0, 13000} },
 
-	{ {ENTITY_PICKUP, PICKUP_KEY, KEY_CHARGED},			{"keys", "IconKey", 2, 8200} },
-	{ {ENTITY_PICKUP, PICKUP_KEY, KEY_GOLDEN},			{"keys", "IconKey", 1, 8100} },
-	{ {ENTITY_PICKUP, PICKUP_KEY, -1},					{"keys", "IconKey", 0, 8000} },
+		{ {ENTITY_PICKUP, PICKUP_MEGACHEST, CHEST_CLOSED},		{"chests", "IconChest", 9, 12900} },
+		{ {ENTITY_PICKUP, PICKUP_LOCKEDCHEST, CHEST_CLOSED},	{"chests", "IconChest", 8, 12800} },
+		{ {ENTITY_PICKUP, PICKUP_ETERNALCHEST, CHEST_CLOSED},	{"chests", "IconChest", 7, 12700} },
+		{ {ENTITY_PICKUP, PICKUP_WOODENCHEST, CHEST_CLOSED},	{"chests", "IconChest", 6, 12600} },
+		{ {ENTITY_PICKUP, PICKUP_REDCHEST, CHEST_CLOSED},		{"chests", "IconChest", 5, 12500} },
+		{ {ENTITY_PICKUP, PICKUP_CHEST, CHEST_CLOSED},			{"chests", "IconChest", 4, 12400} },
+		{ {ENTITY_PICKUP, PICKUP_OLDCHEST, CHEST_CLOSED},		{"chests", "IconChest", 4, 12400} },
+		{ {ENTITY_PICKUP, PICKUP_HAUNTEDCHEST, CHEST_CLOSED},	{"chests", "IconChest", 4, 12400} },
+		{ {ENTITY_PICKUP, PICKUP_GRAB_BAG, 2},					{"chests", "IconChest", 3, 12300} },
+		{ {ENTITY_PICKUP, PICKUP_GRAB_BAG, 1},					{"chests", "IconChest", 2, 12200} },
+		{ {ENTITY_PICKUP, PICKUP_BOMBCHEST, CHEST_CLOSED},		{"chests", "IconChest", 1, 12100} },
+		{ {ENTITY_PICKUP, PICKUP_MIMICCHEST, CHEST_CLOSED},		{"chests", "IconChest", 0, 12000} },
+		{ {ENTITY_PICKUP, PICKUP_SPIKEDCHEST, CHEST_CLOSED},	{"chests", "IconChest", 0, 12000} },
 
-	{ {ENTITY_PICKUP, PICKUP_BOMB, BOMB_GOLDEN},		{"bombs", "IconBomb", 1, 7100} },
-	{ {ENTITY_PICKUP, PICKUP_BOMB, -1},					{"bombs", "IconBomb", 0, 7000} },
-	{ {ENTITY_PICKUP, PICKUP_POOP, -1},					{"poops", "IconPoop", 0, 6000} },
+		// Cards use their PickupSubtype value instead of the ID of the card itself
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_RUNE_LEFT},			GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_RUNE_RIGHT},			GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_RUNE_BLACK},			GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_ISAAC},			GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_MAGDALENE},		GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_CAIN},			GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_JUDAS},			GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_BLUEBABY},		GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_EVE},				GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_SAMSON},			GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_AZAZEL},			GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_LAZARUS},			GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_EDEN},			GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_THE_LOST},		GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_LILITH},			GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_THE_KEEPER},		GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_APOLLYON},		GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_THE_FORGOTTEN},	GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_BETHANY},			GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, CARDBACK_SOUL_JACOB_AND_ESAU},	GetDefaultRuneMinimapIcon() },
+		{ {ENTITY_PICKUP, PICKUP_TAROTCARD, -1},							{"cards", "IconCard", 0, 10000} },
 
-	{ {ENTITY_PICKUP, PICKUP_COIN, COIN_GOLDEN},		{"coins", "IconCoin", 2, 5300} },
-	{ {ENTITY_PICKUP, PICKUP_COIN, COIN_DIME},			{"coins", "IconCoin", 2, 5200} },
-	{ {ENTITY_PICKUP, PICKUP_COIN, COIN_NICKEL},		{"coins", "IconCoin", 1, 5100} },
-	{ {ENTITY_PICKUP, PICKUP_COIN, COIN_STICKYNICKEL},	{"coins", "IconCoin", 1, 5100} },
-	{ {ENTITY_PICKUP, PICKUP_COIN, -1},					{"coins", "IconCoin", 0, 5000} },
+		{ {ENTITY_PICKUP, PICKUP_PILL, PILL_GOLD},			{"pills", "IconPill", 1, 9100} },
+		{ {ENTITY_PICKUP, PICKUP_PILL, -1},					{"pills", "IconPill", 0, 9000} },
 
-	{ {ENTITY_PICKUP, PICKUP_LIL_BATTERY, BATTERY_GOLDEN},	{"batteries", "IconBattery", 1, 4100} },
-	{ {ENTITY_PICKUP, PICKUP_LIL_BATTERY, -1},				{"batteries", "IconBattery", 0, 4000} },
+		{ {ENTITY_PICKUP, PICKUP_KEY, KEY_CHARGED},			{"keys", "IconKey", 2, 8200} },
+		{ {ENTITY_PICKUP, PICKUP_KEY, KEY_GOLDEN},			{"keys", "IconKey", 1, 8100} },
+		{ {ENTITY_PICKUP, PICKUP_KEY, -1},					{"keys", "IconKey", 0, 8000} },
 
-	{ {ENTITY_SLOT, (int)SlotVariant::BATTERY_BUM, -1},		{"beggars", "IconBeggar", 5, 3500} },
-	{ {ENTITY_SLOT, (int)SlotVariant::BOMB_BUM, -1},		{"beggars", "IconBeggar", 4, 3400} },
-	{ {ENTITY_SLOT, (int)SlotVariant::KEY_MASTER, -1},		{"beggars", "IconBeggar", 3, 3300} },
-	{ {ENTITY_SLOT, (int)SlotVariant::HELL_GAME, -1},		{"beggars", "IconBeggar", 2, 3200} },
-	{ {ENTITY_SLOT, (int)SlotVariant::DEVIL_BEGGAR, -1},	{"beggars", "IconBeggar", 2, 3200} },
-	{ {ENTITY_SLOT, (int)SlotVariant::ROTTEN_BEGGAR, -1},	{"beggars", "IconBeggar", 1, 3100} },
-	{ {ENTITY_SLOT, (int)SlotVariant::SHELL_GAME, -1},		{"beggars", "IconBeggar", 0, 3000} },
-	{ {ENTITY_SLOT, (int)SlotVariant::BEGGAR, -1},			{"beggars", "IconBeggar", 0, 3000} },
+		{ {ENTITY_PICKUP, PICKUP_BOMB, BOMB_GOLDEN},		{"bombs", "IconBomb", 1, 7100} },
+		{ {ENTITY_PICKUP, PICKUP_BOMB, -1},					{"bombs", "IconBomb", 0, 7000} },
+		{ {ENTITY_PICKUP, PICKUP_POOP, -1},					{"poops", "IconPoop", 0, 6000} },
 
-	{ {ENTITY_SLOT, (int)SlotVariant::REVIVE_MACHINE, -1},			{"slots", "IconSlot", 8, 2800} },
-	{ {ENTITY_SLOT, (int)SlotVariant::CONFESSIONAL, -1},			{"slots", "IconSlot", 7, 2700} },
-	{ {ENTITY_SLOT, (int)SlotVariant::SHOP_RESTOCK_MACHINE, -1},	{"slots", "IconSlot", 6, 2600} },
-	{ {ENTITY_SLOT, (int)SlotVariant::CRANE_GAME, -1},				{"slots", "IconSlot", 5, 2500} },
-	{ {ENTITY_SLOT, (int)SlotVariant::FORTUNE_TELLING_MACHINE, -1},	{"slots", "IconSlot", 4, 2400} },
-	{ {ENTITY_SLOT, (int)SlotVariant::BLOOD_DONATION_MACHINE, -1},	{"slots", "IconSlot", 3, 2300} },
-	{ {ENTITY_SLOT, -1, -1},										{"slots", "IconSlot", 2, 2200} },
-	{ {ENTITY_SLOT, (int)SlotVariant::DONATION_MACHINE, -1},		{"slots", "IconSlot", 1, 2100} },
-	{ {ENTITY_SLOT, (int)SlotVariant::GREED_DONATION_MACHINE, -1},	{"slots", "IconSlot", 1, 2100} },
-	{ {ENTITY_SLOT, (int)SlotVariant::MOMS_DRESSING_TABLE, -1},		{"slots", "IconSlot", 0, 2000} },
-	{ {ENTITY_SLOT, (int)SlotVariant::HOME_CLOSET_PLAYER, -1},		NULL_MINIMAP_ICON },
+		{ {ENTITY_PICKUP, PICKUP_COIN, COIN_GOLDEN},		{"coins", "IconCoin", 2, 5300} },
+		{ {ENTITY_PICKUP, PICKUP_COIN, COIN_DIME},			{"coins", "IconCoin", 2, 5200} },
+		{ {ENTITY_PICKUP, PICKUP_COIN, COIN_NICKEL},		{"coins", "IconCoin", 1, 5100} },
+		{ {ENTITY_PICKUP, PICKUP_COIN, COIN_STICKYNICKEL},	{"coins", "IconCoin", 1, 5100} },
+		{ {ENTITY_PICKUP, PICKUP_COIN, -1},					{"coins", "IconCoin", 0, 5000} },
 
-	{ {ENTITY_EFFECT, 161/*PORTAL_TELEPORT*/, 980},		{"portals", "IconPortal", 0, 0}},
-};
+		{ {ENTITY_PICKUP, PICKUP_LIL_BATTERY, BATTERY_GOLDEN},	{"batteries", "IconBattery", 1, 4100} },
+		{ {ENTITY_PICKUP, PICKUP_LIL_BATTERY, -1},				{"batteries", "IconBattery", 0, 4000} },
 
-static std::map<std::tuple<int, int>, MinimapIcon> s_GridMinimapIcons = {
-	{ {GRID_STAIRS, -1}, {"ladders", "IconLadder", 0, 1000} },
-};
+		{ {ENTITY_SLOT, (int)SlotVariant::BATTERY_BUM, -1},		{"beggars", "IconBeggar", 5, 3500} },
+		{ {ENTITY_SLOT, (int)SlotVariant::BOMB_BUM, -1},		{"beggars", "IconBeggar", 4, 3400} },
+		{ {ENTITY_SLOT, (int)SlotVariant::KEY_MASTER, -1},		{"beggars", "IconBeggar", 3, 3300} },
+		{ {ENTITY_SLOT, (int)SlotVariant::HELL_GAME, -1},		{"beggars", "IconBeggar", 2, 3200} },
+		{ {ENTITY_SLOT, (int)SlotVariant::DEVIL_BEGGAR, -1},	{"beggars", "IconBeggar", 2, 3200} },
+		{ {ENTITY_SLOT, (int)SlotVariant::ROTTEN_BEGGAR, -1},	{"beggars", "IconBeggar", 1, 3100} },
+		{ {ENTITY_SLOT, (int)SlotVariant::SHELL_GAME, -1},		{"beggars", "IconBeggar", 0, 3000} },
+		{ {ENTITY_SLOT, (int)SlotVariant::BEGGAR, -1},			{"beggars", "IconBeggar", 0, 3000} },
 
+		{ {ENTITY_SLOT, (int)SlotVariant::REVIVE_MACHINE, -1},			{"slots", "IconSlot", 8, 2800} },
+		{ {ENTITY_SLOT, (int)SlotVariant::CONFESSIONAL, -1},			{"slots", "IconSlot", 7, 2700} },
+		{ {ENTITY_SLOT, (int)SlotVariant::SHOP_RESTOCK_MACHINE, -1},	{"slots", "IconSlot", 6, 2600} },
+		{ {ENTITY_SLOT, (int)SlotVariant::CRANE_GAME, -1},				{"slots", "IconSlot", 5, 2500} },
+		{ {ENTITY_SLOT, (int)SlotVariant::FORTUNE_TELLING_MACHINE, -1},	{"slots", "IconSlot", 4, 2400} },
+		{ {ENTITY_SLOT, (int)SlotVariant::BLOOD_DONATION_MACHINE, -1},	{"slots", "IconSlot", 3, 2300} },
+		{ {ENTITY_SLOT, -1, -1},										{"slots", "IconSlot", 2, 2200} },
+		{ {ENTITY_SLOT, (int)SlotVariant::DONATION_MACHINE, -1},		{"slots", "IconSlot", 1, 2100} },
+		{ {ENTITY_SLOT, (int)SlotVariant::GREED_DONATION_MACHINE, -1},	{"slots", "IconSlot", 1, 2100} },
+		{ {ENTITY_SLOT, (int)SlotVariant::MOMS_DRESSING_TABLE, -1},		{"slots", "IconSlot", 0, 2000} },
+		{ {ENTITY_SLOT, (int)SlotVariant::HOME_CLOSET_PLAYER, -1},		MinimapIcon::CreateNullIcon() },
+
+		{ {ENTITY_EFFECT, 161/*PORTAL_TELEPORT*/, 980},		{"portals", "IconPortal", 0, 0}},
+	};
+	return s_EntityMinimapIcons;
+}
+
+GridMinimapIconMap& GetGridMinimapIcons() {
+	assert(g_Game && g_Game->_minimap._iconsSprite._loaded);
+	static GridMinimapIconMap s_GridMinimapIcons = {
+		{ {GRID_STAIRS, -1}, {"ladders", "IconLadder", 0, 1000} },
+	};
+	return s_GridMinimapIcons;
+}
+
+}  // namespace
+
+template <typename Map, typename... Args>
+std::optional<MinimapIcon*> TryGetMinimapIcon(Map& map, Args&&... args) {
+	using Key = typename Map::key_type;
+	Key key{ std::forward<Args>(args)... };
+
+	if (auto iter = map.find(key); iter != map.end()) {
+		if (!iter->second.IsValid()) {
+			return nullptr;
+		}
+		return &iter->second;
+	}
+	return std::nullopt;
+}
 
 MinimapIcon* GetEntityMinimapIcon(int id, int variant, int subtype) {
 	bool isRune = false;
 
 	// Cards use their PickupSubtype value instead of the ID of the card itself
-	if (id == ENTITY_PICKUP && variant == PICKUP_TAROTCARD) {
+	if (id == ENTITY_PICKUP && variant == PICKUP_TAROTCARD && subtype > 0) {
 		if (ItemConfig_Card* card = g_Manager->GetItemConfig()->GetCard(subtype)) {
 			subtype = card->pickupSubtype;
 			isRune = card->cardType == CARDTYPE_RUNE;
@@ -129,107 +161,160 @@ MinimapIcon* GetEntityMinimapIcon(int id, int variant, int subtype) {
 		}
 	}
 
+	EntityMinimapIconMap& icons = GetEntityMinimapIcons();
+
 	// Type+Variant+SubType
-	if (auto iter = s_EntityMinimapIcons.find({ id, variant, subtype }); iter != s_EntityMinimapIcons.end()) {
-		if (iter->second.frame < 0) {
-			return nullptr;
-		}
-		return &iter->second;
+	if (std::optional<MinimapIcon*> icon = TryGetMinimapIcon(icons, id, variant, subtype)) {
+		return icon.value();
 	}
 
 	if (isRune) {
 		// If no icon was defined for this rune's cardback, use the default rune one.
-		return &RUNE_MINIMAP_ICON;
+		return &GetDefaultRuneMinimapIcon();
 	}
 
 	// Type+Variant+SubType of corresponding EntityConfig_Entity, for cases where the subtype is more dynamic
 	if (EntityConfig_Entity* entity = g_Manager->GetEntityConfig()->GetEntity(id, variant, subtype)) {
-		if (auto iter = s_EntityMinimapIcons.find({ entity->id, entity->variant, entity->subtype }); iter != s_EntityMinimapIcons.end()) {
-			if (iter->second.frame < 0) {
-				return nullptr;
-			}
-			return &iter->second;
+		if (std::optional<MinimapIcon*> icon = TryGetMinimapIcon(icons, entity->id, entity->variant, entity->subtype)) {
+			return icon.value();
 		}
 	}
+
 	// Just Type+Variant
-	if (auto iter = s_EntityMinimapIcons.find({ id, variant, -1 }); iter != s_EntityMinimapIcons.end()) {
-		if (iter->second.frame < 0) {
-			return nullptr;
-		}
-		return &iter->second;
+	if (std::optional<MinimapIcon*> icon = TryGetMinimapIcon(icons, id, variant, -1)) {
+		return icon.value();
 	}
+
 	// Just Type
-	if (auto iter = s_EntityMinimapIcons.find({ id, -1, -1 }); iter != s_EntityMinimapIcons.end()) {
-		if (iter->second.frame < 0) {
-			return nullptr;
-		}
-		return &iter->second;
+	if (std::optional<MinimapIcon*> icon = TryGetMinimapIcon(icons, id, -1, -1)) {
+		return icon.value();
 	}
+
 	return nullptr;
 }
 
-MinimapIcon* GetEntityMinimapIcon(const EntitySaveState& entity) {
+MinimapIcon* GetEntityMinimapIcon(EntitySaveState& entity) {
+	if (auto* ex = EntitySaveStateEx::GetEntity(entity); ex && ex->_minimapIconOverride.has_value()) {
+		if (!ex->_minimapIconOverride->IsValid()) {
+			return nullptr;
+		}
+		return &ex->_minimapIconOverride.value();
+	}
 	return GetEntityMinimapIcon(entity.type, entity.variant, entity.subtype);
 }
 
-MinimapIcon* GetGridMinimapIcon(const GridEntityDesc& grid) {
-	// Type+Variant
-	if (auto iter = s_GridMinimapIcons.find({ grid._type, grid._variant}); iter != s_GridMinimapIcons.end()) {
-		if (iter->second.frame < 0) {
+MinimapIcon* GetEntityMinimapIcon(Entity& entity) {
+	if (auto* ex = GetEntityPlus(&entity); ex && ex->minimapIconOverride.has_value()) {
+		if (!ex->minimapIconOverride->IsValid()) {
 			return nullptr;
 		}
-		return &iter->second;
+		return &ex->minimapIconOverride.value();
+	}
+	return GetEntityMinimapIcon(entity._type, entity._variant, entity._subtype);
+}
+
+void AddEntityMinimapIcon(int id, int variant, int subtype, const MinimapIcon& icon) {
+	GetEntityMinimapIcons().insert_or_assign(std::tuple{ id, variant, subtype }, icon);
+}
+
+MinimapIcon* GetGridMinimapIcon(const GridEntityDesc& grid) {
+	GridMinimapIconMap& icons = GetGridMinimapIcons();
+
+	// Type+Variant
+	if (std::optional<MinimapIcon*> icon = TryGetMinimapIcon(icons, grid._type, grid._variant)) {
+		return icon.value();
 	}
 	// Just Type
-	if (auto iter = s_GridMinimapIcons.find({ grid._type, -1 }); iter != s_GridMinimapIcons.end()) {
-		if (iter->second.frame < 0) {
-			return nullptr;
-		}
-		return &iter->second;
+	if (std::optional<MinimapIcon*> icon = TryGetMinimapIcon(icons, grid._type, -1)) {
+		return icon.value();
 	}
 	return nullptr;
 }
 
-void AddEntityMinimapIcon(int id, int variant, int subtype, const MinimapIcon& icon) {
-	s_EntityMinimapIcons[{id, variant, subtype}] = icon;
-}
+MinimapIcon::MinimapIcon(const std::string& group, const std::string& animation, int frame, int priority, ModEntry* mod) {
+	_animation = animation;
+	_frame = frame;
+	_group = group;
+	_priority = priority;
 
-void AddEntityMinimapIcon(int id, int variant, int subtype, const std::string& group, const std::string& animation, int frame, int priority, ANM2* customAnm2) {
-	AddEntityMinimapIcon(id, variant, subtype, MinimapIcon{group, animation, frame, priority, customAnm2});
-}
-
-static void RenderMinimapIcon(ANM2* anm2, std::string anim, int frame, Vector pos, Vector offset) {
-	if (anm2 == nullptr) {
-		anm2 = &g_Game->_minimap._iconsSprite;
+	if (mod) {
+		if (ModEntryEx* ex = CustomModManager::GetInstance().GetEx(mod)) {
+			if (ex->_customMinimapIcons._loaded && ex->_customMinimapIcons.GetAnimationByName(animation).has_value()) {
+				_modid = XML::GetModId(mod);
+				_anm2 = &ex->_customMinimapIcons;
+			}
+		}
 	}
-	Vector iconPos = pos + offset - Vector(6, 6);
-	iconPos.x = std::floor(iconPos.x);
-	iconPos.y = std::floor(iconPos.y);
-	anm2->Play(anim.c_str(), true);
-	anm2->SetFrame(&anim, frame);
+	
+	if (!_anm2) {
+		if (g_Game->_minimap._iconsSprite.GetAnimationByName(animation).has_value()) {
+			_anm2 = &g_Game->_minimap._iconsSprite;
+		} else {
+			auto& mods = g_Manager->GetModManager()->_mods;
+			for (auto it = mods.rbegin(); it != mods.rend(); ++it) {
+				ModEntry* mod = *it;
+				if (mod && mod->IsEnabled()) {
+					if (auto* ex = CustomModManager::GetInstance().GetEx(mod)) {
+						if (ex->_customMinimapIcons._loaded && ex->_customMinimapIcons.GetAnimationByName(animation).has_value()) {
+							_modid = XML::GetModId(mod);
+							_anm2 = &ex->_customMinimapIcons;
+							break;
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+void MinimapIcon::Render(Vector pos) {
+	if (!IsValid()) {
+		// Shouldn't get to this point without a bug, but
+		// if it does happen just render nothing.
+		return;
+	}
+	_anm2->Play(_animation.c_str(), true);
+	_anm2->SetFrame(&_animation, _frame);
 	Vector zerovec(0, 0);
-	anm2->Render(&iconPos, &zerovec, &zerovec);
+	_anm2->Render(&pos, &zerovec, &zerovec);
+}
+
+// MinimapIcons are passed to the lua API by copy, due to potentially unsafe memory, especially with overrides.
+// This binding enables proper garbage collection for the copy.
+MOD_EXPORT void L_MinimapIcon_Delete(MinimapIcon* icon) {
+	icon->~MinimapIcon();
+	memset(icon, 0, sizeof(MinimapIcon));
 }
 
 // Reimplemented icon rendering to enable integration of custom icons
 static void __stdcall RenderMinimapIcons(MinimapConfig* map, RoomDescriptor* room, const char* roomIconName, Vector roomPos, Vector* singleIconOffset, Vector* twoIconsOffsets, Vector* fourIconsOffsets) {
 	std::vector<MinimapIcon*> icons;
 
+	// Add the room's icon first, if applicable.
+	MinimapIcon roomIcon("", roomIconName ? roomIconName : "", 0, 0);
+	if (roomIcon.IsValid()) {
+		icons.push_back(&roomIcon);
+	}
+
 	if (room->DisplayFlags != 0) {
+		// Pick the highest-priority icon for each distinct group.
+		// In the event of a tie, the earliest entity will win.
 		std::unordered_map<std::string, MinimapIcon*> groupIcons;
-		for (const EntitySaveState& entity : room->SavedEntities) {
-			if (MinimapIcon* icon = GetEntityMinimapIcon(entity)) {
-				if (groupIcons[icon->group] == nullptr || groupIcons[icon->group]->priority < icon->priority) {
-					groupIcons[icon->group] = icon;
+		for (EntitySaveState& entity : room->SavedEntities) {
+			if (MinimapIcon* icon = GetEntityMinimapIcon(entity); icon && icon->IsValid()) {
+				if (groupIcons[icon->GetGroup()] == nullptr || groupIcons[icon->GetGroup()]->GetPriority() < icon->GetPriority()) {
+					groupIcons[icon->GetGroup()] = icon;
 				}
 			}
 		}
-		std::map<std::pair<int, int>, MinimapIcon*> sortedIcons;
-		int i = 0;
+
+		// Sort in descending priority order, with the group name as a deterministic tiebreaker.
+		std::map<std::pair<int, std::string>, MinimapIcon*> sortedIcons;
 		for (const auto& [group, icon] : groupIcons) {
-			sortedIcons[{-icon->priority, i++}] = icon;
+			sortedIcons[{-icon->GetPriority(), group}] = icon;
 		}
 
+		// Push the sorted icons into the list to render.
 		for (const auto& [key, icon] : sortedIcons) {
 			icons.push_back(icon);
 		}
@@ -237,10 +322,7 @@ static void __stdcall RenderMinimapIcons(MinimapConfig* map, RoomDescriptor* roo
 
 	int numIcons = icons.size();
 
-	if (roomIconName) {
-		numIcons++;
-	}
-
+	// The number of icons we can render is capped (typically 1 or 4)
 	if (numIcons > map->_minimapIconNum) {
 		numIcons = map->_minimapIconNum;
 	}
@@ -255,16 +337,14 @@ static void __stdcall RenderMinimapIcons(MinimapConfig* map, RoomDescriptor* roo
 		}
 	}
 
+	// Render icons up to the limit.
 	int i = 0;
-
-	if (roomIconName) {
-		RenderMinimapIcon(nullptr, roomIconName, 0, roomPos, iconOffsets[i]);
-		i++;
-	}
-
 	for (MinimapIcon* icon : icons) {
 		if (i >= numIcons) break;
-		RenderMinimapIcon(icon->anm2, icon->animation, icon->frame, roomPos, iconOffsets[i]);
+		Vector iconPos = roomPos + iconOffsets[i] - Vector(6, 6);
+		iconPos.x = std::floor(iconPos.x);
+		iconPos.y = std::floor(iconPos.y);
+		icon->Render(iconPos);
 		i++;
 	}
 }
@@ -329,12 +409,12 @@ void MinimapPatches::ApplyPatches() {
 }
 
 struct BelowMapIcon {
-	ANM2* anm2;
+	ANM2* anm2 = nullptr;
 	std::string anim;
-	int frame;
-	bool isCurse;
-	bool isVanilla;
-	int priority;
+	int frame = -1;
+	bool isCurse = false;
+	bool isVanilla = false;
+	int priority = 0;
 
 	int GetSortingBucket() const {
 		if (priority < 0 && !isCurse) {
@@ -402,13 +482,14 @@ HOOK_METHOD(Minimap, RenderIcons, (Vector* position, float alpha) -> void) {
 		uint32_t curseFlag = 1 << (curseID - 1);
 		bool isVanilla = curseID <= NUM_VANILLA_CURSES;
 		if (g_Game->GetLevel()->GetCurses() & curseFlag) {
+			int priority = -((int)curseID);
 			if (curseID <= NUM_VANILLA_CURSES) {
 				// Vanilla curse
-				AddBelowMapIcon(icons, &this->_itemIconsSprite, CURSES_ANIM, curseID - 1, /*isCurse=*/true, /*isVanilla=*/true, -curseID);
+				AddBelowMapIcon(icons, &this->_itemIconsSprite, CURSES_ANIM, curseID - 1, /*isCurse=*/true, /*isVanilla=*/true, priority);
 			} else if (auto it = CustomModManager::GetCurseSpriteMap().find(curseID); it != CustomModManager::GetCurseSpriteMap().end()) {
 				// Modded curse
 				const CurseSpriteData& curseIcon = it->second;
-				AddBelowMapIcon(icons, curseIcon.customANM2, CURSES_ANIM, curseIcon.frameNum, /*isCurse=*/true, /*isVanilla=*/false, -curseID);
+				AddBelowMapIcon(icons, curseIcon.customANM2, CURSES_ANIM, curseIcon.frameNum, /*isCurse=*/true, /*isVanilla=*/false, priority);
 			}
 		}
 	}

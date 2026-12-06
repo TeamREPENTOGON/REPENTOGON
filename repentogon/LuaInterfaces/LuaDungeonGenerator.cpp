@@ -75,7 +75,7 @@ RoomConfig_Room* DungeonGeneratorRoom::GetRoomConfig(uint32_t seed, uint32_t req
     }
 
     if (this->stage >= 0) {
-        return g_Game->GetRoomConfig()->GetRandomRoom(
+        return VirtualRoomSetManager::GetRandomRoom_IgnoreStageOverride(
             seed, true, this->stage, this->type, this->shape,
             this->minVariant, this->maxVariant, this->minDifficulty,
             this->maxDifficulty, &required_doors, this->subtype, this->mode

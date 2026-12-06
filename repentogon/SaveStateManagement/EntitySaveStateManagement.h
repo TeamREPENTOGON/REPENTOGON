@@ -9,6 +9,9 @@ namespace EntitySaveStateManagement
     short& EntitySaveState_GetGridSpawnIdx(EntitySaveState& data);
     uint32_t& EntitySaveState_GetI7(EntitySaveState& data);
 
+	// Provides the hijack ID for some internal use (EntitySaveStateEx)
+	std::optional<uint32_t> EntitySaveState_GetHijackID(EntitySaveState& data);
+
 	int& GameStatePlayer_GetImmaculateConceptionState(GameStatePlayer& data);
 	int& GameStatePlayer_GetCambionConceptionState(GameStatePlayer& data);
 

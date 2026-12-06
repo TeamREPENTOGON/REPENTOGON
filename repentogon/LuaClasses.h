@@ -5,6 +5,7 @@
 #include "MiscFunctions.h"
 #include "Utils/Result.h"
 #include "LuaInterfaces/LuaDungeonGenerator.h"
+#include "Patches/MinimapPatches.h"
 
 template<typename T>
 struct LuaArrayProxy
@@ -827,6 +828,13 @@ namespace LuaTraits
         static constexpr lua::ffi::CDataID C_DATA_ID = lua::ffi::CDataID::ENTITY_CONFIG_BOSS_ALT;
         static constexpr lua::ffi::CDataID C_DATA_PTR = lua::ffi::CDataID::ENTITY_CONFIG_BOSS_ALT_PTR;
     };
+
+	struct LuaMinimapIcon {
+		static constexpr const char* Name = "MinimapIcon";
+		using Type = MinimapIcon;
+		static constexpr lua::ffi::CDataID C_DATA_ID = lua::ffi::CDataID::MINIMAP_ICON;
+		static constexpr lua::ffi::CDataID C_DATA_PTR = lua::ffi::CDataID::MINIMAP_ICON_PTR;
+	};
 }
 
 using LuaVector = CDataType<LuaTraits::LuaVector>;
@@ -974,3 +982,4 @@ using LuaEntityConfigPlayer = CDataType<LuaTraits::LuaEntityConfigPlayer>;
 using LuaEntityConfigBaby = CDataType<LuaTraits::LuaEntityConfigBaby>;
 using LuaEntityConfigBoss = CDataType<LuaTraits::LuaEntityConfigBoss>;
 using LuaEntityConfigBossAlt = CDataType<LuaTraits::LuaEntityConfigBossAlt>;
+using LuaMinimapIcon = CDataType<LuaTraits::LuaMinimapIcon>;

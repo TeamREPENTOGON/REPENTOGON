@@ -35,10 +35,16 @@ ffi.cdef [[
 
     uint32_t* L_EntitySaveState_GetI7(struct EntitySaveStateData*);
     int16_t* L_EntitySaveState_GetGridSpawnIdx(struct EntitySaveStateData*);
+    bool L_EntitySaveState_GetMinimapIcon(struct EntitySaveStateData*, struct MinimapIcon*);
+    bool L_EntitySaveState_GetMinimapIconOverride(struct EntitySaveStateData*, struct MinimapIcon*);
+    bool L_EntitySaveState_SetMinimapIconOverride(struct EntitySaveStateData*, const char*, int, const char*, int, const char*);
+    void L_EntitySaveState_ClearMinimapIconOverride(struct EntitySaveStateData*);
+    void L_EntitySaveState_HideMinimapIcon(struct EntitySaveStateData*);
 ]]
 
 local repentogon = ffidll
 local ffi = ffi
+local GetModId = _CBindings.GetModId
 
 local function GetData(self)
     return ffi.getprivate(ffi.getprivate(self, "Vector"), "First")[ffi.getprivate(self, "Index")]
@@ -207,6 +213,45 @@ EntitySaveStateMT = {
     SetVariant = function(self, value)
         value = ffichecks.checkinteger(1, value)
         GetData(self).Variant = value
+    end,
+    GetMinimapIcon = function(self)
+        local icon = ffi.new("struct MinimapIcon")
+        if repentogon.L_EntitySaveState_GetMinimapIcon(GetData(self), icon) then
+            return icon
+        end
+    end,
+    GetMinimapIconOverride = function(self)
+        local icon = ffi.new("struct MinimapIcon")
+        if repentogon.L_EntitySaveState_GetMinimapIconOverride(GetData(self), icon) then
+            return icon
+        end
+    end,
+    SetMinimapIconOverride = function(self, group, priority, anim, frame, mod)
+        group = ffichecks.checkstring(1, group)
+        priority = ffichecks.checkinteger(2, priority)
+        anim = ffichecks.checkstring(3, anim)
+        if anim == "" then
+            ffichecks.argerror(3, "Animation name must be non-empty")
+        end
+        frame = ffichecks.checkinteger(4, frame)
+        if frame < 0 then
+            ffichecks.argerror(4, "Invalid animation frame")
+        end
+        local modid = nil
+        if type(mod) == "table" then
+            modid = GetModId(mod)
+        elseif mod then
+            ffichecks.argerror(5, "Expected a Mod Reference table, got " .. type(mod))
+        end
+        if not repentogon.L_EntitySaveState_SetMinimapIconOverride(GetData(self), group, priority, anim, frame, modid) then
+            error("Failed to load icon\n", 2)
+        end
+    end,
+    ClearMinimapIconOverride = function(self)
+        repentogon.L_EntitySaveState_ClearMinimapIconOverride(GetData(self))
+    end,
+    HideMinimapIcon = function(self)
+        repentogon.L_EntitySaveState_HideMinimapIcon(GetData(self))
     end,
 }
 

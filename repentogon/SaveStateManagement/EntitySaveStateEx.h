@@ -1,3 +1,5 @@
+#pragma once
+
 #include <memory>
 #include <vector>
 #include <utility>
@@ -6,34 +8,41 @@
 #include "document.h" // rapidjson
 #include "EntitySaveStateManagement.h"
 #include "../Patches/ItemSpoofSystem.h"
+#include "../Patches/MinimapPatches.h"
 
 // Contains the representation and handling of REPENTOGON-internal entity save states.
 // Piggybacks on EntitySaveStateManagement, being controlled by that logic and using the same IDs.
 
 namespace EntitySaveStateEx {
 
-// Abtract base class for save state. Type-specific derived classes implemented below.
+// Base class for save state. Type-specific derived classes implemented below.
 class EntitySaveStateEx {
   public:
-	EntitySaveStateEx() {};
+	EntitySaveStateEx() = delete;
+	EntitySaveStateEx(int type) : _type(type) {};
 
-	virtual int GetType() = 0;
+	inline int GetType() {
+		return _type;
+	};
 
-	virtual void Save(Entity& entity) = 0;
-	virtual void Restore(Entity& entity) = 0;
+	virtual void Save(Entity& entity);
+	virtual void Restore(Entity& entity);
 
-	virtual void Serialize(rapidjson::Value& node, rapidjson::Document::AllocatorType& allocator) = 0;
-	virtual void Deserialize(const rapidjson::Value& node) = 0;
+	virtual void Serialize(rapidjson::Value& node, rapidjson::Document::AllocatorType& allocator);
+	virtual void Deserialize(const rapidjson::Value& node);
 
-	virtual std::unique_ptr<EntitySaveStateEx> Copy() = 0;
+	virtual std::unique_ptr<EntitySaveStateEx> Copy() {
+		return std::make_unique<EntitySaveStateEx>(*this);
+	}
+
+	const int _type = 0;
+	std::optional<MinimapIcon> _minimapIconOverride = std::nullopt;
 };
 
 class PlayerSaveStateEx : public EntitySaveStateEx {
   public:
-	PlayerSaveStateEx() {};
-
-	int GetType() { return ENTITY_PLAYER; }
-
+	using EntitySaveStateEx::EntitySaveStateEx;
+	
 	void Save(Entity& entity) override;
 	void Restore(Entity& entity) override;
 
@@ -54,10 +63,8 @@ class PlayerSaveStateEx : public EntitySaveStateEx {
 };
 
 class FamiliarSaveStateEx : public EntitySaveStateEx {
- public:
-	FamiliarSaveStateEx() {};
-
-	int GetType() { return ENTITY_FAMILIAR; }
+  public:
+	using EntitySaveStateEx::EntitySaveStateEx;
 
 	void Save(Entity& entity) override;
 	void Restore(Entity& entity) override;
@@ -72,9 +79,7 @@ class FamiliarSaveStateEx : public EntitySaveStateEx {
 
 class PickupSaveStateEx : public EntitySaveStateEx {
   public:
-	PickupSaveStateEx() {};
-
-	int GetType() { return ENTITY_PICKUP; }
+	using EntitySaveStateEx::EntitySaveStateEx;
 
 	void Save(Entity& entity) override;
 	void Restore(Entity& entity) override;
@@ -88,6 +93,11 @@ class PickupSaveStateEx : public EntitySaveStateEx {
 
 	std::optional<bool> _canRerollOverride = std::nullopt;
 };
+
+EntitySaveStateEx* GetEntity(EntitySaveState& state);
+PlayerSaveStateEx* GetPlayer(EntitySaveState& state);
+FamiliarSaveStateEx* GetFamiliar(EntitySaveState& state);
+PickupSaveStateEx* GetPickup(EntitySaveState& state);
 
 // Reset the states with the specified ESSM IDs.
 void ClearSaveStates(const std::vector<uint32_t>& idsToClear);
