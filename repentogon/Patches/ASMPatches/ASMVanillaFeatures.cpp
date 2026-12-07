@@ -1714,6 +1714,52 @@ static void vf_evil_charm_hazard_immunity()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// 1.9.7.4 makes Linger Bean's fart cloud deploy after 4 seconds of continuous fire (instead of 7 seconds).
+// The cloud starts small and potent, and will grow and deal reduced damage over the course of 10 seconds.
+static void vf_linger_bean_cloud_rework()
+{
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfLingerBeanCloudRework;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	char* fireAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_UpdateEffects_LingerBeanFireTime);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::update_effects Linger Bean fire time at %p\n", fireAddr);
+
+	ASMPatch firePatch;
+	firePatch.AddBytes(ByteBuffer().AddAny(fireAddr, 0x5)) // mov esi, 240
+		.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, fireAddr + 0x5)
+		.AddBytes("\xBE\xC2\x01").AddZeroes(2) // mov esi, 450
+		.AddRelativeJump(fireAddr + 0x5);
+	sASMPatcher.PatchAt(fireAddr, &firePatch);
+
+	char* growthAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityEffect_Update_LingerBeanCloudGrowth);
+	ZHL::Log("[REPENTOGON] Patching Entity_Effect::Update Linger Bean cloud growth at %p\n", growthAddr);
+
+	char* damageMultiplierStore = growthAddr + 0x83; // movss dword ptr [ebp - damageMultiplier], xmm0
+	char* damageAddr = growthAddr + 0xD8;
+
+	ASMPatch growthPatch;
+	growthPatch.AddBytes(ByteBuffer().AddAny(growthAddr, 0x8)) // movss xmm0, dword ptr [0.58f]
+		.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, growthAddr + 0x8)
+		.AddBytes("\xC7\x85").AddBytes(ByteBuffer().AddAny(damageMultiplierStore + 0x4, 0x4)).AddZeroes(2).AddBytes("\x80\x3F") // mov dword ptr [ebp - damageMultiplier], 1.0f
+		.AddRelativeJump(damageAddr);
+	sASMPatcher.PatchAt(growthAddr, &growthPatch);
+
+	char* durationAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityEffect_Update_LingerBeanCloudDuration);
+	ZHL::Log("[REPENTOGON] Patching Entity_Effect::Update Linger Bean cloud duration at %p\n", durationAddr);
+
+	ASMPatch durationPatch;
+	durationPatch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddBytes("\x74\x0F") // jz +15
+		.AddBytes(ByteBuffer().AddAny(durationAddr, 0xA)) // cmp dword ptr [eax + _state], 300
+		.AddRelativeJump(durationAddr + 0xA)
+		.AddBytes(ByteBuffer().AddAny(durationAddr, 0x6)).AddBytes("\xC3\x01").AddZeroes(2) // cmp dword ptr [eax + _state], 451
+		.AddRelativeJump(durationAddr + 0xA);
+	sASMPatcher.PatchAt(durationAddr, &durationPatch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1854,4 +1900,5 @@ void ASMVanillaFeatures()
 	vf_hushy_radial_shots();
 	vf_it_hurts_blood_creep();
 	vf_evil_charm_hazard_immunity();
+	vf_linger_bean_cloud_rework();
 }
