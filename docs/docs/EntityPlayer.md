@@ -334,6 +334,12 @@ ___
 Default bomb place delay is `30 frames`.
 
 ___
+### GetBodyScale () {: aria-label='Functions' }
+#### [Vector](Vector.md) GetBodyScale ( ) {: .copyable aria-label='Functions' }
+Gets the body scale vector, mostly used for rendering the head. This value can be reset by the game when evaluating cache, so you'll need to re-set it then.
+Alternatively use the RenderBody callback
+
+___
 ### GetBodySprite () {: aria-label='Functions' }
 #### [Sprite](Sprite.md) GetBodySprite ( ) {: .copyable aria-label='Functions' }
 Temporary copy of body player sprite while null animation is active.
@@ -582,6 +588,12 @@ ___
 ### GetHeadDirectionLockTime () {: aria-label='Functions' }
 #### int GetHeadDirectionLockTime ( ) {: .copyable aria-label='Functions' }
 How long the player's head should be forced to stay in its current direction. `-1` (or lower) indicates the direction is not currently locked.
+
+___
+### GetHeadScale () {: aria-label='Functions' }
+#### [Vector](Vector.md) GetHeadScale ( ) {: .copyable aria-label='Functions' }
+Gets the head scale vector, mostly used for rendering the head. This value can be reset by the game when evaluating cache, so you'll need to re-set it then.
+Alternatively use the RenderHead callback
 
 ___
 ### GetHealthType () {: aria-label='Functions' }
@@ -1219,6 +1231,11 @@ ___
 #### void SetBloodLustCounter ( int Counter ) {: .copyable aria-label='Functions' }
 
 ___
+### SetBodyScale () {: aria-label='Functions' }
+#### [Vector](Vector.md) SetBodyScale ( [Vector](Vector.md) scale ) {: .copyable aria-label='Functions' }
+Sets the body scale vector, mostly used for rendering the head. This value can be reset by the game when evaluating cache, so you'll need to re-set it then.
+Alternatively use the RenderBody callback
+___
 ### SetBombPlaceDelay () {: aria-label='Functions' }
 #### void SetBombPlaceDelay ( int Delay ) {: .copyable aria-label='Functions' }
 
@@ -1358,6 +1375,11 @@ ___
 #### void SetHeadDirectionLockTime ( int Time ) {: .copyable aria-label='Functions' }
 How long the player's head should be forced to stay in its current direction.
 
+___
+### SetHeadScale () {: aria-label='Functions' }
+#### [Vector](Vector.md) SetHeadScale ( [Vector](Vector.md) scale ) {: .copyable aria-label='Functions' }
+Sets the head scale vector, mostly used for rendering the head. This value can be reset by the game when evaluating cache, so you'll need to re-set it then.
+Alternatively use the RenderHead callback
 ___
 ### SetImExcitedSpeedupCountdown () {: aria-label='Functions' }
 #### void SetImExcitedSpeedupCountdown ( int Countdown ) {: .copyable aria-label='Functions' }
