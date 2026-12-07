@@ -1504,6 +1504,134 @@ static void vf_epiphora_smooth_tears()
 	sASMPatcher.PatchAt(addr, &multiplierPatch);
 }
 
+// 1.9.7.4 reworked God's Flesh. It shrinks twice as often, nullifies several death effects, and lets spawned children enemies inherit the shrink effect instantly.
+static void vf_gods_flesh_rework()
+{
+	struct ShrinkSite {
+		const char* definition;
+		const char* name;
+	};
+
+	const ShrinkSite flagCalls[] = {
+		{ &AsmDefinitions::EntityNPC_Update_ShrinkFlashCheck, "Entity_NPC::Update shrink flash" },
+		{ &AsmDefinitions::EntityNPC_ai_boomfly_ShrinkDeathCheck4, "Boom Fly death 4" },
+		{ &AsmDefinitions::EntityNPC_ai_boomfly_ShrinkDeathCheck5, "Boom Fly death 5" },
+		{ &AsmDefinitions::EntityNPC_ai_boomfly_ShrinkDeathCheck6, "Boom Fly death 6" },
+		{ &AsmDefinitions::EntityNPC_ai_sucker_ShrinkDeathCheck1, "Sucker death 1" },
+		{ &AsmDefinitions::EntityNPC_ai_sucker_ShrinkDeathCheck2, "Sucker death 2" },
+		{ &AsmDefinitions::EntityNPC_ai_sucker_ShrinkDeathCheck3, "Sucker death 3" },
+		{ &AsmDefinitions::EntityNPC_ai_sucker_ShrinkDeathCheck4, "Sucker death 4" },
+		{ &AsmDefinitions::EntityNPC_ai_sucker_ShrinkDeathCheck5, "Sucker death 5" },
+		{ &AsmDefinitions::EntityNPC_ai_sucker_ShrinkDeathCheck6, "Sucker death 6" },
+		{ &AsmDefinitions::EntityNPC_deathspawn_champion_ShrinkBlackCheck, "black champion death" },
+		{ &AsmDefinitions::EntityNPC_deathspawn_champion_ShrinkLightBlueCheck, "light blue champion death" },
+		{ &AsmDefinitions::EntityNPC_deathspawn_champion_ShrinkFlyCheck, "fly champion death" },
+		{ &AsmDefinitions::EntityNPC_deathspawn_champion_ShrinkRainbowExplosionCheck, "rainbow champion death explosion" },
+		{ &AsmDefinitions::EntityNPC_deathspawn_champion_ShrinkRainbowShotsCheck, "rainbow champion death shots" },
+		{ &AsmDefinitions::EntityNPC_ai_hopper_ShrinkDeathCheck, "Hopper death" },
+		{ &AsmDefinitions::EntityNPC_ai_maggot_leech_ShrinkDeathCheck3, "Maggot/Leech death 3" },
+		{ &AsmDefinitions::EntityNPC_ai_bony_skinny_ShrinkDeathCheck, "Black Bony death" },
+		{ &AsmDefinitions::EntityNPC_ai_fistuloid_ShrinkDeathCheck, "Fistuloid death" },
+		{ &AsmDefinitions::EntityNPC_ai_mulligan_ShrinkDeathCheck, "Mulligan death" },
+	};
+
+	struct InlineShrinkSite {
+		const char* definition;
+		const char* name;
+		ASMPatch::Registers reg = ASMPatch::Registers::EAX;
+	};
+
+	const InlineShrinkSite inlineChecks[] = {
+		{ &AsmDefinitions::EntityNPC_ai_boomfly_ShrinkDeathCheck1, "Boom Fly death 1" },
+		{ &AsmDefinitions::EntityNPC_ai_boomfly_ShrinkDeathCheck2, "Boom Fly death 2" },
+		{ &AsmDefinitions::EntityNPC_ai_boomfly_ShrinkDeathCheck3, "Boom Fly death 3" },
+		{ &AsmDefinitions::EntityNPC_ai_maggot_leech_ShrinkDeathCheck1, "Maggot/Leech death 1" },
+		{ &AsmDefinitions::EntityNPC_ai_maggot_leech_ShrinkDeathCheck2, "Maggot/Leech death 2" },
+		{ &AsmDefinitions::EntityNPC_ai_deaths_head_ShrinkDeathCheck, "Death's Head death" },
+		{ &AsmDefinitions::EntityNPC_ai_bouncer_ShrinkDeathCheck, "Bouncer death" },
+		{ &AsmDefinitions::EntityNPC_ai_brain_ShrinkDeathCheck, "Poison Mind death" },
+		{ &AsmDefinitions::EntityNPC_ai_pustule_ShrinkDeathCheck, "Pustule death" },
+		{ &AsmDefinitions::EntityNPC_ai_chub_ShrinkDeathCheck, "Chub death" },
+		{ &AsmDefinitions::EntityNPC_ai_horny_boys_ShrinkDeathCheck, "Horny Boys death" },
+		{ &AsmDefinitions::EntityNPC_ai_fred_ShrinkDeathCheck, "Fred death" },
+		{ &AsmDefinitions::EntityNPC_ai_bubbles_ShrinkDeathCheck, "Bubbles death", ASMPatch::Registers::ECX },
+		{ &AsmDefinitions::EntityNPC_ai_gas_dwarf_ShrinkDeathCheck, "Gas Dwarf death" },
+		{ &AsmDefinitions::EntityNPC_ai_black_maw_ShrinkDeathCheck, "Black Maw death" },
+		{ &AsmDefinitions::EntityNPC_ai_maw_ShrinkDeathCheck, "Maw death" },
+		{ &AsmDefinitions::EntityNPC_ai_mr_mine_ShrinkDeathCheck, "Mr. Mine death" },
+	};
+
+	const ShrinkSite instantShrinks[] = {
+		{ &AsmDefinitions::Game_Spawn_InstantShrink, "Game::Spawn" },
+		{ &AsmDefinitions::InlinedSpawn_InstantShrink1, "inlined spawn 1" },
+		{ &AsmDefinitions::InlinedSpawn_InstantShrink2, "inlined spawn 2" },
+		{ &AsmDefinitions::InlinedSpawn_InstantShrink3, "inlined spawn 3" },
+		{ &AsmDefinitions::InlinedSpawn_InstantShrink4, "inlined spawn 4" },
+		{ &AsmDefinitions::InlinedSpawn_InstantShrink5, "inlined spawn 5" },
+	};
+
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfGodsFleshRework;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_GetTearHitParams_GodsFleshChance);
+	ZHL::Log("[REPENTOGON] Patching God's Flesh shrink chance at %p\n", addr);
+
+	ASMPatch chancePatch;
+	chancePatch.AddBytes(ByteBuffer().AddAny(addr, 0x5)) // mov ecx, 5
+		.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, addr + 0x5) // div ecx
+		.AddBytes("\xB9\x0A").AddZeroes(3) // mov ecx, 10
+		.AddRelativeJump(addr + 0x5);
+	sASMPatcher.PatchAt(addr, &chancePatch);
+
+	for (const ShrinkSite& site : flagCalls) {
+		addr = (char*)sASMDefinitionHolder->GetDefinition(site.definition);
+		ZHL::Log("[REPENTOGON] Patching %s shrink check at %p\n", site.name, addr);
+
+		void* hasEntityFlags = addr + 0x5 + *(int32_t*)(addr + 0x1);
+
+		ASMPatch patch;
+		patch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+			.AddBytes("\x75\x0A") // jnz +10
+			.AddBytes("\x83\xC4\x08") // add esp, 8
+			.AddBytes("\x31\xC0") // xor eax, eax
+			.AddRelativeJump(addr + 0x5)
+			.AddInternalCall(hasEntityFlags) // call Entity::HasEntityFlags
+			.AddRelativeJump(addr + 0x5);
+		sASMPatcher.PatchAt(addr, &patch);
+	}
+
+	for (const InlineShrinkSite& site : inlineChecks) {
+		addr = (char*)sASMDefinitionHolder->GetDefinition(site.definition);
+		ZHL::Log("[REPENTOGON] Patching %s shrink check at %p\n", site.name, addr);
+
+		const unsigned int andLength = site.reg == ASMPatch::Registers::EAX ? 0x5 : 0x6;
+
+		ASMPatch patch;
+		patch.AddBytes(ByteBuffer().AddAny(addr, andLength)) // and reg, 0x1000000
+			.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+			.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, addr + andLength)
+			.MoveImmediate(site.reg, 0, true) // mov reg, 0 (the next "or" sets the flags)
+			.AddRelativeJump(addr + andLength);
+		sASMPatcher.PatchAt(addr, &patch);
+	}
+
+	for (const ShrinkSite& site : instantShrinks) {
+		addr = (char*)sASMDefinitionHolder->GetDefinition(site.definition);
+		ZHL::Log("[REPENTOGON] Patching %s instant shrink at %p\n", site.name, addr);
+
+		char* skip = addr + 0x9 + *(int8_t*)(addr + 0x8);
+
+		ASMPatch patch;
+		patch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+			.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, skip)
+			.AddBytes(ByteBuffer().AddAny(addr, 0x7)) // cmp dword ptr [entity + 0x23c], 0
+			.AddRelativeJump(addr + 0x7); // jle skip
+		sASMPatcher.PatchAt(addr, &patch);
+	}
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1640,4 +1768,5 @@ void ASMVanillaFeatures()
 	vf_tainted_lazarus_flip_charge();
 	vf_portable_slot_slot_machine_reward();
 	vf_epiphora_smooth_tears();
+	vf_gods_flesh_rework();
 }
