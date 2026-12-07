@@ -1632,6 +1632,38 @@ static void vf_gods_flesh_rework()
 	}
 }
 
+// 1.9.7.4 makes Hushy fire 8 radial shots every 30 frames while it is held in place.
+static void vf_hushy_radial_shots()
+{
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfHushyRadialShots;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	char* stopAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityFamiliar_Update_HushyStopFireCooldown);
+	ZHL::Log("[REPENTOGON] Patching Entity_Familiar::Update Hushy stop fire cooldown at %p\n", stopAddr);
+
+	char* stopDone = stopAddr + 0xF + *(int32_t*)(stopAddr + 0xB);
+
+	ASMPatch stopPatch;
+	stopPatch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, stopDone)
+		.AddBytes(ByteBuffer().AddAny(stopAddr, 0xA)) // mov dword ptr [edi + _fireCooldown], 30
+		.AddRelativeJump(stopDone);
+	sASMPatcher.PatchAt(stopAddr, &stopPatch);
+
+	char* burstAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityFamiliar_Update_HushyRadialShots);
+	ZHL::Log("[REPENTOGON] Patching Entity_Familiar::Update Hushy radial shots at %p\n", burstAddr);
+
+	char* burstDone = burstAddr + 0x17 + *(int32_t*)(burstAddr + 0x13);
+
+	ASMPatch burstPatch;
+	burstPatch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, burstDone)
+		.AddBytes(ByteBuffer().AddAny(burstAddr, 0x6)) // mov ecx, dword ptr [edi + _fireCooldown]
+		.AddRelativeJump(burstAddr + 0x6);
+	sASMPatcher.PatchAt(burstAddr, &burstPatch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1769,4 +1801,5 @@ void ASMVanillaFeatures()
 	vf_portable_slot_slot_machine_reward();
 	vf_epiphora_smooth_tears();
 	vf_gods_flesh_rework();
+	vf_hushy_radial_shots();
 }
