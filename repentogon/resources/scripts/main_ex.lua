@@ -613,7 +613,16 @@ local typecheckFunctions = {
 	},
     [ModCallbacks.MC_SHOULD_SAVE_ENTITY] = {
         ["boolean"] = true,
-    }
+    },
+	[ModCallbacks.MC_PRE_WEAPON_FIRE] = {
+		["boolean"] = true,
+		["table"] = checkTableTypeFunction({ "Vector", "boolean" }),
+	},
+	[ModCallbacks.MC_PRE_TRIGGER_WEAPON_FIRED] = {
+		["boolean"] = true,
+		["number"] = checkInteger,
+		["table"] = checkTableTypeFunction({ "Vector", "integer" }),
+	},
 }
 
 local typecheckWarnFunctions = {
@@ -732,6 +741,15 @@ local typecheckWarnFunctions = {
 	[ModCallbacks.MC_PRE_USE_ITEM] = {
 		["boolean"] = true,
 		["table"] = checkTableIndexes({ Discharge="boolean" }),
+	},
+	[ModCallbacks.MC_PRE_WEAPON_FIRE] = {
+		["boolean"] = true,
+		["table"] = checkTableSizeFunctionUpTo(2),
+	},
+	[ModCallbacks.MC_PRE_TRIGGER_WEAPON_FIRED] = {
+		["boolean"] = true,
+		["number"] = checkInteger,
+		["table"] = checkTableSizeFunctionUpTo(2),
 	},
 }
 
@@ -2354,6 +2372,61 @@ local function RunPreBombTearFlagEffectsCallback(callbackID, callbackList, pos, 
 	return combinedRet
 end
 
+local function RunPreWeaponFireCallback(callbackID, callbackList, weapon, dir, isShooting, isInterpolated)
+	local combinedRet
+
+	for i = 1, #callbackList do
+		local callback = callbackList[i]
+		if not callback.Removed then
+			local ret = RunCallbackInternal(callbackID, callback, weapon, dir, isShooting, isInterpolated)
+			if type(ret) == "boolean" then
+				if ret == false then
+					return false
+				end
+			elseif type(ret) == "table" then
+				if ret[1] and (type(ret[1]) == "userdata" or type(ret[1]) == "cdata") and GetMetatableType(ret[1]) == "Vector" then
+					dir = ret[1]
+				end
+				if type(ret[2]) == "boolean" then
+					isShooting = ret[2]
+				end
+				combinedRet = { dir, isShooting }
+			end
+		end
+	end
+
+	return combinedRet
+end
+
+local function RunPreTriggerWeaponFiredCallback(callbackID, callbackList, dir, fireAmount, owner, weapon)
+	local combinedRet
+
+	for i = 1, #callbackList do
+		local callback = callbackList[i]
+		if not callback.Removed then
+			local ret = RunCallbackInternal(callbackID, callback, dir, fireAmount, owner, weapon)
+			if type(ret) == "boolean" then
+				if ret == false then
+					return false
+				end
+			elseif type(ret) == "number" then
+				fireAmount = ret
+				combinedRet = { dir, fireAmount }
+			elseif type(ret) == "table" then
+				if ret[1] and (type(ret[1]) == "userdata" or type(ret[1]) == "cdata") and GetMetatableType(ret[1]) == "Vector" then
+					dir = ret[1]
+				end
+				if type(ret[2]) == "number" then
+					fireAmount = ret[2]
+				end
+				combinedRet = { dir, fireAmount }
+			end
+		end
+	end
+
+	return combinedRet
+end
+
 local function RunPreHistoryHudRenderCallback(callbackID, callbackList, ...)
 	local combinedRet = {
 		HideCollectibles = {},
@@ -2568,6 +2641,8 @@ local CustomRunCallbackLogic = {
 	[ModCallbacks.MC_PRE_PLAYERHUD_RENDER_CRAFTING_TABLE] = RunAdditiveSecondArgCallbackWithBreak,
 	[ModCallbacks.MC_POST_PLAYERHUD_RENDER_CRAFTING_TABLE] = RunNoReturnCallback,
 	[ModCallbacks.MC_POST_USE_ITEM] = RunNoReturnCallback,
+	[ModCallbacks.MC_PRE_WEAPON_FIRE] = RunPreWeaponFireCallback,
+	[ModCallbacks.MC_PRE_TRIGGER_WEAPON_FIRED] = RunPreTriggerWeaponFiredCallback,
 	[ModCallbacks.MC_PRE_GENERATE_DUNGEON] = RunPreGenerateDungeonCallback,
 }
 
@@ -2840,6 +2915,27 @@ local GeneratedCallbackRunLogic = {
 				if r.HideTrinkets and type(r.HideTrinkets) == "table" then
 					for _, v_ in pairs(r.HideTrinkets) do combinedRet.HideTrinkets[v_] = true end
 				end
+			end]]) },
+	[RunPreWeaponFireCallback] = { fixedArgs = 4, pre = "local combinedRet", post = "return combinedRet",
+		body = nonNil([[
+			if type(r) == "boolean" then
+				if r == false then return false end
+			elseif type(r) == "table" then
+				if ]] .. isMetatype("r[1]", "Vector") .. [[ then a2 = r[1] end
+				if type(r[2]) == "boolean" then a3 = r[2] end
+				combinedRet = { a2, a3 }
+			end]]) },
+	[RunPreTriggerWeaponFiredCallback] = { fixedArgs = 4, pre = "local combinedRet", post = "return combinedRet",
+		body = nonNil([[
+			if type(r) == "boolean" then
+				if r == false then return false end
+			elseif type(r) == "number" then
+				a2 = r
+				combinedRet = { a1, a2 }
+			elseif type(r) == "table" then
+				if ]] .. isMetatype("r[1]", "Vector") .. [[ then a1 = r[1] end
+				if type(r[2]) == "number" then a2 = r[2] end
+				combinedRet = { a1, a2 }
 			end]]) },
 }
 

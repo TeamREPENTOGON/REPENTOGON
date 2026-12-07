@@ -8,7 +8,7 @@ ffi.cdef [[
         private int WeaponType : 0x30;
         private uint32_t Modifiers : 0x34;
         private int NumFired : 0x38;
-    } : 0x40;
+    } : 0x44;
     typedef struct Weapon* WeaponPtr;
 
     float L_Weapon_GetMaxCharge(struct Weapon*);
