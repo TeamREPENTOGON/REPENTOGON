@@ -1124,6 +1124,8 @@ struct Entity_Player depends (QueueItemData, Vector, ANM2, ColorMod, KColor, Pla
 	BitSet128 _tearFlags : 0x1480;
 	ColorMod _laserColor : 0x14bc;
 	Vector _spriteScale : 0x14e8;
+	Vector _bodyScale : 0x14f0;
+	Vector _headScale : 0x14f8;
 	TemporaryEffects _temporaryeffects : 0x1500;
 	int _speedModifier : 0x1518, _fireDelayModifier : 0x151c, _damageModifier : 0x1520, _tearRangeModifier : 0x1524, _shotSpeedModifier : 0x1528, _luckModifier : 0x152c;
 	int _donateLuck : 0x1530;

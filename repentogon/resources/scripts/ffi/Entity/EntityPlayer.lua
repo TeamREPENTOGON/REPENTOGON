@@ -53,6 +53,8 @@ ffi.cdef("struct EntityPlayer { " .. Entity.Fields .. [[
     private struct Color TearColor : 0x1490;
     private struct Color LaserColor : 0x14bc;
     private struct Vector PlayerSpriteScale : 0x14e8;
+    private struct Vector BodyScale : 0x14f0;
+    private struct Vector HeadScale : 0x14f8;
     private int SpeedModifier : 0x1518;
     private int FireDelayModifier : 0x151c;
     private int DamageModifier : 0x1520;
@@ -1916,6 +1918,10 @@ local methods = {
     SetSuplexTargetPosition = VectorSetter("SuplexTargetPos"),
     GetSuplexLandPosition = VectorGetter("SuplexLandPos"),
     SetSuplexLandPosition = VectorSetter("SuplexLandPos"),
+    GetBodyScale = VectorGetter("BodyScale"),
+    GetHeadScale = VectorGetter("HeadScale"),
+    SetBodyScale = VectorSetter("BodyScale"),
+    SetHeadScale = VectorSetter("HeadScale"),
     GetCharmOfTheVampireKills = Getter("VampireCharmKills"),
     SetCharmOfTheVampireKills = IntegerSetter("VampireCharmKills"),
     GetMaggyHealthDrainCooldown = Getter("MaggyHealthDrainCooldown"),

@@ -38,6 +38,8 @@ Added:
     - GetMaxBossID()
 * EntityPlayer:
 	- Get/SetFallingSpeed
+	- Get/SetHeadScale
+	- Get/SetBodyScale
 * EntityNPC:
 	- GetLootList(bool ShouldAdvance = false)
 		Generic replacement for GetFireplaceLoot and GetShopkeeperLoot that enables LootList for all NPCs.
