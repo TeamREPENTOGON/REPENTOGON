@@ -17,7 +17,11 @@ public:
 	inline const std::string& GetModID() const { return _modid; }
 
 	inline bool IsValid() const {
-		return _frame >= 0 && _anm2 && _anm2->GetAnimationByName(_animation).has_value();
+		if (_frame < 0 || !_anm2) {
+			return false;
+		}
+		auto* anim = _anm2->GetAnimationData(_animation);
+		return anim && anim->GetLength() > _frame;
 	}
 
 	static MinimapIcon CreateNullIcon() {
@@ -41,6 +45,78 @@ MinimapIcon* GetEntityMinimapIcon(EntitySaveState& entity);
 MinimapIcon* GetEntityMinimapIcon(Entity& entity);
 
 void AddEntityMinimapIcon(int id, int variant, int subtype, const MinimapIcon& icon);
+
+struct BelowMapIcon {
+	// Must be aligned with the FFI definition in Minimap.lua
+	ANM2* anm2 = nullptr;
+	std::string anim;
+	int frame = -1;
+	bool isCurse = false;
+	bool isVanilla = false;
+	int priority = 0;
+
+	int GetSortingBucket() const {
+		if (priority < 0 && !isCurse) {
+			// After (to the left of) curse icons (mods only)
+			return 2;
+		} else if (isCurse) {
+			// Curse icons
+			return 1;
+		}
+		// Before (to the right of) curse icons (vanilla+modded map icons)
+		return 0;
+	}
+
+	bool operator<(const BelowMapIcon& other) const {
+		int bucket = this->GetSortingBucket();
+		int bucket_other = other.GetSortingBucket();
+		// Bucket (Ascending), Priority (Descending), Modded before Vanilla, Filename+Animation (Ascending), Frame (Ascending)
+		// Reminder that icons render from right to left, so the "first" / "highest priority" icon is the rightmost one visually.
+		return std::tie(bucket, other.priority, this->isVanilla, this->anm2->_filename, this->anim, this->frame)
+			< std::tie(bucket_other, this->priority, other.isVanilla, other.anm2->_filename, other.anim, other.frame);
+	}
+};
+
+class ModdedBelowMapIconCollection {
+public:
+	inline void AddIcon(ModEntry* mod, int frame, int priority, bool overwrite = false) {
+		if (mod && frame > -1) {
+			std::pair<ModEntry*, int> key{ mod, frame };
+			if (overwrite || !_data.count(key) || _data[key] < priority) {
+				_data[key] = priority;
+			}
+		}
+	}
+
+	inline void Merge(const ModdedBelowMapIconCollection& other) {
+		for (const auto& [key, priority] : other._data) {
+			const auto& [mod, frame] = key;
+			AddIcon(mod, frame, priority);
+		}
+	}
+
+	inline bool HasIcon(ModEntry* mod, int frame) const {
+		std::pair<ModEntry*, int> key{ mod, frame };
+		return _data.count(key);
+	}
+
+	inline void RemoveIcon(ModEntry* mod, int frame) {
+		std::pair<ModEntry*, int> key{ mod, frame };
+		_data.erase(key);
+	}
+
+	void ExportIcons(std::vector<BelowMapIcon>& out);
+
+	inline void Clear() {
+		_data.clear();
+	}
+
+private:
+	std::map<std::pair<ModEntry*, int>, int> _data;
+};
+
+ModdedBelowMapIconCollection& GetManualMapItemIcons();
+std::vector<BelowMapIcon> CalculateCurrentMapItemIcons();
 
 namespace MinimapPatches
 {

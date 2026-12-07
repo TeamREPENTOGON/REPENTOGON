@@ -6,6 +6,7 @@
 #include "IsaacRepentance.h"
 #include "XMLData.h"
 #include "EvaluateStats.h"
+#include "MinimapPatches.h"
 #include <Log.h>
 
 using namespace EvaluateStats;
@@ -37,6 +38,15 @@ static CustomTagsLookup s_NullCustomTagsLookup;
 CustomTagsLookup& CollectibleEx::GetCustomTagsLookup() { return s_CollectibleCustomTagsLookup; }
 CustomTagsLookup& TrinketEx::GetCustomTagsLookup() { return s_TrinketCustomTagsLookup; }
 CustomTagsLookup& NullItemEx::GetCustomTagsLookup() { return s_NullCustomTagsLookup; }
+
+// Lookup tables for items with custom map icons, for efficiency.
+static std::set<int> s_CollectibleMapIconLookup;
+static std::set<int> s_TrinketMapIconLookup;
+static std::set<int> s_NullMapIconLookup;
+
+std::set<int>& CollectibleEx::GetMapIconsLookup() { return s_CollectibleMapIconLookup; }
+std::set<int>& TrinketEx::GetMapIconsLookup() { return s_TrinketMapIconLookup; }
+std::set<int>& NullItemEx::GetMapIconsLookup() { return s_NullMapIconLookup; }
 
 
 float CalculateStatChange(Entity_Player* player, const ItemStat stat) {
@@ -277,6 +287,50 @@ bool HasCustomChanceRevive(Entity_Player* player) {
 	return false;
 }
 
+ModdedBelowMapIconCollection GetActiveMapItemIcons() {
+	ModdedBelowMapIconCollection result;
+
+	auto tryAddIcon = [&result](const ItemEx& item, bool effect) {
+		ModEntry* mod = item.GetMod();
+		int frame = effect ? item.GetEffectMapIcon() : item.GetMapIcon();
+		int priority = item.GetMapIconPriority();
+		result.AddIcon(mod, frame, priority);
+	};
+
+	for (Entity_Player* player : g_Game->GetPlayerManager()->_playerList) {
+		for (const int id : s_CollectibleMapIconLookup) {
+			if (const CollectibleEx* ex = GetCollectibleEx(id)) {
+				if (player->HasCollectible(id, false)) {
+					tryAddIcon(*ex, false);
+				}
+				if (player->_temporaryeffects.HasCollectibleEffect(id)) {
+					tryAddIcon(*ex, true);
+				}
+			}
+		}
+		for (const int id : s_TrinketMapIconLookup) {
+			if (const TrinketEx* ex = GetTrinketEx(id)) {
+				if (player->HasTrinket(id, false)) {
+					tryAddIcon(*ex, false);
+				}
+				if (player->_temporaryeffects.HasTrinketEffect(id)) {
+					tryAddIcon(*ex, true);
+				}
+			}
+		}
+		for (const int id : s_NullMapIconLookup) {
+			if (const NullItemEx* ex = GetNullItemEx(id)) {
+				if (player->_temporaryeffects.HasNullEffect(id)) {
+					tryAddIcon(*ex, false);
+					tryAddIcon(*ex, true);
+				}
+			}
+		}
+	}
+
+	return result;
+}
+
 void ItemEx::RefreshCustomTags() {
 	customRevive_ = customTags_.count(CustomTags::REVIVE);
 	customReviveEffect_ = customTags_.count(CustomTags::REVIVE_EFFECT);
@@ -371,6 +425,27 @@ void ItemEx::Parse(const ItemConfig_Item& item, const XMLAttributes& xml) {
 	}
 
 	RefreshStats();
+
+	if (xml.count("mapicon")) {
+		try {
+			mapIcon_ = std::stoi(xml.at("mapicon"));
+		} catch (const std::exception& e) {}
+	}
+	if (xml.count("effectmapicon")) {
+		try {
+			effectMapIcon_ = std::stoi(xml.at("effectmapicon"));
+		} catch (const std::exception& e) {}
+	}
+	if (mapIcon_ > -1 || effectMapIcon_ > -1) {
+		GetMapIconsLookup().insert(id_);
+		if (xml.count("mapiconpriority")) {
+			mapIconPriority_ = std::atoi(xml.at("mapiconpriority").c_str());
+		}
+	}
+
+	if (xml.count("sourceid")) {
+		mod_ = GetModByXMLDataID(xml.at("sourceid"));
+	}
 }
 
 void CollectibleEx::Parse(const ItemConfig_Item& item, const XMLAttributes& xml) {

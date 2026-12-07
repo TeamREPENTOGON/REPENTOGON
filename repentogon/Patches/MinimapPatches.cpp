@@ -13,6 +13,7 @@
 #include "CustomModManager.h"
 #include "../SaveStateManagement/EntitySaveStateEx.h"
 #include "EntityPlus.h"
+#include "ItemConfigEx.h"
 
 namespace {
 
@@ -408,48 +409,45 @@ void MinimapPatches::ApplyPatches() {
 	patch_set_shader_pre_render_image();
 }
 
-struct BelowMapIcon {
-	ANM2* anm2 = nullptr;
-	std::string anim;
-	int frame = -1;
-	bool isCurse = false;
-	bool isVanilla = false;
-	int priority = 0;
-
-	int GetSortingBucket() const {
-		if (priority < 0 && !isCurse) {
-			// After curse icons
-			return 2;
-		} else if (isCurse) {
-			// Curse icons
-			return 1;
-		}
-		// Before curse icons (map icons)
-		return 0;
-	}
-
-	bool operator<(const BelowMapIcon& other) const {
-		int bucket = this->GetSortingBucket();
-		int bucket_other = other.GetSortingBucket();
-		// Bucket (Ascending), Priority (Descending), Modded before Vanilla, Filename+Animation (Ascending), Frame (Ascending)
-		// Reminder that icons render from right to left, so the "first" / "highest priority" icon is the rightmost one visually.
-		return std::tie(bucket, other.priority, this->isVanilla, this->anm2->_filename, this->anim, this->frame)
-			< std::tie(bucket_other, this->priority, other.isVanilla, other.anm2->_filename, other.anim, other.frame);
-	}
-};
-
 static void AddBelowMapIcon(std::vector<BelowMapIcon>& icons, ANM2* anm2, const std::string& anim, const int frame, const bool isCurse, const bool isVanilla, const int priority) {
 	if (!anm2) return;
 	icons.push_back({ anm2, anim, frame, isCurse, isVanilla, priority });
 }
 
-constexpr uint32_t MAX_MINIMAP_ICONS = 7;
+constexpr uint32_t MAX_BELOW_MAP_ICONS = 7;
 constexpr float BASE_ICON_X_OFFSET = -16;
-constexpr char VANILLA_ICONS_ANIM[] = "icons";
+constexpr char ICONS_ANIM[] = "icons";
 constexpr char CURSES_ANIM[] = "curses";
 constexpr uint32_t NUM_VANILLA_CURSES = 8;
 
-HOOK_METHOD(Minimap, RenderIcons, (Vector* position, float alpha) -> void) {
+void ModdedBelowMapIconCollection::ExportIcons(std::vector<BelowMapIcon>& out) {
+	for (const auto& [modFrame, priority] : _data) {
+		const auto& [mod, frame] = modFrame;
+		if (auto* modex = CustomModManager::GetInstance().GetEx(mod)) {
+			if (modex->_customMapItemIcons._loaded) {
+				AnimationData* anim = modex->_customMapItemIcons.GetAnimationData(ICONS_ANIM);
+				if (anim && frame >= 0 && anim->_length > frame) {
+					AddBelowMapIcon(out, &modex->_customMapItemIcons, ICONS_ANIM, frame, /*isCurse=*/false, /*isVanilla=*/false, priority);
+				}
+			}
+		}
+	}
+}
+
+ModdedBelowMapIconCollection s_ManualItemIcons;
+
+ModdedBelowMapIconCollection& GetManualMapItemIcons() {
+	return s_ManualItemIcons;
+}
+
+HOOK_METHOD(HUD, Reset, () -> void) {
+	s_ManualItemIcons.Clear();
+	super();
+}
+
+
+std::vector<BelowMapIcon> CalculateCurrentMapItemIcons() {
+	ANM2* vanillaSprite = &g_Game->_minimap._itemIconsSprite;
 	PlayerManager* playerManager = g_Game->GetPlayerManager();
 	RNG* rng = &playerManager->_rng;
 
@@ -457,23 +455,29 @@ HOOK_METHOD(Minimap, RenderIcons, (Vector* position, float alpha) -> void) {
 
 	// Vanilla icons
 	if (playerManager->FirstCollectibleOwner(COLLECTIBLE_MIND, &rng, true)) {
-		AddBelowMapIcon(icons, &this->_itemIconsSprite, VANILLA_ICONS_ANIM, 5, /*isCurse=*/false, /*isVanilla=*/true, 500);
+		AddBelowMapIcon(icons, vanillaSprite, ICONS_ANIM, 5, /*isCurse=*/false, /*isVanilla=*/true, 5000);
 	} else {
 		if (playerManager->FirstCollectibleOwner(COLLECTIBLE_COMPASS, &rng, true)) {
-			AddBelowMapIcon(icons, &this->_itemIconsSprite, VANILLA_ICONS_ANIM, 0, /*isCurse=*/false, /*isVanilla=*/true, 400);
+			AddBelowMapIcon(icons, vanillaSprite, ICONS_ANIM, 0, /*isCurse=*/false, /*isVanilla=*/true, 4000);
 		}
 
 		if (playerManager->FirstCollectibleOwner(COLLECTIBLE_BLUE_MAP, &rng, true)) {
-			AddBelowMapIcon(icons, &this->_itemIconsSprite, VANILLA_ICONS_ANIM, 1, /*isCurse=*/false, /*isVanilla=*/true, 300);
+			AddBelowMapIcon(icons, vanillaSprite, ICONS_ANIM, 1, /*isCurse=*/false, /*isVanilla=*/true, 3000);
 		}
 
 		if (playerManager->FirstCollectibleOwner(COLLECTIBLE_TREASURE_MAP, &rng, true)) {
-			AddBelowMapIcon(icons, &this->_itemIconsSprite, VANILLA_ICONS_ANIM, 2, /*isCurse=*/false, /*isVanilla=*/true, 200);
+			AddBelowMapIcon(icons, vanillaSprite, ICONS_ANIM, 2, /*isCurse=*/false, /*isVanilla=*/true, 2000);
 		}
 	}
 	if (playerManager->FirstCollectibleOwner(COLLECTIBLE_RESTOCK, &rng, true)) {
-		AddBelowMapIcon(icons, &this->_itemIconsSprite, VANILLA_ICONS_ANIM, 4, /*isCurse=*/false, /*isVanilla=*/true, 100);
+		AddBelowMapIcon(icons, vanillaSprite, ICONS_ANIM, 4, /*isCurse=*/false, /*isVanilla=*/true, 1000);
 	}
+
+	// Modded icons
+	ModdedBelowMapIconCollection moddedicons;
+	moddedicons.Merge(ItemConfigEx::GetActiveMapItemIcons());
+	moddedicons.Merge(s_ManualItemIcons);
+	moddedicons.ExportIcons(icons);
 
 	// Curses
 	for (const RoomConfig_Curse& curse : g_Game->GetRoomConfig()->_curses) {
@@ -485,7 +489,7 @@ HOOK_METHOD(Minimap, RenderIcons, (Vector* position, float alpha) -> void) {
 			int priority = -((int)curseID);
 			if (curseID <= NUM_VANILLA_CURSES) {
 				// Vanilla curse
-				AddBelowMapIcon(icons, &this->_itemIconsSprite, CURSES_ANIM, curseID - 1, /*isCurse=*/true, /*isVanilla=*/true, priority);
+				AddBelowMapIcon(icons, vanillaSprite, CURSES_ANIM, curseID - 1, /*isCurse=*/true, /*isVanilla=*/true, priority);
 			} else if (auto it = CustomModManager::GetCurseSpriteMap().find(curseID); it != CustomModManager::GetCurseSpriteMap().end()) {
 				// Modded curse
 				const CurseSpriteData& curseIcon = it->second;
@@ -494,11 +498,14 @@ HOOK_METHOD(Minimap, RenderIcons, (Vector* position, float alpha) -> void) {
 		}
 	}
 
-	// Test
-	// AddBelowMapIcon(icons, &g_Game->_minimap._iconsSprite, "IconAngelRoom", 0, false, false, -1);
-
 	// Sort the icons by priority, etc
 	std::sort(icons.begin(), icons.end());
+
+	return icons;
+}
+
+HOOK_METHOD(Minimap, RenderIcons, (Vector* position, float alpha) -> void) {
+	std::vector<BelowMapIcon> icons = CalculateCurrentMapItemIcons();
 
 	// Rendering
 	int numRendered = 0;
@@ -507,11 +514,11 @@ HOOK_METHOD(Minimap, RenderIcons, (Vector* position, float alpha) -> void) {
 
 	Vector offset(BASE_ICON_X_OFFSET, 0);
 	if (icons.size() >= 4) {
-		offset.x += std::min(icons.size(), MAX_MINIMAP_ICONS) - 3.0f;
+		offset.x += std::min(icons.size(), MAX_BELOW_MAP_ICONS) - 3.0f;
 	}
 
 	for (BelowMapIcon& icon : icons) {
-		if (numRendered >= MAX_MINIMAP_ICONS) {
+		if (numRendered >= MAX_BELOW_MAP_ICONS) {
 			break;
 		}
 
