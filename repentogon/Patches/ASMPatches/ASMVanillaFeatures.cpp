@@ -1664,6 +1664,36 @@ static void vf_hushy_radial_shots()
 	sASMPatcher.PatchAt(burstAddr, &burstPatch);
 }
 
+// 1.9.7.4 makes It Hurts' tears spawn red creep.
+static void vf_it_hurts_blood_creep()
+{
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfItHurtsBloodCreep;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	char* paramsAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_GetTearHitParams_ItHurtsBloodCreep);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::GetTearHitParams It Hurts blood creep at %p\n", paramsAddr);
+
+	char* paramsSkip = paramsAddr + 0x9 + *(int8_t*)(paramsAddr + 0x8);
+
+	ASMPatch paramsPatch;
+	paramsPatch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, paramsSkip)
+		.AddBytes(ByteBuffer().AddAny(paramsAddr, 0x7)) // cmp byte ptr [esi + effects._disabled], 0
+		.AddRelativeJump(paramsAddr + 0x7);
+	sASMPatcher.PatchAt(paramsAddr, &paramsPatch);
+
+	char* ringAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_TakeDamage_ItHurtsRingCreep);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::TakeDamage It Hurts ring creep at %p\n", ringAddr);
+
+	ASMPatch ringPatch;
+	ringPatch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, ringAddr + 0x2C) // skip the tear flag update
+		.AddBytes(ByteBuffer().AddAny(ringAddr, 0x5)) // push creep tear flag mask
+		.AddRelativeJump(ringAddr + 0x5);
+	sASMPatcher.PatchAt(ringAddr, &ringPatch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1802,4 +1832,5 @@ void ASMVanillaFeatures()
 	vf_epiphora_smooth_tears();
 	vf_gods_flesh_rework();
 	vf_hushy_radial_shots();
+	vf_it_hurts_blood_creep();
 }
