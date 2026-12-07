@@ -375,7 +375,7 @@ void BuildXmlSourceText(char* sourceText)
     {
         xmlData.byname[std::string(name)] = stageId;
     }
-    xmlData.maxid = NUM_STAGES - 1;
+    xmlData.maxid = NUM_STB - 1;
 
     // process resources
     ParseContext ctx(doc, root);
