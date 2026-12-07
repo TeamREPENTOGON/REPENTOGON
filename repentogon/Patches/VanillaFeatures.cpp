@@ -159,10 +159,39 @@ static void ApplyItemPersistentEffects(ItemConfig* config) {
 	}
 }
 
+// ----- ITEM HEARTS OVERRIDE SYSTEM -----
+struct ItemHeartsOverride {
+	bool REPENTOGONOptions::* toggle;
+	int id;
+	int repPlus;
+	int vanilla;
+};
+
+static const ItemHeartsOverride itemHeartsOverrides[] = {
+	// 1.9.7.4 makes Jupiter heal 2 red hearts instead of half a heart.
+	{ &REPENTOGONOptions::vfJupiterHeal, COLLECTIBLE_JUPITER, 4, 1 },
+};
+
+static void ApplyItemHearts(ItemConfig* config) {
+	for (const ItemHeartsOverride& entry : itemHeartsOverrides) {
+		ItemConfig_Item* item = config->GetCollectible(entry.id);
+		if (!item) {
+			continue;
+		}
+
+		const bool repPlus = repentogonOptions.*entry.toggle;
+		const int from = repPlus ? entry.vanilla : entry.repPlus;
+		if (item->addHearts == from) {
+			item->addHearts = repPlus ? entry.repPlus : entry.vanilla;
+		}
+	}
+}
+
 HOOK_METHOD(ItemConfig, Load, (char* xmlpath, ModEntry* modentry) -> void) {
 	super(xmlpath, modentry);
 	ApplyItemCharges(this);
 	ApplyItemPersistentEffects(this);
+	ApplyItemHearts(this);
 }
 
 void ApplyVanillaItemMetadata() {
@@ -172,6 +201,7 @@ void ApplyVanillaItemMetadata() {
 	});
 	ApplyItemCharges(g_Manager->GetItemConfig());
 	ApplyItemPersistentEffects(g_Manager->GetItemConfig());
+	ApplyItemHearts(g_Manager->GetItemConfig());
 }
 
 // ----- ITEM POOL WEIGHT OVERRIDE SYSTEM -----
