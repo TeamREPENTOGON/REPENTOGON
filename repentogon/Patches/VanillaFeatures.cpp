@@ -1421,6 +1421,16 @@ HOOK_METHOD_PRIORITY(Entity_Familiar, CanBeDamagedByEnemy, 1000, () -> bool) {
 	return super();
 }
 
+// 1.9.7.4 makes Evil Charm protect against fireplaces, fire shots and mushroom poison,
+// and lets Isaac stand in enemy creep for 1 second.
+HOOK_METHOD(Entity_Player, HasEvilCharmProtection, (EntityRef source) -> bool) {
+	if (!repentogonOptions.vfEvilCharmHazardImmunity) {
+		return false;
+	}
+
+	return super(source);
+}
+
 // 1.9.7.11 spawns enemies in Boss Rush, Challenge Rooms, Great Gideon and Greed Mode waves through a spawn
 // indicator effect. Repentance spawned them directly.
 HOOK_STATIC(Entity_Effect, SpawnEnemyIndicator, (unsigned int type, unsigned int variant, const Vector* position, void* unused1, Entity* spawner, unsigned int subtype, unsigned int seed, void* unused2, int spawnGridIdx) -> Entity*, __stdcall) {

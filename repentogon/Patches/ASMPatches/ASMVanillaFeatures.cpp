@@ -1694,6 +1694,26 @@ static void vf_it_hurts_blood_creep()
 	sASMPatcher.PatchAt(ringAddr, &ringPatch);
 }
 
+// 1.9.7.4 makes Evil Charm protect against cobweb slowdown. We need an ASM patch for an inlined check in GridEntityWeb::Update.
+static void vf_evil_charm_hazard_immunity()
+{
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfEvilCharmHazardImmunity;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::GridEntityWeb_Update_EvilCharmCobweb);
+	ZHL::Log("[REPENTOGON] Patching GridEntity_Web::Update Evil Charm cobweb check at %p\n", addr);
+
+	char* skipAddr = addr + 0x26 + *(int8_t*)(addr + 0x25);
+
+	ASMPatch patch;
+	patch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, skipAddr)
+		.AddBytes(ByteBuffer().AddAny(addr, 0x7)) // push 0; push COLLECTIBLE_EVIL_CHARM
+		.AddRelativeJump(addr + 0x7);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1833,4 +1853,5 @@ void ASMVanillaFeatures()
 	vf_gods_flesh_rework();
 	vf_hushy_radial_shots();
 	vf_it_hurts_blood_creep();
+	vf_evil_charm_hazard_immunity();
 }
