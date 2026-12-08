@@ -1760,6 +1760,27 @@ static void vf_linger_bean_cloud_rework()
 	sASMPatcher.PatchAt(durationAddr, &durationPatch);
 }
 
+// 1.9.7.4 makes Dead Bird stay active between rooms while the player has half a heart or less (1 heart for Eve).
+static void vf_dead_bird_room_persistence()
+{
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfDeadBirdRoomPersistence;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::TemporaryEffects_ClearEffects_DeadBirdRoomPersistence);
+	ZHL::Log("[REPENTOGON] Patching TemporaryEffects::ClearEffects Dead Bird room persistence at %p\n", addr);
+
+	char* removeEffect = addr + 0x6 + *(int8_t*)(addr + 0x5);
+
+	ASMPatch patch;
+	patch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, removeEffect)
+		.AddBytes(ByteBuffer().AddAny(addr, 0x4)) // cmp dword ptr [esi + id], COLLECTIBLE_DEAD_BIRD
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, removeEffect)
+		.AddRelativeJump(addr + 0x6);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1901,4 +1922,5 @@ void ASMVanillaFeatures()
 	vf_it_hurts_blood_creep();
 	vf_evil_charm_hazard_immunity();
 	vf_linger_bean_cloud_rework();
+	vf_dead_bird_room_persistence();
 }
