@@ -114,6 +114,8 @@ static const ItemChargeOverride itemChargeOverrides[] = {
 	{ &REPENTOGONOptions::vfMegaBeanRework, COLLECTIBLE_MEGA_BEAN, 6, 3 },
 	// 1.9.7.4 lowers Void's charge from 6 to 4.
 	{ &REPENTOGONOptions::vfVoidCharge, COLLECTIBLE_VOID, 4, 6 },
+	// 1.9.7.4 lowers Butter Bean's timed recharge from 3 seconds to 2.
+	{ &REPENTOGONOptions::vfButterBeanRecharge, COLLECTIBLE_BUTTER_BEAN, 60, 90 },
 };
 
 static void ApplyItemCharges(ItemConfig* config) {
