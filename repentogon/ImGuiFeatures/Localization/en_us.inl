@@ -478,6 +478,8 @@ I(OPT_REPENTOGON_GREED_WAVE_TIMER_PARITY_MARK, u8"While enemy spawn indicators a
 I(OPT_VANILLA_FEATURES, u8"Vanilla Features")
 I(OPT_VANILLA_FEATURES_INFO, u8"Gameplay changes made in Repentance+. Untick a change to restore its Repentance behavior.")
 I(OPT_VANILLA_FEATURES_VERSION, u8"Added in v%s")
+I(OPT_VANILLA_FEATURES_ENABLE_ALL, u8"Enable all")
+I(OPT_VANILLA_FEATURES_DISABLE_ALL, u8"Disable all")
 
 #ifndef VF
 #define VF(NAME, VERSION, TRANSLATE, MARK) I(VF_##NAME, TRANSLATE) I(VF_##NAME##_MARK, MARK)

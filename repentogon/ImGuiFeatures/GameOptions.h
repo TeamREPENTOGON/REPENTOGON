@@ -120,6 +120,25 @@ struct GameOptionsWindow : ImGuiWindowObject {
         }
     }
 
+    void SetAllVanillaFeatures(bool enabled)
+    {
+        bool changed = false;
+#define VF(NAME, VERSION, TRANSLATE, MARK) \
+        if (repentogonOptions.vf##NAME != enabled) { \
+            repentogonOptions.vf##NAME = enabled; \
+            RefreshVanillaFeatureStats(&repentogonOptions.vf##NAME); \
+            changed = true; \
+        }
+#include "Localization/en_us.inl"
+#undef VF
+#undef I
+#undef V
+        if (changed) {
+            ApplyVanillaItemMetadata();
+            ApplyVanillaPoolWeights();
+        }
+    }
+
     void AddSaveManagementButton(const char* label, const char* mark, const char* prompt, const int slot, std::optional<SaveSyncing::ImportExportResult>& result, std::function<SaveSyncing::ImportExportResult()> buttonClickedFunc) {
         ImGui::BeginDisabled(result.has_value());
         AddNewTableRow();
@@ -508,6 +527,13 @@ struct GameOptionsWindow : ImGuiWindowObject {
 
                 if (ImGui::BeginTabItem(LANG.OPT_VANILLA_FEATURES)) {
                     ImGui::TextWrapped("%s", LANG.OPT_VANILLA_FEATURES_INFO);
+                    if (ImGui::Button(LANG.OPT_VANILLA_FEATURES_ENABLE_ALL)) {
+                        SetAllVanillaFeatures(true);
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button(LANG.OPT_VANILLA_FEATURES_DISABLE_ALL)) {
+                        SetAllVanillaFeatures(false);
+                    }
                     if (ImGui::BeginTable("VanillaFeatures_Table", 2, ImGuiTableFlags_SizingStretchProp)) {
 #define VF(NAME, VERSION, TRANSLATE, MARK) AddVanillaFeatureRow(++resetCounter, LANG.VF_##NAME, LANG.VF_##NAME##_MARK, VERSION, repentogonOptions.vf##NAME);
 #include "Localization/en_us.inl"
