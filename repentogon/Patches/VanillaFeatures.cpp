@@ -102,20 +102,33 @@ static void ForEachOverriddenItem(ItemConfig* config, void (*fn)(int, ItemConfig
 }
 
 // ----- ITEM CHARGE OVERRIDE SYSTEM -----
+enum ItemChargeType : unsigned int {
+	ITEM_CHARGE_NORMAL = 0,
+	ITEM_CHARGE_TIMED = 1,
+	ITEM_CHARGE_SPECIAL = 2,
+};
+
+struct ItemCharge {
+	unsigned int maxCharges;
+	unsigned int chargeType;
+};
+
 struct ItemChargeOverride {
 	bool REPENTOGONOptions::* toggle;
 	int id;
-	unsigned int repPlus;
-	unsigned int vanilla;
+	ItemCharge repPlus;
+	ItemCharge vanilla;
 };
 
 static const ItemChargeOverride itemChargeOverrides[] = {
 	// 1.9.7.9 raises Mega Bean's charge from 3 to 6 as part of its rework.
-	{ &REPENTOGONOptions::vfMegaBeanRework, COLLECTIBLE_MEGA_BEAN, 6, 3 },
+	{ &REPENTOGONOptions::vfMegaBeanRework, COLLECTIBLE_MEGA_BEAN, { 6, ITEM_CHARGE_NORMAL }, { 3, ITEM_CHARGE_NORMAL } },
 	// 1.9.7.4 lowers Void's charge from 6 to 4.
-	{ &REPENTOGONOptions::vfVoidCharge, COLLECTIBLE_VOID, 4, 6 },
+	{ &REPENTOGONOptions::vfVoidCharge, COLLECTIBLE_VOID, { 4, ITEM_CHARGE_NORMAL }, { 6, ITEM_CHARGE_NORMAL } },
 	// 1.9.7.4 lowers Butter Bean's timed recharge from 3 seconds to 2.
-	{ &REPENTOGONOptions::vfButterBeanRecharge, COLLECTIBLE_BUTTER_BEAN, 60, 90 },
+	{ &REPENTOGONOptions::vfButterBeanRecharge, COLLECTIBLE_BUTTER_BEAN, { 60, ITEM_CHARGE_TIMED }, { 90, ITEM_CHARGE_TIMED } },
+	// 1.9.7.4 turns The Bean's 1 room charge into a 4 second timed recharge.
+	{ &REPENTOGONOptions::vfTheBeanRecharge, COLLECTIBLE_BEAN, { 120, ITEM_CHARGE_TIMED }, { 1, ITEM_CHARGE_NORMAL } },
 };
 
 static void ApplyItemCharges(ItemConfig* config) {
@@ -126,9 +139,11 @@ static void ApplyItemCharges(ItemConfig* config) {
 		}
 
 		const bool repPlus = repentogonOptions.*entry.toggle;
-		const unsigned int from = repPlus ? entry.vanilla : entry.repPlus;
-		if (item->maxCharges == from) {
-			item->maxCharges = repPlus ? entry.repPlus : entry.vanilla;
+		const ItemCharge& from = repPlus ? entry.vanilla : entry.repPlus;
+		const ItemCharge& to = repPlus ? entry.repPlus : entry.vanilla;
+		if (item->maxCharges == from.maxCharges && item->chargeType == from.chargeType) {
+			item->maxCharges = to.maxCharges;
+			item->chargeType = to.chargeType;
 		}
 	}
 }
