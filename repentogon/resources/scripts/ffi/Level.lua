@@ -81,6 +81,10 @@ ffi.cdef [[
     struct RoomDescriptor* L_Level_TryPlaceRoomAtDoor(struct RoomConfigRoom*, struct RoomDescriptor*, int, unsigned int, bool, bool, bool*);
     int L_Level_FindValidRoomPlacementLocations(int, int, int, bool, bool, int*);
     int L_Level_GetNeighboringRooms(int, int, int, int*, struct RoomDescriptor**);
+    int L_Level_RegisterCustomOffGridRoomIndex(const char*, bool);
+    struct RoomDescriptor* L_Level_InitializeCustomOffGridRoom(int, struct RoomConfigRoom*, struct RNG*);
+    const char* L_Level_GetCustomOffGridRoomName(int);
+    int L_Level_GetCustomOffGridRoomIndex(const char*);
 ]]
 
 local ffi = ffi
@@ -275,6 +279,10 @@ LevelMT = {
     end,
     ChangeRoom = function(self, roomIndex, dimension)
         roomIndex = ffichecks.checkinteger(1, roomIndex)
+        if self:GetRoomByIdx(roomIndex).Data == nil then
+            -- The game would crash
+            ffichecks.argerror(1, "Invalid room index " .. roomIndex)
+        end
         dimension = ffichecks.optnumber(dimension, -1)
         dimension = ffichecks.checkinteger(2, dimension)
         repentogon.L_Level_ChangeRoom(self, roomIndex, dimension)
@@ -555,6 +563,48 @@ LevelMT = {
     end,
     UpdateVisibility = function(self)
         repentogon.L_Level_UpdateVisibility(self)
+    end,
+    RegisterCustomOffGridRoomIndex = function(self, name, persistent)
+        name = ffichecks.checkstring(1, name)
+        if #name == 0 then
+            ffichecks.argerror(1, "Name must be non-empty")
+        elseif #name > 1024 then
+            ffichecks.argerror(1, "Name is too long")
+        end
+        local result = repentogon.L_Level_RegisterCustomOffGridRoomIndex(name, ffichecks.optboolean(persistent, false))
+        return result
+    end,
+    InitializeCustomOffGridRoom = function(self, idx, roomConfig, rng)
+        if not Isaac.IsInGame() then
+            error("Cannot be used while not in-game", 2)
+        end
+        idx = ffichecks.checkinteger(1, idx)
+        ffichecks.checkcdata(2, roomConfig, "RoomConfigRoom")
+        if rng ~= nil then
+            ffichecks.checkcdata(3, rng, "RNG")
+        end
+        local result = repentogon.L_Level_InitializeCustomOffGridRoom(idx, roomConfig, rng)
+        if not result then
+            ffichecks.argerror(1, "Invalid custom off-grid index " .. idx)
+        end
+        return result
+    end,
+    GetCustomOffGridRoomIndex = function(self, name)
+        name = ffichecks.checkstring(1, name)
+        local result = repentogon.L_Level_GetCustomOffGridRoomIndex(name)
+        if result == 0 then
+            return nil
+        end
+        return result
+    end,
+    GetCustomOffGridRoomName = function(self, idx)
+        idx = ffichecks.checkinteger(1, idx)
+        local result = repentogon.L_Level_GetCustomOffGridRoomName(idx)
+        if not result then
+            return nil
+        end
+        result = ffi.string(result)
+        return result
     end,
 }
 

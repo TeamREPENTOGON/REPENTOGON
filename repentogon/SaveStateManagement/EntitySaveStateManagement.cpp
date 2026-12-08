@@ -364,7 +364,7 @@ namespace ESSM::EntityIterators
             {
                 detail::iterate_vector(roomList[i].SavedEntities, func, std::forward<Args>(args)...);
             }
-			for (RoomDescriptor& room : VirtualGridRooms::GetVirtualRoomDescs())
+			for (auto& [idx, room] : VirtualGridRooms::GetVirtualRoomDescs())
 			{
 				detail::iterate_vector(room.SavedEntities, func, std::forward<Args>(args)...);
 			}
@@ -2463,8 +2463,10 @@ HOOK_METHOD(Level, reset_room_list, (bool resetLilPortalRoom) -> void)
         ESSM::Utils::CollectStates(room.SavedEntities, collection);
     }
 
-	for (RoomDescriptor& room : VirtualGridRooms::GetVirtualRoomDescs()) {
-		ESSM::Utils::CollectStates(room.SavedEntities, collection);
+	for (auto& [idx, room] : VirtualGridRooms::GetVirtualRoomDescs()) {
+		if (resetLilPortalRoom || !VirtualGridRooms::IsPersistentRoom(idx)) {
+			ESSM::Utils::CollectStates(room.SavedEntities, collection);
+		}
 	}
 
     ESSM::Core::ClearSaveStates(collection);
@@ -2585,8 +2587,7 @@ HOOK_STATIC(Entity_NPC, moms_heart_mausoleum_death, () -> void, __cdecl)
         }
     }
 
-	// Are off-grid rooms included here, usually?
-	for (RoomDescriptor& room : VirtualGridRooms::GetVirtualRoomDescs()) {
+	for (auto& [idx, room] : VirtualGridRooms::GetVirtualRoomDescs()) {
 		std::vector<EntitySaveState>& entityStates = room.SavedEntities;
 		for (size_t i = 0; i < entityStates.size(); i++) {
 			EntitySaveState& entityState = entityStates[i];

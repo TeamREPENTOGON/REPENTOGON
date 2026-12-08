@@ -5,6 +5,7 @@
 
 #include "Level.h"
 #include "Room/RoomPlacement.h"
+#include "../Patches/Stages/VirtualGridRooms.h"
 
 LevelASM levelASM;
 
@@ -319,4 +320,28 @@ MOD_EXPORT int L_Level_GetNeighboringRooms(int gridIndex, int roomShape, int dim
 		}
 	}
 	return (int)neighbors.size();
+}
+
+MOD_EXPORT int L_Level_RegisterCustomOffGridRoomIndex(const char* name, bool persistent) {
+	return VirtualGridRooms::RegisterIndex(name, persistent);
+}
+
+MOD_EXPORT RoomDescriptor* L_Level_InitializeCustomOffGridRoom(int index, RoomConfig_Room* room, RNG* rng) {
+	return VirtualGridRooms::InitRoom(index, room, rng);
+}
+
+MOD_EXPORT int L_Level_GetCustomOffGridRoomIndex(const char* name) {
+	if (auto index = VirtualGridRooms::GetIndex(name)) {
+		return *index;
+	}
+	return 0;
+}
+
+MOD_EXPORT const char* L_Level_GetCustomOffGridRoomName(int index) {
+	if (auto name = VirtualGridRooms::GetName(index)) {
+		static std::string namebuffer = *name;
+		// Immediately gets copied to a lua string
+		return namebuffer.c_str();
+	}
+	return nullptr;
 }

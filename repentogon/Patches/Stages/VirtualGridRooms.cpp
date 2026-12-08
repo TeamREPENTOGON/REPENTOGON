@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <vector>
 #include <memory>
+#include <unordered_set>
+#include <map>
 
 #include "IsaacRepentance.h"
 #include "HookSystem.h"
@@ -14,31 +16,137 @@
 #include "../../MiscFunctions.h"
 #include "../../SaveStateManagement/EntitySaveStateManagement.h"
 
-// Active set of custom off-grid rooms.
-// TODO: Need to finalize how these are stored. Contiguous IDs are good, but haven't yet decided if mods should be able to "register" a specific index persistently, or only add rooms individually.
-// Also, its possible for Data to end up null after quitting and continuing if stuff shifts around. Stuff to consider.
-// Another note: Off-grid rooms do not set the "previous" room index, so using a devil card in an off-grid room will return you back to your last on-grid room when you leave.
+// TODO: Allow automatic creation of an exit door once I figure out where devil rooms handle it.
+// TODO: Fix ID shifting on quit and continue if the player was in one of these rooms. (Could the index be applied to a door, also...?)
+
+// Random note: Off-grid rooms do not set the "previous" room index, so using a devil card in an off-grid room will return you back to your last on-grid room when you leave.
 // This is desirable for most off-grid rooms, however, so I'm glad custom indices are inheriting that, but worth keeping in mind since it may not be desirable for all usecases.
-std::vector<RoomDescriptor> s_Rooms;
+
+class VirtualGridRoomsRegistry {
+public:
+	static VirtualGridRoomsRegistry& GetInstance() {
+		static VirtualGridRoomsRegistry instance;
+		return instance;
+	}
+
+	inline int Register(const std::string& name, const bool persistent) {
+		if (std::optional<int> existing = GetIndex(name)) {
+			if (persistent) {
+				_persistent.insert(*existing);
+			} else {
+				_persistent.erase(*existing);
+			}
+			return *existing;
+		}
+		// While the game does not actually use it as a room index, supposedly -100 and -101 are used for the mirror/mineshaft DOORS.
+		// IDK if this matters for us here, not to mention needing like 80 custom off grid rooms to reach it, but whatever.
+		while (_nextIndex == -100 || _nextIndex == -101) {
+			_nextIndex--;
+		}
+		int idx = _nextIndex--;
+		_byName[name] = idx;
+		_byID[idx] = name;
+		if (persistent) {
+			_persistent.insert(idx);
+		}
+		return idx;
+	}
+
+	inline std::optional<int> GetIndex(const std::string& name) {
+		if (auto it = _byName.find(name); it != _byName.end()) {
+			return it->second;
+		}
+		return std::nullopt;
+	}
+
+	inline std::optional<std::string> GetName(const int idx) {
+		if (auto it = _byID.find(idx); it != _byID.end()) {
+			return it->second;
+		}
+		return std::nullopt;
+	}
+
+	inline bool HasName(const std::string& name) {
+		return GetIndex(name).has_value();
+	}
+
+	inline bool HasIndex(const int idx) {
+		return GetName(idx).has_value();
+	}
+
+	inline bool IsPersistentIndex(const int idx) {
+		return _persistent.count(idx);
+	}
+
+	inline const std::map<int, std::string, std::greater<int>>& GetNames() {
+		return _byID;
+	}
+
+	inline const std::map<std::string, int>& GetIndices() {
+		return _byName;
+	}
+
+private:
+	VirtualGridRoomsRegistry() = default;
+	~VirtualGridRoomsRegistry() = default;
+
+	int _nextIndex = -(NUM_OFF_GRID_ROOMS + 1);
+	std::map<int, std::string, std::greater<int>> _byID;
+	std::map<std::string, int> _byName;
+	std::unordered_set<int> _persistent;
+};
+
+// Active set of custom off-grid rooms.
+static VirtualGridRoomsMap s_Rooms;
 
 // Save state slots for custom off-grid rooms (the primary save data and the two glowing hourglass slots).
-VirtualGridRoomSaveState s_SaveStates[3];
+static VirtualGridRoomSaveState s_SaveStates[3];
 
-std::vector<RoomDescriptor>& VirtualGridRooms::GetVirtualRoomDescs() {
+VirtualGridRoomsMap& VirtualGridRooms::GetVirtualRoomDescs() {
     return s_Rooms;
 }
 
-// Initializes a custom off-grid room at the next available index (starts at -21 currently).
-// TODO: While the game does not actually use it as a room index, supposedly -100 and -101 are used for the mirror/mineshaft DOORS. Should look into this and avoid potential conflicts.
-RoomDescriptor* AddVirtualRoomDesc(RoomConfig_Room* roomData, RNG& rng) {
-    int gridIndex = -1 * (1 + NUM_OFF_GRID_ROOMS + s_Rooms.size());
-    RoomDescriptor* newRoomDesc = &s_Rooms.emplace_back();
+int VirtualGridRooms::RegisterIndex(const std::string& name, const bool persistent) {
+	return VirtualGridRoomsRegistry::GetInstance().Register(name, persistent);
+}
 
-    newRoomDesc->GridIndex = gridIndex;
-    newRoomDesc->InitSeeds(&rng);
-    newRoomDesc->Data = roomData;
+std::optional<int> VirtualGridRooms::GetIndex(const std::string& name) {
+	return VirtualGridRoomsRegistry::GetInstance().GetIndex(name);
+}
 
-    return newRoomDesc;
+std::optional<std::string> VirtualGridRooms::GetName(const int idx) {
+	return VirtualGridRoomsRegistry::GetInstance().GetName(idx);
+}
+
+RoomDescriptor* VirtualGridRooms::InitRoom(const int idx, RoomConfig_Room* roomData, RNG* rng) {
+	if (VirtualGridRoomsRegistry::GetInstance().HasIndex(idx)) {
+		s_Rooms.erase(idx);
+		RoomDescriptor* roomDesc = &s_Rooms.try_emplace(idx).first->second;
+		roomDesc->GridIndex = idx;
+		roomDesc->SafeGridIndex = idx;
+		if (rng) {
+			roomDesc->InitSeeds(rng);
+		} else {
+			roomDesc->InitSeeds(&g_Game->_generationRNG);
+		}
+		roomDesc->Data = roomData;
+		roomDesc->OverrideData = nullptr;
+		return roomDesc;
+	}
+	return nullptr;
+}
+
+RoomDescriptor* VirtualGridRooms::GetRoom(const int idx) {
+	if (VirtualGridRoomsRegistry::GetInstance().HasIndex(idx)) {
+		if (auto it = s_Rooms.find(idx); it != s_Rooms.end()) {
+			return &it->second;
+		}
+	}
+	return nullptr;
+}
+
+bool VirtualGridRooms::IsPersistentRoom(const int idx) {
+	return VirtualGridRoomsRegistry::GetInstance().IsPersistentIndex(idx);
 }
 
 void StoreVirtualGridRoomsState(GameState& state) {
@@ -48,16 +156,26 @@ void StoreVirtualGridRoomsState(GameState& state) {
 
 	s_SaveStates[slot].rooms.clear();
 
-	for (const auto& roomDesc : s_Rooms) {
+	for (const auto& [idx, roomDesc] : s_Rooms) {
+		std::optional<std::string> name = VirtualGridRoomsRegistry::GetInstance().GetName(idx);
+		if (!name) {
+			ZHL::Log("[VirtualGridRooms] ERROR: Unregistered index encountered during store!\n");
+			continue;
+		}
 		VirtualGridRoomSaveState::Room& roomState = s_SaveStates[slot].rooms.emplace_back();
 		if (roomDesc.Data) {
-			Level::write_room_config(roomDesc.Data, &roomState.conf, nullptr);
+			Level::write_room_config(roomDesc.Data, &roomState.data, nullptr);
 		} else {
-			ZHL::Log("[VirtualGridRooms] Can't properly store room with no Data\n");
+			ZHL::Log("[VirtualGridRooms] WARNING: Storing room with no data!\n");
 		}
+		if (roomDesc.OverrideData) {
+			Level::write_room_config(roomDesc.OverrideData, &roomState.overrideData.emplace(), nullptr);
+		}
+		roomState.name = *name;
 		roomState.desc = roomDesc;
 		roomState.desc.Data = nullptr;
 		roomState.desc.OverrideData = nullptr;
+		roomState.persistent = VirtualGridRoomsRegistry::GetInstance().IsPersistentIndex(idx);
 	}
 }
 
@@ -72,14 +190,31 @@ void RestoreVirtualGridRoomsState(GameState& state) {
 	}
 
 	for (auto& roomState : s_SaveStates[slot].rooms) {
-		RoomConfig_Room* room = Level::read_room_config(&roomState.conf, nullptr);
-		if (room) {
-			roomState.desc.Data = room;
-		} else {
-			ZHL::Log("[VirtualGridRooms] Failed to restore a room (stage %d, mode %d, type %d, variant %d)\n", roomState.conf.GetStageID(), roomState.conf.GetMode(), roomState.conf._type, roomState.conf._variant);
+		std::optional<int> idx = VirtualGridRoomsRegistry::GetInstance().GetIndex(roomState.name);
+		if (!idx) {
+			ZHL::Log("[VirtualGridRooms] ERROR: Unregistered name encountered during restore!\n");
+			continue;
 		}
-		s_Rooms.emplace_back(roomState.desc);
-		roomState.desc.Data = nullptr;
+		RoomConfig_Room* data = Level::read_room_config(&roomState.data, nullptr);
+		if (!data) {
+			ZHL::Log("[VirtualGridRooms] Failed to restore a room (stage %d, mode %d, type %d, variant %d)\n", roomState.data.GetStageID(), roomState.data.GetMode(), roomState.data._type, roomState.data._variant);
+		}
+		RoomConfig_Room* overrideData = nullptr;
+		if (roomState.overrideData.has_value()) {
+			overrideData = Level::read_room_config(&roomState.overrideData.value(), nullptr);
+			if (!overrideData) {
+				ZHL::Log("[VirtualGridRooms] Failed to restore override room (stage %d, mode %d, type %d, variant %d)\n", roomState.overrideData->GetStageID(), roomState.overrideData->GetMode(), roomState.overrideData->_type, roomState.overrideData->_variant);
+			}
+		}
+		RoomDescriptor* loadedDesc = &s_Rooms.try_emplace(*idx, roomState.desc).first->second;
+		loadedDesc->Data = data;
+		loadedDesc->OverrideData = overrideData;
+		if (loadedDesc->GridIndex != *idx) {
+			// Should be handled during save file load.
+			ZHL::Log("[VirtualGridRooms] ERROR: Index shift detected during restore!\n");
+		}
+		loadedDesc->GridIndex = *idx;
+		loadedDesc->SafeGridIndex = *idx;
 	}
 }
 
@@ -100,7 +235,17 @@ GameState* s_RestoringGameState = nullptr;
 
 HOOK_METHOD(Level, reset_room_list, (bool resetLilPortalRoom) -> void) {
 	super(resetLilPortalRoom);
-	s_Rooms.clear();
+
+	if (resetLilPortalRoom) {
+		s_Rooms.clear();
+	} else {
+		for (const auto& [_, idx] : VirtualGridRoomsRegistry::GetInstance().GetIndices()) {
+			if (!VirtualGridRooms::IsPersistentRoom(idx)) {
+				s_Rooms.erase(idx);
+			}
+		}
+	}
+
 	if (GameState* state = s_RestoringGameState) {
 		RestoreVirtualGridRoomsState(*state);
 
@@ -124,35 +269,25 @@ HOOK_METHOD(Level, StoreGameState, (GameState* state) -> void) {
 	super(state);
 }
 
-// Add a testing room: a random error room at index -21
-// TODO: Remove this
-HOOK_METHOD(Level, generate_dungeon, (RNG* rng) -> void) {
-    super(rng);
-    if (s_Rooms.empty()) {
-        unsigned int doors = 0;
-        RoomConfig_Room* room = g_Game->GetRoomConfig()->GetRandomRoom(rng->_seed, true, STB_SPECIAL_ROOMS, ROOM_ERROR, ROOMSHAPE_1x1, 0, -1, 0, 10, &doors, -1, -1);
-        if (room) {
-			AddVirtualRoomDesc(room, *rng);
-        }
-    }
-}
-
 // Make GetRoomByIdx return custom off-grid rooms, if applicable for indices <= -21
 HOOK_METHOD(Level, GetRoomByIdx, (int32_t idx, int32_t dimension) -> RoomDescriptor*) {
     if (idx < -NUM_OFF_GRID_ROOMS) {
-        int index = ((-idx) - NUM_OFF_GRID_ROOMS) - 1;
-        if (index < s_Rooms.size()) {
-            return &s_Rooms[index];
-        } else {
-			ZHL::Log("[VirtualGridRooms::GetRoomByIdx] Attempt to access invalid index %d\n", idx);
-        }
+		if (!VirtualGridRoomsRegistry::GetInstance().HasIndex(idx)) {
+			ZHL::Log("[VirtualGridRooms::GetRoomByIdx] Attempt to access unregistered index %d\n", idx);
+		} else if (auto it = s_Rooms.find(idx); it != s_Rooms.end()) {
+			if (!it->second.Data) {
+				ZHL::Log("[VirtualGridRooms::GetRoomByIdx] Attempt to access index with no data %d\n", idx);
+			}
+			return &it->second;
+		} else {
+			ZHL::Log("[VirtualGridRooms::GetRoomByIdx] Attempt to access uninitialized index %d\n", idx);
+		}
     }
     return super(idx, dimension);
 }
 
 // If ChangeRoom manages to get an invalid index, the game will crash.
 // Redirect to the starting room instead, since... anything's better than crashing.
-// TODO: Make ChangeRoom and similar functions ERROR at the lua API level.
 HOOK_METHOD(Level, ChangeRoom, (int targetRoomIdx, int dimension) -> void) {
 	if (g_Game->GetRoomByIdx(targetRoomIdx, dimension)->Data == nullptr) {
 		const std::string err = REPENTOGON::StringFormat("ERROR: Invalid room index %d passed to ChangeRoom - redirecting to starting room to avoid a crash!\n", targetRoomIdx);
@@ -208,11 +343,69 @@ public:
 	}
 
 	bool WriteRoom(const VirtualGridRoomSaveState::Room& room) {
-		return fakeGameState.write_room(&room.conf, &room.desc, &gameStateIO);
+		uint32_t nameLength = room.name.size();
+		if (nameLength > VirtualGridRooms::MAX_NAME_SIZE) {
+			ZHL::Log("[VirtualGridRooms::WriteRoom] ERROR: Room name length exceeds limit\n");
+			return false;
+		}
+		gameStateIO._file->Write(&nameLength, 4, 1);
+		gameStateIO._file->Write(room.name.data(), 1, nameLength);
+		char persistent = room.persistent;
+		gameStateIO._file->Write(&persistent, 1, 1);
+		char hasOverride = room.overrideData.has_value();
+		gameStateIO._file->Write(&hasOverride, 1, 1);
+		if (!fakeGameState.write_room(&room.data, &room.desc, &gameStateIO)) {
+			ZHL::Log("[VirtualGridRooms::WriteRoom] ERROR: Failed to write room\n");
+			return false;
+		}
+		if (hasOverride && !fakeGameState.write_room(&room.overrideData.value(), &room.desc, &gameStateIO)) {
+			ZHL::Log("[VirtualGridRooms::WriteRoom] ERROR: Failed to write override room\n");
+			return false;
+		}
+		return true;
 	}
 	
 	bool ReadRoom(VirtualGridRoomSaveState::Room& room) {
-		return fakeGameState.read_room(&room.conf, &room.desc, &gameStateIO);
+		uint32_t nameLength = 0;
+		gameStateIO._file->Read(&nameLength, 4, 1);
+		if (nameLength == 0) {
+			ZHL::Log("[VirtualGridRooms::ReadRoom] ERROR: Failed to read name length\n");
+			return false;
+		}
+		if (nameLength > VirtualGridRooms::MAX_NAME_SIZE) {
+			ZHL::Log("[VirtualGridRooms::ReadRoom] ERROR: Room name length exceed limit\n");
+			return false;
+		}
+		room.name.resize(nameLength);
+		if (gameStateIO._file->Read(room.name.data(), 1, nameLength) != nameLength) {
+			ZHL::Log("[VirtualGridRooms::ReadRoom] ERROR: Failed to read room name\n");
+			room.name.clear();
+			return false;
+		}
+		char persistent = 0;
+		gameStateIO._file->Read(&persistent, 1, 1);
+		if (persistent != 0 && persistent != 1) {
+			ZHL::Log("[VirtualGridRooms::ReadRoom] ERROR: Unexpected persistent value %d\n", persistent);
+			return false;
+		}
+		room.persistent = persistent;
+		char hasOverride = 0;
+		gameStateIO._file->Read(&hasOverride, 1, 1);
+		if (hasOverride != 0 && hasOverride != 1) {
+			ZHL::Log("[VirtualGridRooms::ReadRoom] ERROR: Unexpected hasOverride value %d\n", hasOverride);
+			return false;
+		}
+		if (!fakeGameState.read_room(&room.data, &room.desc, &gameStateIO)) {
+			ZHL::Log("[VirtualGridRooms::ReadRoom] ERROR: Failed to read room\n");
+			return false;
+		}
+		if (!hasOverride) {
+			room.overrideData.reset();
+		} else if (!fakeGameState.read_room(&room.overrideData.emplace(), &room.desc, &gameStateIO)) {
+			ZHL::Log("[VirtualGridRooms::ReadRoom] ERROR: Failed to read override room\n");
+			return false;
+		}
+		return true;
 	}
 
 	uint32_t GetChecksum() {
@@ -225,6 +418,8 @@ private:
 };
 
 bool TryWriteGameState(KAGE_Filesys_File& file) {
+	file.Write(&VirtualGridRooms::SAVE_DATA_VERSION, 4, 1);
+
 	const VirtualGridRoomSaveState& state = s_SaveStates[0];
 	int numRooms = state.rooms.size();
 	file.Write(&numRooms, 4, 1);
@@ -232,6 +427,10 @@ bool TryWriteGameState(KAGE_Filesys_File& file) {
 	auto helper = std::make_unique<VirtualGridRoomsFileHelper>(file);
 
 	for (const VirtualGridRoomSaveState::Room& room : state.rooms) {
+		if (room.name.size() > VirtualGridRooms::MAX_NAME_SIZE) {
+			ZHL::Log("[VirtualGridRooms::WriteGameState] ERROR: Room name exceeds size limit!\n");
+			continue;
+		}
 		if (!helper->WriteRoom(room)) {
 			ZHL::Log("[VirtualGridRooms::WriteGameState] ERROR: write_room failed\n");
 			return false;
@@ -265,6 +464,13 @@ void VirtualGridRooms::WriteGameState(const std::string& fileName) {
 }
 
 bool TryReadGameState(KAGE_Filesys_File& file) {
+	uint32_t version = -1;
+	file.Read(&version, 4, 1);
+	if (version != VirtualGridRooms::SAVE_DATA_VERSION) {
+		ZHL::Log("[VirtualGridRooms::ReadGameState] ERROR: Failed to validate version (expected %u, got %u)\n", VirtualGridRooms::SAVE_DATA_VERSION, version);
+		return false;
+	}
+
     int numRooms = -1;
 	file.Read(&numRooms, 4, 1);
     if (numRooms < 0) {
@@ -304,6 +510,18 @@ bool TryReadGameState(KAGE_Filesys_File& file) {
     }
 
 	file.Close();
+
+	// Validate that loaded rooms are registered and have the correct index.
+	for (auto& room : state.rooms) {
+		if (!VirtualGridRoomsRegistry::GetInstance().HasName(room.name)) {
+			int idx = VirtualGridRoomsRegistry::GetInstance().Register(room.name, room.persistent);
+			if (room.desc.GridIndex != idx) {
+				ZHL::Log("[VirtualGridRooms] Detected index shift (%d to %d)\n", room.desc.GridIndex, idx);
+			}
+			room.desc.GridIndex = idx;
+			room.desc.SafeGridIndex = idx;
+		}
+	}
     return true;
 }
 
@@ -328,7 +546,7 @@ void VirtualGridRooms::ReadGameState(const std::string& fileName) {
         ZHL::Log("[VirtualGridRooms::ReadGameState] ERROR: Read failed, rooms will be cleared.\n");
 		// In case we read incomplete state.
 		s_SaveStates[0].rooms.clear();
-    }
+	}
 }
 
 void VirtualGridRooms::DeleteGameState(const std::string& fileName) {
