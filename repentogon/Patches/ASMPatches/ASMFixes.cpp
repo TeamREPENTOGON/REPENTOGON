@@ -1745,6 +1745,44 @@ static void fix_d12_wisp_reroll_metal_block()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.20) where Incubus would not play its idle animation if the player also had C Section.
+// C Section's weapon plays a familiar's charge animation every frame, even while nobody is shooting.
+// 1.9.7.20 plays the float animation instead when the familiar isn't aiming.
+static const float s_familiarWeaponIdleAimThreshold = 0.01f;
+static const char* const s_familiarWeaponIdleAnims[4] = { "FloatSide", "FloatUp", "FloatSide", "FloatDown" };
+
+static void __stdcall asm_play_familiar_weapon_idle_anim(Entity_Familiar* familiar, int direction)
+{
+	familiar->_sprite.Play(s_familiarWeaponIdleAnims[direction], false);
+}
+
+static void fix_incubus_c_section_idle_animation()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Weapon_PlayItemAnim_FamiliarAnimSwitch);
+	ZHL::Log("[REPENTOGON] Patching familiar weapon idle animation at %p\n", addr);
+
+	void* playAnimEnd = addr + 0x18 + *(int8_t*)(addr + 0x17);
+
+	ASMPatch patch;
+	patch.AddBytes(ByteBuffer().AddAny(addr + 0x3, 0x6)) // mov dword ptr [ebp - 0xac], ecx // direction
+		.AddBytes("\x0F\x28\xC4") // movaps xmm0, xmm4 // aim.x
+		.AddBytes("\xF3\x0F\x59\xC0") // mulss xmm0, xmm0
+		.AddBytes("\x0F\x28\xCB") // movaps xmm1, xmm3 // aim.y
+		.AddBytes("\xF3\x0F\x59\xC9") // mulss xmm1, xmm1
+		.AddBytes("\xF3\x0F\x58\xC1") // addss xmm0, xmm1
+		.AddBytes("\xF3\x0F\x10\x0D").AddBytes(ByteBuffer().AddPointer((void*)&s_familiarWeaponIdleAimThreshold)) // movss xmm1, dword ptr [s_familiarWeaponIdleAimThreshold]
+		.AddBytes("\x0F\x2F\xC8") // comiss xmm1, xmm0
+		.AddBytes("\x76\x0C") // jbe original
+		.Push(ASMPatch::Registers::ECX) // direction
+		.Push(ASMPatch::Registers::ESI) // familiar
+		.AddInternalCall(asm_play_familiar_weapon_idle_anim)
+		.AddRelativeJump(playAnimEnd)
+		// original:
+		.AddBytes(ByteBuffer().AddAny(addr, 0x3)) // mov eax, dword ptr [ebx + 0xc] // itemAnim
+		.AddRelativeJump(addr + 0x9);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 static Room* __fastcall asm_room_reset(Room* room)
 {
     if (room == nullptr)
@@ -1848,5 +1886,6 @@ void ASMFixes()
 	fix_remote_detonator_new_bomb_detonation();
 	fix_d12_wisp_reroll_destroyed_grid();
 	fix_d12_wisp_reroll_metal_block();
+	fix_incubus_c_section_idle_animation();
     patch_in_place_room_reset();
 }
