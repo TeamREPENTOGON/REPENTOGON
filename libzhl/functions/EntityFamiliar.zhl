@@ -124,7 +124,22 @@ __thiscall void Entity_Familiar::SetLocustConfigIndex(int index);
 "538bdc83ec0883e4f883c404558b6b??896c24??8bec6aff68????????64a1????????505383ec60a1????????33c58945??5657508d45??64a3????????8bf9817f??e7000000":
 __thiscall void Entity_Familiar::UpdateLocustAppearance();
 
-struct Entity_Familiar depends (ColorMod, ItemConfig_Item, NPCAI_Pathfinder, Vector, Entity_Player) : public Entity {
+"558bec6aff68????????64a1????????5081eca4000000535657a1????????33c5508d45??64a3????????8bf9897d":
+__thiscall void Entity_Familiar::ai_abyss_locust();
+
+"83b9????????008b81????????56":
+__thiscall int Entity_Familiar::GetCollisionInterval();
+
+"558bec6aff68????????64a1????????5083ec705657a1????????33c5508d45??64a3????????8bf9897d??e8":
+__thiscall void Entity_Familiar::ai_chubby();
+
+"56578bf98b8f????????8bb1":
+__thiscall bool Entity_Familiar::ShouldAddToConjoinedGello();
+
+"568bf1e8????????84c074??8b8e":
+__thiscall Entity_Familiar* Entity_Familiar::GetConjoinedGello();
+
+struct Entity_Familiar depends (ColorMod, ItemConfig_Item, NPCAI_Pathfinder, Vector, Entity_Player, HitList) : public Entity {
 {{
 	inline Entity_Player* GetPlayer() { return this->_player; }
 	inline NPCAI_Pathfinder* GetPathFinder() { return &this->_pathfinder; }
@@ -138,11 +153,15 @@ struct Entity_Familiar depends (ColorMod, ItemConfig_Item, NPCAI_Pathfinder, Vec
 	Vector _orbitDistance : 0xd64;
 	bool _isFollower : 0xd74;
 	bool _isDelayed : 0xd75;
+	bool _isTemporary : 0xd76;
+	int _fireCooldown : 0xd4c;
+	int _shootDir : 0xd58;
 	int _coins : 0xd7c;
 	int _hearts : 0xd80;
 	int _keys : 0xd84;
 	int _state : 0xd88;
 	int _roomClearCount : 0xd8c;
+	HitList _hitList : 0xd9c;
 	Weapon* _weapon : 0xdb0;
 	bool _isLilDelirium : 0xdb4;
 	void* _extraData : 0xecc;
@@ -225,3 +244,6 @@ struct Entity_Familiar depends (ColorMod, ItemConfig_Item, NPCAI_Pathfinder, Vec
 
 "68(????????)68????????6a0050e8????????8bf083c414c786????????0f000000":
 reference void* EntityFamiliarRTTI;
+
+"833d(????????)00538b5d":
+reference int g_ForcedEntityCollisionsCount;

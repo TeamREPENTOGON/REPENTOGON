@@ -165,9 +165,6 @@ DestinationQuadMT = {
      end,
 }
 
-setmetatable(DestinationQuadMT, {
-    __index = function() end,
-})
 DestinationQuadMT.__index = DestinationQuadMT
 
 DestinationQuadT = ffi.metatype("struct DestinationQuad", DestinationQuadMT)

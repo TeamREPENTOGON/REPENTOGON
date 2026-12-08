@@ -145,7 +145,6 @@ EntityConfigPlayerMT = {
     end,
 }
 
-setmetatable(EntityConfigPlayerMT, { __index = function() end })
 EntityConfigPlayerMT.__index = EntityConfigPlayerMT
 
 ffi.metatype("struct EntityConfigPlayer", EntityConfigPlayerMT)

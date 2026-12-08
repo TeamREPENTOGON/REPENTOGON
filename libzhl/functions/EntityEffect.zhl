@@ -5,6 +5,9 @@ static cleanup Entity_Effect* Entity_Effect::CreateTimer(void* fn<ecx>, uint32_t
 "558bec83e4f85153568b75??8bd9578bfa":
 static cleanup Entity_Effect* Entity_Effect::CreateLootPreview(LootList* lootlist<ecx>, Vector* pos<edx>, Entity* owner, Entity_Effect* effect);
 
+"558bec56e8????????8b75":
+static __stdcall Entity* Entity_Effect::SpawnEnemyIndicator(unsigned int type, unsigned int variant, const Vector* position, void* unused1, Entity* spawner, unsigned int subtype, unsigned int seed, void* unused2, int spawnGridIdx);
+
 "558bec51568bf18975??e8????????c706????????8bc6c786????????00000000c786????????00000000c786????????00000000c786????????00000000c786????????00000000":
 __thiscall void Entity_Effect::constructor();
 
@@ -72,6 +75,7 @@ struct Entity_Effect depends (BitSet128, Vector) : public Entity {
 	int _timeout : 0x45c;
 	int _lifespan : 0x460;
 	Vector _parentOffset : 0x468;
+	float _rotation : 0x474;
 	unsigned int _indicatorSpawnType : 0x47c;
 	unsigned int _indicatorSpawnVariant : 0x480;
 	unsigned int _indicatorSpawnSubtype : 0x498;

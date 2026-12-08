@@ -98,7 +98,6 @@ BitSet128MT = {
     end
 }
 
-setmetatable(BitSet128MT, { __index = function() end })
 BitSet128MT.__index = function(self, key)
     if key == "l" then return self.L end
     if key == "h" then return self.H end

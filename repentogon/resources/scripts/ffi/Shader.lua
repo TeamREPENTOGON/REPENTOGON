@@ -18,7 +18,6 @@ ShaderMT = {
     __type = "Shader",
 }
 
-setmetatable(ShaderMT, { __index = function() end })
 ShaderMT.__index = ShaderMT
 
 local ShaderT = ffi.metatype("struct Shader", ShaderMT)

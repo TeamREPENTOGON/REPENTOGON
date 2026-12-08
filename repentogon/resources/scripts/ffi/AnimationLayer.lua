@@ -52,7 +52,6 @@ AnimationLayerMT = {
     end,
 }
 
-setmetatable(AnimationLayerMT, { __index = function() end })
 AnimationLayerMT.__index = AnimationLayerMT
 
 local AnimationLayerT = ffi.metatype("struct AnimationLayer", AnimationLayerMT)

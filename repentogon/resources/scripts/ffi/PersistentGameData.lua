@@ -115,7 +115,6 @@ PersistentGameDataMT = {
     end,
 }
 
-setmetatable(PersistentGameDataMT, { __index = function() end })
 PersistentGameDataMT.__index = PersistentGameDataMT
 
 local PersistentGameDataT = ffi.metatype("struct PersistentGameData", PersistentGameDataMT)

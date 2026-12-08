@@ -41,9 +41,6 @@ BackdropMT = {
     end,
 }
 
-setmetatable(BackdropMT, {
-    __index = function() end,
-})
 BackdropMT.__index = BackdropMT
 
 local BackdropT = ffi.metatype("struct Backdrop", BackdropMT)

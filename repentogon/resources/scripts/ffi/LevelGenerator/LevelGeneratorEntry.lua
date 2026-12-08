@@ -26,7 +26,6 @@ LevelGeneratorEntryMT = {
     end,
 }
 
-setmetatable(LevelGeneratorEntryMT, { __index = function() end })
 LevelGeneratorEntryMT.__index = LevelGeneratorEntryMT
 
 local LevelGeneratorEntryT = ffi.metatype("struct LevelGeneratorEntry", LevelGeneratorEntryMT)

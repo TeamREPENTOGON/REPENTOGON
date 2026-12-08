@@ -32,7 +32,6 @@ ScoreSheetMT = {
     __type = "ScoreSheet",
 }
 
-setmetatable(ScoreSheetMT, { __index = function() end })
 ScoreSheetMT.__index = ScoreSheetMT
 
 local ScoreSheetT = ffi.metatype("struct ScoreSheet", ScoreSheetMT)

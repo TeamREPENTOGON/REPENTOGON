@@ -22,7 +22,6 @@ ItemOverlayMT = {
     __type = "ItemOverlay",
 }
 
-setmetatable(ItemOverlayMT, { __index = function() end })
 ItemOverlayMT.__index = ItemOverlayMT
 
 local ItemOverlayT = ffi.metatype("struct ItemOverlay", ItemOverlayMT)

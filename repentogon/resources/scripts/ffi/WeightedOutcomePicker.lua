@@ -69,9 +69,6 @@ WeightedOutcomePickerMT = {
     end,
 }
 
-setmetatable(WeightedOutcomePickerMT, {
-    __index = function() end,
-})
 WeightedOutcomePickerMT.__index = WeightedOutcomePickerMT
 
 local WeightedOutcomePickerT = ffi.metatype("struct WeightedOutcomePicker", WeightedOutcomePickerMT)

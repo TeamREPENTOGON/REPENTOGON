@@ -76,7 +76,6 @@ PointMT = {
 PointMT.GetHeight = PointMT.GetSpritesheetCoordinate
 PointMT.SetHeight = PointMT.SetSpritesheetCoordinate
 
-setmetatable(PointMT, { __index = function() end })
 PointMT.__index = PointMT
 
 local PointT = ffi.metatype("struct Point", PointMT)
@@ -225,7 +224,6 @@ BeamMT = {
     end,
 }
 
-setmetatable(BeamMT, { __index = function() end })
 BeamMT.__index = BeamMT
 
 local BeamT = ffi.metatype("struct Beam", BeamMT)

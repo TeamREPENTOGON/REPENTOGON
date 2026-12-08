@@ -61,7 +61,6 @@ EntitiesSaveStateVectorMT = {
     end,
 }
 
-setmetatable(EntitiesSaveStateVectorMT, { __index = function() end })
 EntitiesSaveStateVectorMT.__index = EntitiesSaveStateVectorMT
 
 ffi.metatype("struct EntitiesSaveStateVector", EntitiesSaveStateVectorMT)

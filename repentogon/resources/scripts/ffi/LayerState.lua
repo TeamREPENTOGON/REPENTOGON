@@ -185,9 +185,6 @@ LayerStateMT = {
     end,
 }
 
-setmetatable(LayerStateMT, {
-    __index = function() end,
-})
 LayerStateMT.__index = LayerStateMT
 
 local LayerStateT = ffi.metatype("struct LayerState", LayerStateMT)

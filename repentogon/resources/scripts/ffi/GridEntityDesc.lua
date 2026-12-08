@@ -22,7 +22,6 @@ GridEntityDescMT = {
 
 local GridEntityDescT = ffi.metatype("struct GridEntityDesc", GridEntityDescMT)
 
-setmetatable(GridEntityDescMT, { __index = function() end })
 GridEntityDescMT.__index = GridEntityDescMT
 
 GridEntityDesc = setmetatable({}, {__class = GridEntityDescMT})

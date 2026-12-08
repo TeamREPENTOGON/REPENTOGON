@@ -66,7 +66,6 @@ FontRenderSettingsMT = {
     end,
 }
 
-setmetatable(FontRenderSettingsMT, { __index = function() end })
 FontRenderSettingsMT.__index = FontRenderSettingsMT
 
 local FontRenderSettingsT = ffi.metatype("struct FontRenderSettings", FontRenderSettingsMT)

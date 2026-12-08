@@ -18,7 +18,6 @@ NightmareSceneMT = {
     __type = "NightmareScene",
 }
 
-setmetatable(NightmareSceneMT, { __index = function() end })
 NightmareSceneMT.__index = NightmareSceneMT
 
 local NightmareSceneT = ffi.metatype("struct NightmareScene", NightmareSceneMT)

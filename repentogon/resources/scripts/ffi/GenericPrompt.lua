@@ -63,7 +63,6 @@ GenericPromptMT = {
     end,
 }
 
-setmetatable(GenericPromptMT, { __index = function() end })
 GenericPromptMT.__index = GenericPromptMT
 
 local GenericPromptT = ffi.metatype("struct GenericPrompt", GenericPromptMT)

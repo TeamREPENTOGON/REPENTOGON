@@ -185,9 +185,6 @@ HUDMT = {
     end,
 }
 
-setmetatable(HUDMT, {
-    __index = function() end
-})
 HUDMT.__index = HUDMT
 
 ffi.metatype("struct HUD", HUDMT)

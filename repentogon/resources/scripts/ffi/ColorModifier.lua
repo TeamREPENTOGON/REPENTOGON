@@ -56,7 +56,6 @@ ColorModifierMT = {
     end,
 }
 
-setmetatable(ColorModifierMT, { __index = function() end })
 ColorModifierMT.__index = ColorModifierMT
 
 local ColorModifierT = ffi.metatype("struct ColorModifier", ColorModifierMT)

@@ -186,7 +186,6 @@ EntityConfigEntityMT = {
     end,
 }
 
-setmetatable(EntityConfigEntityMT, { __index = function() end })
 EntityConfigEntityMT.__index = EntityConfigEntityMT
 
 ffi.metatype("struct EntityConfigEntity", EntityConfigEntityMT)

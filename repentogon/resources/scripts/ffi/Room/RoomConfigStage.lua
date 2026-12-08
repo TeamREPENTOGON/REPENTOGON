@@ -111,7 +111,6 @@ RoomConfigStageMT = {
     end,
 }
 
-setmetatable(RoomConfigStageMT, { __index = function() end })
 RoomConfigStageMT.__index = RoomConfigStageMT
 
 ffi.metatype("struct RoomConfigStage", RoomConfigStageMT)

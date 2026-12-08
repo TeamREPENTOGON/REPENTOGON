@@ -31,7 +31,6 @@ SurfaceRenderControllerMT = {
     end,
 }
 
-setmetatable(SurfaceRenderControllerMT, { __index = function() end })
 SurfaceRenderControllerMT.__index = SurfaceRenderControllerMT
 
 ffi.metatype("struct SurfaceRenderController", SurfaceRenderControllerMT)

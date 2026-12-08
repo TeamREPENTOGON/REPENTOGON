@@ -51,7 +51,6 @@ HistoryItemMT = {
     end,
 }
 
-setmetatable(HistoryItemMT, { __index = function() end })
 HistoryItemMT.__index = HistoryItemMT
 
 local HistoryItemT = ffi.metatype("struct HistoryItem", HistoryItemMT)
@@ -121,7 +120,6 @@ HistoryMT = {
     end,
 }
 
-setmetatable(HistoryMT, { __index = function() end })
 HistoryMT.__index = HistoryMT
 
 ffi.metatype("struct History", HistoryMT)

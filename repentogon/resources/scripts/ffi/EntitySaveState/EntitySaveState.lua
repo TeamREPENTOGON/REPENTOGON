@@ -210,7 +210,6 @@ EntitySaveStateMT = {
     end,
 }
 
-setmetatable(EntitySaveStateMT, { __index = function() end })
 EntitySaveStateMT.__index = EntitySaveStateMT
 
 ffi.metatype("struct EntitySaveState", EntitySaveStateMT)

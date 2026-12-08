@@ -157,9 +157,6 @@ TemporaryEffectsMT = {
     end,
 }
 
-setmetatable(TemporaryEffectsMT, {
-    __index = function() end
-})
 TemporaryEffectsMT.__index = TemporaryEffectsMT
 
 local TemporaryEffectsT = ffi.metatype("struct TemporaryEffects", TemporaryEffectsMT)

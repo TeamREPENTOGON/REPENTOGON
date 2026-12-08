@@ -127,7 +127,6 @@ SeedsMT = {
     end,
 }
 
-setmetatable(SeedsMT, { __index = function() end })
 SeedsMT.__index = SeedsMT
 
 ffi.metatype("struct Seeds", SeedsMT)

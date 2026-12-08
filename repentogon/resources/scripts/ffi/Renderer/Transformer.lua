@@ -54,7 +54,6 @@ TransformerMT = {
     end,
 }
 
-setmetatable(TransformerMT, { __index = function() end })
 TransformerMT.__index = TransformerMT
 
 ffi.metatype("struct Transformer", TransformerMT)

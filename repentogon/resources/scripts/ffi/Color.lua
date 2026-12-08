@@ -140,7 +140,6 @@ local ColorMT = {
 
 local ColorT = ffi.metatype("struct Color", ColorMT)
 
-setmetatable(ColorMT, { __index = function() end })
 ColorMT.__index = ColorMT
 
 local ColorGlobalMT = {

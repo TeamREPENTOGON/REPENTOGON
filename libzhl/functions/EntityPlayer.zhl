@@ -581,10 +581,13 @@ __thiscall bool Entity_Player::HasGoldenTrinket(unsigned int TrinketID);
 __thiscall void Entity_Player::TriggerEnemyDeath(Entity_NPC * npc);
 
 "558bec5153568b75??578bf981fe02010000":
-__thiscall bool Entity_Player::CanRerollCollectible(int id, bool unk);
+__thiscall bool Entity_Player::CanRerollCollectible(int id, bool ignoreStartingItems);
 
 "558bec5356578bf98b4d":
 __thiscall bool Entity_Player::HasInvincibility(uint64_t damageFlags, EntityRef* source);
+
+"558bec53566a00":
+__thiscall bool Entity_Player::HasEvilCharmProtection(EntityRef source);
 
 "558bec6aff68????????64a1????????50b8dc190000":
 __thiscall void Entity_Player::UseActiveItem(short* resultFlags, int collectible, unsigned int useFlags, int activeSlot, int varData);
@@ -1147,6 +1150,7 @@ struct Entity_Player depends (QueueItemData, Vector, ANM2, ColorMod, KColor, Pla
 	int _playerIndex : 0x1610;
 	int _moveDirection : 0x1618;
 	int _headDirection: 0x161c;
+	int _fireDirection : 0x1620;
 	Vector _aimDirection : 0x1624;
 	Vector _lastDirection : 0x1630;
 	Vector _movementInput : 0x1638;
@@ -1195,6 +1199,7 @@ struct Entity_Player depends (QueueItemData, Vector, ANM2, ColorMod, KColor, Pla
 	int _boneHearts : 0x1d74;
 	int _boneHeartsMask : 0x1d78;
 	int _hallowedGroundCountdown : 0x1d7c;
+	uint16_t _starOfBethlehemAuraCount : 0x1d80;
 	int _brokenHearts : 0x1d8c;
 	int _rottenHearts : 0x1d90;
 	uint16_t _candyHeartStatUps[6] : 0x1d9c;
@@ -1203,6 +1208,7 @@ struct Entity_Player depends (QueueItemData, Vector, ANM2, ColorMod, KColor, Pla
 	int _numGigaBombs : 0x1dc0;
 	History _history : 0x1dd8;
 	int _inventoryHistoryIdx[16] : 0x1dec;	//not 100 percent certain about it being 16, judging from what i saw when adding items to tisaac
+	std_vector_uint _hitList : 0x1e2c;
 	deque_afterImageFrames _afterImageFrames : 0x1e38;
 	EntityPtr _twinPlayer : 0x1e4c;
 	Entity_Player* _backupPlayer : 0x1e50;
@@ -1212,6 +1218,7 @@ struct Entity_Player depends (QueueItemData, Vector, ANM2, ColorMod, KColor, Pla
 	int _marsCooldown : 0x1e74;
 	int _marsUnk2 : 0x1e78;
 	bool _marsUnkBool : 0x1e7c;
+	int _marsMoveDirection : 0x1e80;
 	float _rockBottomMoveSpeed : 0x1e94, _rockBottomMaxFireDelay : 0x1e98, _rockBottomDamage : 0x1e9c, _rockBottomTearRange : 0x1ea0, _rockBottomShotSpeed : 0x1ea4, _rockBottomLuck : 0x1ea8;
 	uint32_t _revelationChargeTimer : 0x1ec0;
 	uint32_t _montezumaChargeTimer : 0x1ec4;

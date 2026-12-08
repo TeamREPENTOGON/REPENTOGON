@@ -5,6 +5,7 @@
 #include "SigScan.h"
 #include "XMLData.h"
 #include "EntityConfigEx.h"
+#include "../REPENTOGONOptions.h"
 
 // Contains the code for some tag strings that can be added to the new "customtags" XML attribute in entities2.xml to support custom familiars.
 
@@ -38,7 +39,7 @@ bool __stdcall FamiliarCanBeDamagedByProjectilesReimplementation(Entity_Familiar
 	}
 
 	// Re-implementation of Entity_Familiar::CanBeDamagedByProjectiles()
-	return var == 62 || var == 67 || var == 100 || var == 211 || var == 237 || (var == 206 && subt != 702);
+	return var == 62 || var == 67 || (var == 100 && repentogonOptions.vfMilkRework) || var == 211 || var == 237 || (var == 206 && subt != 702);
 }
 
 // Entity_Familiar::CanBeDamagedByProjectiles() is inlined into Entity_Projectile::HandleCollision().
@@ -82,7 +83,7 @@ bool __stdcall FamiliarCanBeDamagedByLaserReimplementation(Entity_Familiar* fam)
 	}
 
 	// Re-implementation of Entity_Familiar::CanBeDamagedByLaser()
-	return var == 62 || var == 67 || var == 100 || var == 211 || (var == 206 && subt == 427);
+	return var == 62 || var == 67 || (var == 100 && repentogonOptions.vfMilkRework) || var == 211 || (var == 206 && subt == 427);
 }
 
 // Entity_Familiar::CanBeDamagedByLaser() is inlined into Entity_Laser::CanDamageEntity().
