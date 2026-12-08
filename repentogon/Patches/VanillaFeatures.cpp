@@ -129,6 +129,8 @@ static const ItemChargeOverride itemChargeOverrides[] = {
 	{ &REPENTOGONOptions::vfButterBeanRecharge, COLLECTIBLE_BUTTER_BEAN, { 60, ITEM_CHARGE_TIMED }, { 90, ITEM_CHARGE_TIMED } },
 	// 1.9.7.4 turns The Bean's 1 room charge into a 4 second timed recharge.
 	{ &REPENTOGONOptions::vfTheBeanRecharge, COLLECTIBLE_BEAN, { 120, ITEM_CHARGE_TIMED }, { 1, ITEM_CHARGE_NORMAL } },
+	// 1.9.7.4 turns Kidney Bean's 1 room charge into a 4 second timed recharge.
+	{ &REPENTOGONOptions::vfKidneyBeanRecharge, COLLECTIBLE_KIDNEY_BEAN, { 120, ITEM_CHARGE_TIMED }, { 1, ITEM_CHARGE_NORMAL } },
 };
 
 static void ApplyItemCharges(ItemConfig* config) {
