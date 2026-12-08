@@ -5,6 +5,7 @@
 #include "rapidxml.hpp"
 #include <algorithm>
 #include <cctype>
+#include <climits>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
@@ -28,18 +29,181 @@ static bool IsModXmlPath(const char* xmlpath) {
 // This allows us to edit items_metadata.xml dynamically while still letting mod values take precedent.
 static constexpr uint64_t TAG_OFFENSIVE = 1ull << 20;
 
+
 struct ItemMetadataOverride {
 	bool REPENTOGONOptions::* toggle; // Rep+ behavior while true; the override applies while false
 	int id;
 	uint64_t addTags = 0;
 	uint64_t removeTags = 0;
 	int quality = -1; // -1 leaves the quality alone
+	int craftQuality = -1; 
 };
+
+static constexpr ItemMetadataOverride ItemQuality(bool REPENTOGONOptions::* toggle, int id, int quality, int craftQuality) {
+	return { toggle, id, 0, 0, quality, craftQuality };
+}
+
+static constexpr bool REPENTOGONOptions::* vfQuality = &REPENTOGONOptions::vfItemQualityChanges;
 
 static const ItemMetadataOverride itemMetadataOverrides[] = {
 	// 1.9.7.11 removes Glowing Hourglass and Book of Shadows from Tainted Lost's pool.
 	{ &REPENTOGONOptions::vfTaintedLostPoolNoHourglassShadows, COLLECTIBLE_BOOK_OF_SHADOWS, TAG_OFFENSIVE },
 	{ &REPENTOGONOptions::vfTaintedLostPoolNoHourglassShadows, COLLECTIBLE_GLOWING_HOUR_GLASS, TAG_OFFENSIVE },
+	// Repentance+ changed the quality and/or crafting quality of 154 items between 1.9.7.4 and 1.9.7.12.
+	ItemQuality(vfQuality, COLLECTIBLE_INNER_EYE, 2, 2), // Rep+ 3, 2
+	ItemQuality(vfQuality, COLLECTIBLE_MY_REFLECTION, 2, 2), // Rep+ 3, 3
+	ItemQuality(vfQuality, COLLECTIBLE_SKELETON_KEY, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_TRANSCENDENCE, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_COMPASS, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_NECRONOMICON, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_TAMMYS_HEAD, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_MOMS_BRA, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_CUPIDS_ARROW, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_TREASURE_MAP, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_DISTANT_ADMIRATION, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_BOOK_OF_SHADOWS, 3, 3), // Rep+ 3, 2
+	ItemQuality(vfQuality, COLLECTIBLE_CHARM_VAMPIRE, 1, 1), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_STEAM_SALE, 2, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_ANARCHIST_COOKBOOK, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_HOURGLASS, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_CUBE_OF_MEAT, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_QUARTER, 0, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_DEAD_CAT, 3, 3), // Rep+ 3, 2
+	ItemQuality(vfQuality, COLLECTIBLE_MONSTROS_TOOTH, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_LITTLE_CHUBBY, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_BOOK_OF_SIN, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_LITTLE_GISH, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_HALO, 2, 2), // Rep+ 3, 3
+	ItemQuality(vfQuality, COLLECTIBLE_GUARDIAN_ANGEL, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_DEMON_BABY, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_BOBBY_BOMB, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_BOMB_BAG, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_GUPPYS_PAW, 3, 3), // Rep+ 3, 2
+	ItemQuality(vfQuality, COLLECTIBLE_IV_BAG, 1, 1), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_BEST_FRIEND, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_REMOTE_DETONATOR, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_CRACK_THE_SKY, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_ANKH, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_WHITE_PONY, 2, 2), // Rep+ 3, 3
+	ItemQuality(vfQuality, COLLECTIBLE_MOMS_COIN_PURSE, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_BOX, 0, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_MIDAS_TOUCH, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_GUILLOTINE, 2, 2), // Rep+ 0, 1
+	ItemQuality(vfQuality, COLLECTIBLE_BALL_OF_BANDAGES, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_CHAMPION_BELT, 3, 3), // Rep+ 3, 2
+	ItemQuality(vfQuality, COLLECTIBLE_BUTT_BOMBS, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_ANTI_GRAVITY, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_E_COLI, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_CONTRACT_FROM_BELOW, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_BLUE_MAP, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_SCREW, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_DARK_MATTER, 3, 3), // Rep+ 3, 2
+	ItemQuality(vfQuality, COLLECTIBLE_SMART_FLY, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_BBF, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_BOBS_BRAIN, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_BIG_FAN, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_D100, 3, 3), // Rep+ 1, 2
+	ItemQuality(vfQuality, COLLECTIBLE_D4, 2, 2), // Rep+ 1, 2
+	ItemQuality(vfQuality, COLLECTIBLE_BOOK_OF_SECRETS, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_RED_CANDLE, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_SATANIC_BIBLE, 4, 4), // Rep+ 3, 3
+	ItemQuality(vfQuality, COLLECTIBLE_HEAD_OF_KRAMPUS, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_BUTTER_BEAN, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_MAGIC_FINGERS, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_CONVERTER, 2, 2), // Rep+ 1, 2
+	ItemQuality(vfQuality, COLLECTIBLE_UNDEFINED, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_SCISSORS, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_LUDOVICO_TECHNIQUE, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_SOY_MILK, 2, 2), // Rep+ 2, 1
+	ItemQuality(vfQuality, COLLECTIBLE_DEAD_ONION, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_PLACEBO, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_SWORN_PROTECTOR, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_STICKY_BOMBS, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_EPIPHORA, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_CHARGED_BABY, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_LIL_GURDY, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_CENSER, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_MARKED, 1, 1), // Rep+ 0, 1
+	ItemQuality(vfQuality, COLLECTIBLE_VENTRICLE_RAZOR, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_SPEAR_OF_DESTINY, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_D8, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_CAMBION_CONCEPTION, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_BLACK_POWDER, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_KIDNEY_BEAN, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_MY_SHADOW, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_VARICOSE_VEINS, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_VOID, 4, 4), // Rep+ 3, 3
+	ItemQuality(vfQuality, COLLECTIBLE_PAUSE, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_COMPOST, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_DULL_RAZOR, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_EDENS_SOUL, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_ADRENALINE, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_SACK_OF_SACKS, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_MOMS_RAZOR, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_SPRINKLER, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_LIL_DELIRIUM, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_JUMPER_CABLES, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_LEPROSY, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_DEATHS_LIST, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_LACHRYPHAGY, 2, 2), // Rep+ 3, 3
+	ItemQuality(vfQuality, COLLECTIBLE_SACRIFICIAL_ALTAR, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_MYSTERY_EGG, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_SLIPPED_RIB, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_POINTY_RIB, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_BOOK_OF_THE_DEAD, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_DADS_RING, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_GOLDEN_RAZOR, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_SULFUR, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_ROCK_BOTTOM, 3, 3), // Rep+ 4, 4
+	ItemQuality(vfQuality, COLLECTIBLE_NANCY_BOMBS, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_BAR_OF_SOAP, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_DIVINE_INTERVENTION, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_MONSTRANCE, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_INTRUDER, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_DAMOCLES, 2, 2), // Rep+ 3, 2
+	ItemQuality(vfQuality, COLLECTIBLE_FREE_LEMONADE, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_WAVY_CAP, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_ROCKET_IN_A_JAR, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_ALABASTER_BOX, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_LUNA, 2, 2), // Rep+ 3, 3
+	ItemQuality(vfQuality, COLLECTIBLE_MERCURIUS, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_MARS, 2, 2), // Rep+ 0, 1
+	ItemQuality(vfQuality, COLLECTIBLE_BATTERY_PACK, 0, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_SCOOPER, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_OCULAR_RIFT, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_BIRD_CAGE, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_LOST_SOUL, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_LODESTONE, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_GENESIS, 3, 3), // Rep+ 2, 3
+	ItemQuality(vfQuality, COLLECTIBLE_MEAT_CLEAVER, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_EVIL_CHARM, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_PURGATORY, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_KNOCKOUT_DROPS, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_ERASER, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_AKELDAMA, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_PLUM_FLUTE, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_VADE_RETRO, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_SPIN_TO_WIN, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_CARD_READING, 3, 3), // Rep+ 3, 2
+	ItemQuality(vfQuality, COLLECTIBLE_STRAW_MAN, 2, 2), // Rep+ 1, 2
+	ItemQuality(vfQuality, COLLECTIBLE_POUND_OF_FLESH, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_SPIRIT_SHACKLES, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_ASTRAL_PROJECTION, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_LIL_PORTAL, 1, 1), // Rep+ 0, 0
+	ItemQuality(vfQuality, COLLECTIBLE_JAR_OF_WISPS, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_FRIEND_FINDER, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_VANISHING_TWIN, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_ISAACS_TOMB, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_ESAU_JR, 2, 2), // Rep+ 1, 2
+	ItemQuality(vfQuality, COLLECTIBLE_BERSERK, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_DARK_ARTS, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_ABYSS, 4, 4), // Rep+ 3, 3
+	ItemQuality(vfQuality, COLLECTIBLE_SUPLEX, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_KEEPERS_BOX, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_EVERYTHING_JAR, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_ANIMA_SOLA, 3, 3), // Rep+ 2, 2
+	ItemQuality(vfQuality, COLLECTIBLE_GHOST_BOMBS, 2, 2), // Rep+ 1, 1
+	ItemQuality(vfQuality, COLLECTIBLE_DECAP_ATTACK, 2, 2), // Rep+ 1, 1
 };
 
 struct ItemMetadataState {
@@ -48,8 +212,12 @@ struct ItemMetadataState {
 	bool qualityApplied = false;
 	int originalQuality = 0;
 	int appliedQuality = 0;
+	bool craftQualityApplied = false;
+	int originalCraftQuality = 0;
+	int appliedCraftQuality = 0;
 	bool modTags = false;
 	bool modQuality = false;
+	bool modCraftQuality = false;
 };
 
 static std::unordered_map<int, ItemMetadataState> itemMetadataStates;
@@ -62,12 +230,18 @@ static void UndoItemMetadata(ItemConfig_Item* item, ItemMetadataState& state) {
 		item->quality = state.originalQuality;
 	}
 	state.qualityApplied = false;
+
+	if (state.craftQualityApplied && item->craftingQuality == state.appliedCraftQuality) {
+		item->craftingQuality = state.originalCraftQuality;
+	}
+	state.craftQualityApplied = false;
 }
 
 static void ApplyItemMetadata(int id, ItemConfig_Item* item, ItemMetadataState& state) {
 	uint64_t addTags = 0;
 	uint64_t removeTags = 0;
 	int quality = -1;
+	int craftQuality = -1;
 	for (const ItemMetadataOverride& entry : itemMetadataOverrides) {
 		if (entry.id != id || repentogonOptions.*entry.toggle) {
 			continue;
@@ -76,6 +250,9 @@ static void ApplyItemMetadata(int id, ItemConfig_Item* item, ItemMetadataState& 
 		removeTags |= entry.removeTags;
 		if (entry.quality >= 0) {
 			quality = entry.quality;
+		}
+		if (entry.craftQuality != -1) {
+			craftQuality = entry.craftQuality;
 		}
 	}
 
@@ -90,6 +267,13 @@ static void ApplyItemMetadata(int id, ItemConfig_Item* item, ItemMetadataState& 
 		state.originalQuality = item->quality;
 		state.appliedQuality = quality;
 		item->quality = quality;
+	}
+
+	if (!state.modCraftQuality && craftQuality != -1) {
+		state.craftQualityApplied = true;
+		state.originalCraftQuality = item->craftingQuality;
+		state.appliedCraftQuality = craftQuality;
+		item->craftingQuality = craftQuality;
 	}
 }
 
@@ -380,10 +564,15 @@ HOOK_METHOD(ItemConfig, LoadMetadata, (char* xmlpath, ModEntry* modentry) -> voi
 		itemMetadataStates.clear();
 	}
 
-	std::unordered_map<int, std::pair<uint64_t, int>> before;
+	struct MetadataSnapshot {
+		uint64_t tags;
+		int quality;
+		int craftQuality;
+	};
+	std::unordered_map<int, MetadataSnapshot> before;
 	for (const ItemMetadataOverride& entry : itemMetadataOverrides) {
 		if (ItemConfig_Item* item = this->GetCollectible(entry.id)) {
-			before[entry.id] = { item->tags, item->quality };
+			before[entry.id] = { item->tags, item->quality, item->craftingQuality };
 		}
 	}
 
@@ -399,11 +588,12 @@ HOOK_METHOD(ItemConfig, LoadMetadata, (char* xmlpath, ModEntry* modentry) -> voi
 		if (fromMod) {
 			auto previous = before.find(entry.id);
 			if (previous == before.end()) {
-				state.modTags = state.modQuality = true;
+				state.modTags = state.modQuality = state.modCraftQuality = true;
 			}
 			else {
-				state.modTags |= item->tags != previous->second.first;
-				state.modQuality |= item->quality != previous->second.second;
+				state.modTags |= item->tags != previous->second.tags;
+				state.modQuality |= item->quality != previous->second.quality;
+				state.modCraftQuality |= item->craftingQuality != previous->second.craftQuality;
 			}
 		}
 	}
