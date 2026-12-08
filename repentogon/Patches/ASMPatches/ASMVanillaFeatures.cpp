@@ -1781,6 +1781,25 @@ static void vf_dead_bird_room_persistence()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// 1.9.7.4 makes Dataminer reroll every non-quest item pedestal in the room into a glitched item.
+static void vf_dataminer_glitched_reroll()
+{
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfDataminerGlitchedReroll;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_UseActiveItem_DataminerGlitchedReroll);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::UseActiveItem Dataminer glitched reroll at %p\n", addr);
+
+	char* dataminerTail = addr + 0x152;
+	ASMPatch patch;
+	patch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, dataminerTail)
+		.AddBytes(ByteBuffer().AddAny(addr, 0x6)) // mov ecx, dword ptr [g_Game]
+		.AddRelativeJump(addr + 0x6);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1923,4 +1942,5 @@ void ASMVanillaFeatures()
 	vf_evil_charm_hazard_immunity();
 	vf_linger_bean_cloud_rework();
 	vf_dead_bird_room_persistence();
+	vf_dataminer_glitched_reroll();
 }
