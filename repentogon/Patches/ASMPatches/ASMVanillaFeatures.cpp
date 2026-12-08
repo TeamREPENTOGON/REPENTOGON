@@ -1800,6 +1800,25 @@ static void vf_dataminer_glitched_reroll()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// 1.9.7.4 makes The Mark and The Pact count as evil items.
+static void vf_mark_pact_evil_items()
+{
+	ByteBuffer optionAddress;
+	bool* option = &repentogonOptions.vfMarkPactEvilItems;
+	optionAddress.AddAny(&option, sizeof(option));
+
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_EvaluateItems_MarkPactEvilItems);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::EvaluateItems The Mark/The Pact evil items at %p\n", addr);
+
+	char* afterMarkPact = addr + 0x1A;
+	ASMPatch patch;
+	patch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, afterMarkPact)
+		.AddBytes(ByteBuffer().AddAny(addr, 0x6)) // push 0; push 0x50; mov ecx, edi
+		.AddRelativeJump(addr + 0x6);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
@@ -1943,4 +1962,5 @@ void ASMVanillaFeatures()
 	vf_linger_bean_cloud_rework();
 	vf_dead_bird_room_persistence();
 	vf_dataminer_glitched_reroll();
+	vf_mark_pact_evil_items();
 }

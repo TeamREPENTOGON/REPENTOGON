@@ -353,6 +353,9 @@ void RefreshVanillaFeatureStats(const bool* toggle) {
 	if (toggle == &repentogonOptions.vfEpiphoraSmoothTears) {
 		cacheFlags |= CACHE_FIREDELAY;
 	}
+	if (toggle == &repentogonOptions.vfMarkPactEvilItems) {
+		cacheFlags |= CACHE_DAMAGE;
+	}
 
 	if (cacheFlags == 0 || !Isaac::IsInGame()) {
 		return;
