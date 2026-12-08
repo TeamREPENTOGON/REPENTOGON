@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -27,8 +28,21 @@ static bool IsModXmlPath(const char* xmlpath) {
 
 // ----- ITEM METADATA OVERRIDE SYSTEM -----
 // This allows us to edit items_metadata.xml dynamically while still letting mod values take precedent.
+static constexpr uint64_t TAG_DEAD = 1ull << 0;
+static constexpr uint64_t TAG_FLY = 1ull << 6;
+static constexpr uint64_t TAG_BABY = 1ull << 9;
+static constexpr uint64_t TAG_POOP = 1ull << 12;
+static constexpr uint64_t TAG_MONSTER_MANUAL = 1ull << 16;
+static constexpr uint64_t TAG_NO_GREED = 1ull << 17;
+static constexpr uint64_t TAG_TEARS_UP = 1ull << 19;
 static constexpr uint64_t TAG_OFFENSIVE = 1ull << 20;
-
+static constexpr uint64_t TAG_NO_LOST_BR = 1ull << 22;
+static constexpr uint64_t TAG_SUMMONABLE = 1ull << 24;
+static constexpr uint64_t TAG_NO_CANTRIP = 1ull << 25;
+static constexpr uint64_t TAG_UNIQUE_FAMILIAR = 1ull << 27;
+static constexpr uint64_t TAG_NO_CHALLENGE = 1ull << 28;
+static constexpr uint64_t TAG_LAZ_SHARED = 1ull << 30;
+static constexpr uint64_t TAG_LAZ_SHARED_GLOBAL = 1ull << 31;
 
 struct ItemMetadataOverride {
 	bool REPENTOGONOptions::* toggle; // Rep+ behavior while true; the override applies while false
@@ -37,13 +51,23 @@ struct ItemMetadataOverride {
 	uint64_t removeTags = 0;
 	int quality = -1; // -1 leaves the quality alone
 	int craftQuality = -1; 
+	bool trinket = false;
 };
 
 static constexpr ItemMetadataOverride ItemQuality(bool REPENTOGONOptions::* toggle, int id, int quality, int craftQuality) {
 	return { toggle, id, 0, 0, quality, craftQuality };
 }
 
+static constexpr ItemMetadataOverride ItemTags(bool REPENTOGONOptions::* toggle, int id, uint64_t addTags, uint64_t removeTags) {
+	return { toggle, id, addTags, removeTags };
+}
+
+static constexpr ItemMetadataOverride TrinketTags(bool REPENTOGONOptions::* toggle, int id, uint64_t addTags, uint64_t removeTags) {
+	return { toggle, id, addTags, removeTags, -1, -1, true };
+}
+
 static constexpr bool REPENTOGONOptions::* vfQuality = &REPENTOGONOptions::vfItemQualityChanges;
+static constexpr bool REPENTOGONOptions::* vfTags = &REPENTOGONOptions::vfItemTagChanges;
 
 static const ItemMetadataOverride itemMetadataOverrides[] = {
 	// 1.9.7.11 removes Glowing Hourglass and Book of Shadows from Tainted Lost's pool.
@@ -204,6 +228,63 @@ static const ItemMetadataOverride itemMetadataOverrides[] = {
 	ItemQuality(vfQuality, COLLECTIBLE_ANIMA_SOLA, 3, 3), // Rep+ 2, 2
 	ItemQuality(vfQuality, COLLECTIBLE_GHOST_BOMBS, 2, 2), // Rep+ 1, 1
 	ItemQuality(vfQuality, COLLECTIBLE_DECAP_ATTACK, 2, 2), // Rep+ 1, 1
+	// 1.9.7.4 changed the tags of 49 items and 7 trinkets.
+	ItemTags(vfTags, COLLECTIBLE_SKATOLE, 0, TAG_OFFENSIVE), // Rep+ +offensive
+	ItemTags(vfTags, COLLECTIBLE_HALO_OF_FLIES, TAG_MONSTER_MANUAL, 0), // Rep+ -monstermanual
+	ItemTags(vfTags, COLLECTIBLE_1UP, 0, TAG_UNIQUE_FAMILIAR), // Rep+ +uniquefamiliar
+	ItemTags(vfTags, COLLECTIBLE_VIRUS, TAG_NO_LOST_BR, TAG_OFFENSIVE), // Rep+ +offensive -nolostbr
+	ItemTags(vfTags, COLLECTIBLE_BIBLE, TAG_OFFENSIVE, TAG_NO_LOST_BR), // Rep+ +nolostbr -offensive
+	ItemTags(vfTags, COLLECTIBLE_ROSARY, TAG_NO_LOST_BR, TAG_OFFENSIVE | TAG_TEARS_UP), // Rep+ +offensive +tearsup -nolostbr
+	ItemTags(vfTags, COLLECTIBLE_OUIJA_BOARD, TAG_NO_LOST_BR, TAG_OFFENSIVE | TAG_TEARS_UP), // Rep+ +offensive +tearsup -nolostbr
+	ItemTags(vfTags, COLLECTIBLE_STIGMATA, 0, TAG_NO_LOST_BR), // Rep+ +nolostbr
+	ItemTags(vfTags, COLLECTIBLE_INFESTATION, 0, TAG_FLY), // Rep+ +fly
+	ItemTags(vfTags, COLLECTIBLE_DADDY_LONGLEGS, 0, TAG_MONSTER_MANUAL), // Rep+ +monstermanual
+	ItemTags(vfTags, COLLECTIBLE_RAINBOW_BABY, 0, TAG_MONSTER_MANUAL), // Rep+ +monstermanual
+	ItemTags(vfTags, COLLECTIBLE_ABEL, 0, TAG_MONSTER_MANUAL), // Rep+ +monstermanual
+	ItemTags(vfTags, COLLECTIBLE_SMB_SUPER_FAN, 0, TAG_TEARS_UP), // Rep+ +tearsup
+	ItemTags(vfTags, COLLECTIBLE_GOAT_HEAD, 0, TAG_NO_GREED), // Rep+ +nogreed
+	ItemTags(vfTags, COLLECTIBLE_DARK_BUM, 0, TAG_OFFENSIVE), // Rep+ +offensive
+	ItemTags(vfTags, COLLECTIBLE_PUNCHING_BAG, 0, TAG_MONSTER_MANUAL), // Rep+ +monstermanual
+	ItemTags(vfTags, COLLECTIBLE_HOW_TO_JUMP, 0, TAG_NO_CANTRIP | TAG_NO_LOST_BR), // Rep+ +nocantrip +nolostbr
+	ItemTags(vfTags, COLLECTIBLE_SATANIC_BIBLE, TAG_NO_LOST_BR, TAG_OFFENSIVE), // Rep+ +offensive -nolostbr
+	ItemTags(vfTags, COLLECTIBLE_EPIPHORA, 0, TAG_TEARS_UP), // Rep+ +tearsup
+	ItemTags(vfTags, COLLECTIBLE_TRACTOR_BEAM, 0, TAG_TEARS_UP), // Rep+ +tearsup
+	ItemTags(vfTags, COLLECTIBLE_OBSESSED_FAN, 0, TAG_MONSTER_MANUAL), // Rep+ +monstermanual
+	ItemTags(vfTags, COLLECTIBLE_MULTIDIMENSIONAL_BABY, 0, TAG_MONSTER_MANUAL), // Rep+ +monstermanual
+	ItemTags(vfTags, COLLECTIBLE_MILK, 0, TAG_TEARS_UP), // Rep+ +tearsup
+	ItemTags(vfTags, COLLECTIBLE_D7, 0, TAG_NO_GREED), // Rep+ +nogreed
+	ItemTags(vfTags, COLLECTIBLE_POKE_GO, 0, TAG_NO_GREED | TAG_SUMMONABLE), // Rep+ +nogreed +summonable
+	ItemTags(vfTags, COLLECTIBLE_BUDDY_IN_A_BOX, 0, TAG_MONSTER_MANUAL), // Rep+ +monstermanual
+	ItemTags(vfTags, COLLECTIBLE_LIL_DELIRIUM, 0, TAG_BABY), // Rep+ +baby
+	ItemTags(vfTags, COLLECTIBLE_7_SEALS, 0, TAG_MONSTER_MANUAL), // Rep+ +monstermanual
+	ItemTags(vfTags, COLLECTIBLE_DEATHS_LIST, 0, TAG_LAZ_SHARED), // Rep+ +lazarusshared
+	ItemTags(vfTags, COLLECTIBLE_DIVORCE_PAPERS, 0, TAG_TEARS_UP), // Rep+ +tearsup
+	ItemTags(vfTags, COLLECTIBLE_BRITTLE_BONES, TAG_NO_LOST_BR, TAG_OFFENSIVE | TAG_TEARS_UP), // Rep+ +offensive +tearsup -nolostbr
+	ItemTags(vfTags, COLLECTIBLE_IT_HURTS, 0, TAG_TEARS_UP), // Rep+ +tearsup
+	ItemTags(vfTags, COLLECTIBLE_BLOOD_PUPPY, 0, TAG_MONSTER_MANUAL | TAG_SUMMONABLE), // Rep+ +monstermanual +summonable
+	ItemTags(vfTags, COLLECTIBLE_RED_KEY, 0, TAG_NO_CANTRIP), // Rep+ +nocantrip
+	ItemTags(vfTags, COLLECTIBLE_VOODOO_HEAD, 0, TAG_NO_GREED), // Rep+ +nogreed
+	ItemTags(vfTags, COLLECTIBLE_MEMBER_CARD, 0, TAG_LAZ_SHARED_GLOBAL), // Rep+ +lazarussharedglobal
+	ItemTags(vfTags, COLLECTIBLE_LOST_SOUL, 0, TAG_UNIQUE_FAMILIAR), // Rep+ +uniquefamiliar
+	ItemTags(vfTags, COLLECTIBLE_LIL_DUMPY, 0, TAG_MONSTER_MANUAL), // Rep+ +monstermanual
+	ItemTags(vfTags, COLLECTIBLE_BIRDS_EYE, 0, TAG_SUMMONABLE), // Rep+ +summonable
+	ItemTags(vfTags, COLLECTIBLE_STAR_OF_BETHLEHEM, 0, TAG_UNIQUE_FAMILIAR), // Rep+ +uniquefamiliar
+	ItemTags(vfTags, COLLECTIBLE_CUBE_BABY, 0, TAG_MONSTER_MANUAL | TAG_OFFENSIVE | TAG_SUMMONABLE), // Rep+ +monstermanual +offensive +summonable
+	ItemTags(vfTags, COLLECTIBLE_GUPPYS_EYE, 0, TAG_DEAD), // Rep+ +dead
+	ItemTags(vfTags, COLLECTIBLE_STRAW_MAN, 0, TAG_UNIQUE_FAMILIAR), // Rep+ +uniquefamiliar
+	ItemTags(vfTags, COLLECTIBLE_SAUSAGE, 0, TAG_TEARS_UP), // Rep+ +tearsup
+	ItemTags(vfTags, COLLECTIBLE_WORM_FRIEND, 0, TAG_MONSTER_MANUAL), // Rep+ +monstermanual
+	ItemTags(vfTags, COLLECTIBLE_SANGUINE_BOND, 0, TAG_LAZ_SHARED_GLOBAL), // Rep+ +lazarussharedglobal
+	ItemTags(vfTags, COLLECTIBLE_BLOODY_GUST, 0, TAG_TEARS_UP), // Rep+ +tearsup
+	ItemTags(vfTags, COLLECTIBLE_BAG_OF_CRAFTING, 0, TAG_NO_CANTRIP), // Rep+ +nocantrip
+	ItemTags(vfTags, COLLECTIBLE_IBS, 0, TAG_POOP), // Rep+ +poop
+	TrinketTags(vfTags, TRINKET_BLACK_LIPSTICK, 0, TAG_NO_GREED), // Rep+ +nogreed
+	TrinketTags(vfTags, TRINKET_BIBLE_TRACT, 0, TAG_NO_GREED), // Rep+ +nogreed
+	TrinketTags(vfTags, TRINKET_MYSTERIOUS_PAPER, 0, TAG_NO_CHALLENGE), // Rep+ +nochallenge
+	TrinketTags(vfTags, TRINKET_MISSING_POSTER, 0, TAG_NO_CHALLENGE), // Rep+ +nochallenge
+	TrinketTags(vfTags, TRINKET_BROKEN_ANKH, 0, TAG_NO_CHALLENGE), // Rep+ +nochallenge
+	TrinketTags(vfTags, TRINKET_CHILDS_HEART, 0, TAG_NO_GREED), // Rep+ +nogreed
+	TrinketTags(vfTags, TRINKET_MOMS_PEARL, 0, TAG_NO_GREED), // Rep+ +nogreed
 };
 
 struct ItemMetadataState {
@@ -220,7 +301,12 @@ struct ItemMetadataState {
 	bool modCraftQuality = false;
 };
 
-static std::unordered_map<int, ItemMetadataState> itemMetadataStates;
+using ItemMetadataKey = std::pair<bool, int>; // { trinket, id }
+static std::map<ItemMetadataKey, ItemMetadataState> itemMetadataStates;
+
+static ItemConfig_Item* GetOverriddenItem(ItemConfig* config, bool trinket, int id) {
+	return trinket ? config->GetTrinket(id) : config->GetCollectible(id);
+}
 
 static void UndoItemMetadata(ItemConfig_Item* item, ItemMetadataState& state) {
 	item->tags = (item->tags & ~state.addedTags) | state.removedTags;
@@ -237,13 +323,13 @@ static void UndoItemMetadata(ItemConfig_Item* item, ItemMetadataState& state) {
 	state.craftQualityApplied = false;
 }
 
-static void ApplyItemMetadata(int id, ItemConfig_Item* item, ItemMetadataState& state) {
+static void ApplyItemMetadata(const ItemMetadataKey& key, ItemConfig_Item* item, ItemMetadataState& state) {
 	uint64_t addTags = 0;
 	uint64_t removeTags = 0;
 	int quality = -1;
 	int craftQuality = -1;
 	for (const ItemMetadataOverride& entry : itemMetadataOverrides) {
-		if (entry.id != id || repentogonOptions.*entry.toggle) {
+		if (entry.trinket != key.first || entry.id != key.second || repentogonOptions.*entry.toggle) {
 			continue;
 		}
 		addTags |= entry.addTags;
@@ -277,10 +363,10 @@ static void ApplyItemMetadata(int id, ItemConfig_Item* item, ItemMetadataState& 
 	}
 }
 
-static void ForEachOverriddenItem(ItemConfig* config, void (*fn)(int, ItemConfig_Item*, ItemMetadataState&)) {
-	for (auto& [id, state] : itemMetadataStates) {
-		if (ItemConfig_Item* item = config->GetCollectible(id)) {
-			fn(id, item, state);
+static void ForEachOverriddenItem(ItemConfig* config, void (*fn)(const ItemMetadataKey&, ItemConfig_Item*, ItemMetadataState&)) {
+	for (auto& [key, state] : itemMetadataStates) {
+		if (ItemConfig_Item* item = GetOverriddenItem(config, key.first, key.second)) {
+			fn(key, item, state);
 		}
 	}
 }
@@ -398,9 +484,9 @@ HOOK_METHOD(ItemConfig, Load, (char* xmlpath, ModEntry* modentry) -> void) {
 }
 
 void ApplyVanillaItemMetadata() {
-	ForEachOverriddenItem(g_Manager->GetItemConfig(), [](int id, ItemConfig_Item* item, ItemMetadataState& state) {
+	ForEachOverriddenItem(g_Manager->GetItemConfig(), [](const ItemMetadataKey& key, ItemConfig_Item* item, ItemMetadataState& state) {
 		UndoItemMetadata(item, state);
-		ApplyItemMetadata(id, item, state);
+		ApplyItemMetadata(key, item, state);
 	});
 	ApplyItemCharges(g_Manager->GetItemConfig());
 	ApplyItemPersistentEffects(g_Manager->GetItemConfig());
@@ -558,7 +644,7 @@ HOOK_METHOD(ItemConfig, LoadMetadata, (char* xmlpath, ModEntry* modentry) -> voi
 	const bool fromMod = IsModXmlPath(xmlpath);
 
 	if (fromMod) {
-		ForEachOverriddenItem(this, [](int, ItemConfig_Item* item, ItemMetadataState& state) { UndoItemMetadata(item, state); });
+		ForEachOverriddenItem(this, [](const ItemMetadataKey&, ItemConfig_Item* item, ItemMetadataState& state) { UndoItemMetadata(item, state); });
 	}
 	else {
 		itemMetadataStates.clear();
@@ -569,24 +655,25 @@ HOOK_METHOD(ItemConfig, LoadMetadata, (char* xmlpath, ModEntry* modentry) -> voi
 		int quality;
 		int craftQuality;
 	};
-	std::unordered_map<int, MetadataSnapshot> before;
+	std::map<ItemMetadataKey, MetadataSnapshot> before;
 	for (const ItemMetadataOverride& entry : itemMetadataOverrides) {
-		if (ItemConfig_Item* item = this->GetCollectible(entry.id)) {
-			before[entry.id] = { item->tags, item->quality, item->craftingQuality };
+		if (ItemConfig_Item* item = GetOverriddenItem(this, entry.trinket, entry.id)) {
+			before[{ entry.trinket, entry.id }] = { item->tags, item->quality, item->craftingQuality };
 		}
 	}
 
 	super(xmlpath, modentry);
 
 	for (const ItemMetadataOverride& entry : itemMetadataOverrides) {
-		ItemConfig_Item* item = this->GetCollectible(entry.id);
+		const ItemMetadataKey key = { entry.trinket, entry.id };
+		ItemConfig_Item* item = GetOverriddenItem(this, entry.trinket, entry.id);
 		if (!item) {
 			continue;
 		}
 
-		ItemMetadataState& state = itemMetadataStates[entry.id];
+		ItemMetadataState& state = itemMetadataStates[key];
 		if (fromMod) {
-			auto previous = before.find(entry.id);
+			auto previous = before.find(key);
 			if (previous == before.end()) {
 				state.modTags = state.modQuality = state.modCraftQuality = true;
 			}
