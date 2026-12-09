@@ -1103,6 +1103,7 @@ struct Entity_Player depends (QueueItemData, Vector, ANM2, ColorMod, KColor, Pla
 	int _numCoins : 0x1368;
 	int _gnawedLeafTimer : 0x1374;
 	short _bloodLustCounter : 0x137c;	//not sure whether its actually short but we are on x86 so who cares lul
+    short _deadCatCounter : 0x137E;
 	int _metronomeCollectibleID : 0x1388;
 	int _monkeyPawCounter : 0x1394;
 	bool _extraAnimationA : 0x1398;

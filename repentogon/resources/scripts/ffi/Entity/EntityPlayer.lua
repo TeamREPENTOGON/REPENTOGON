@@ -2787,7 +2787,12 @@ local methods = {
     end,
     SetNumDeadCatLives = function(self, lives)
         lives = ffichecks.checkinteger(1, lives)
-        ffi.setprivate(self, "DeadCatCounter", lives)
+        
+        -- Only set the counter if player has Dead Cat. This is because if the player doesn't
+        -- possess Dead Cat, the counter is visibly set but it actually won't grant extra lives.
+        if self:HasCollectible(81) then
+            ffi.setprivate(self, "DeadCatCounter", lives)
+        end
     end,
 }
 
