@@ -31,6 +31,7 @@ ffi.cdef("struct EntityPlayer { " .. Entity.Fields .. [[
     private int GnawedLeafTimer : 0x1374;
     private uint32_t LastActionTriggers : 0x1378;
     private short BloodLustCounter : 0x137c;
+    private short DeadCatCounter : 0x137E;
     private int MetronomeCollectibleID : 0x1388;
     private bool ExtraAnimationA : 0x1398;
     private bool ExtraAnimationB : 0x139a;
@@ -2780,6 +2781,13 @@ local methods = {
     SetBlinkLockTime = function(self, time)
         time = ffichecks.checkinteger(1, time)
         self.HeadFrameDelay = time
+    end,
+    GetNumDeadCatLives = function(self)
+        return ffi.getprivate(self, "DeadCatCounter")
+    end,
+    SetNumDeadCatLives = function(self, lives)
+        lives = ffichecks.checkinteger(1, lives)
+        ffi.setprivate(self, "DeadCatCounter", lives)
     end,
 }
 
