@@ -16,7 +16,6 @@
 #include "../../MiscFunctions.h"
 #include "../../SaveStateManagement/EntitySaveStateManagement.h"
 
-// TODO: Allow automatic creation of an exit door once I figure out where devil rooms handle it.
 // TODO: Fix ID shifting on quit and continue if the player was in one of these rooms. (Could the index be applied to a door, also...?)
 
 // Random note: Off-grid rooms do not set the "previous" room index, so using a devil card in an off-grid room will return you back to your last on-grid room when you leave.
@@ -124,6 +123,7 @@ RoomDescriptor* VirtualGridRooms::InitRoom(const int idx, RoomConfig_Room* roomD
 		RoomDescriptor* roomDesc = &s_Rooms.try_emplace(idx).first->second;
 		roomDesc->GridIndex = idx;
 		roomDesc->SafeGridIndex = idx;
+		roomDesc->ListIndex = 506 - idx;
 		if (rng) {
 			roomDesc->InitSeeds(rng);
 		} else {
@@ -554,7 +554,30 @@ void VirtualGridRooms::DeleteGameState(const std::string& fileName) {
     std::filesystem::remove(filePath);
 }
 
+
+bool __stdcall IsDevilRoomOrCustomOffGridRoom(int idx) {
+	return idx == -1 || idx < -NUM_OFF_GRID_ROOMS;
+}
+static void PatchLoadRoomInitDoors() {
+	void* addr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Level_LoadRoom_OffGridRoomDoors);
+
+	ZHL::Log("[REPENTOGON] Patching Level::LoadRoom to properly load custom off-grid room doors @ %p\n", addr);
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch patch;
+	patch.AddBytes(ByteBuffer().AddAny((char*)addr, 0x3))
+		.PreserveRegisters(savedRegisters)
+		.Push(ASMPatch::Registers::EAX)
+		.AddInternalCall(IsDevilRoomOrCustomOffGridRoom)
+		.AddBytes("\x3C\x01") // cmp al, 0x1
+		.RestoreRegisters(savedRegisters)
+		.AddRelativeJump((char*)addr + 0x6);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 void VirtualGridRooms::ApplyPatches() {
 	// Allows "invalid" negative GridRoom indices to pass a check in ChangeRoom.
 	sASMPatcher.FlatPatch(sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Level_ChangeRoom_NegativeGridRoomCheck), "\x90\x90\x90", 3);
+
+	PatchLoadRoomInitDoors();
 }
