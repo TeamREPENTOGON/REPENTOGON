@@ -61,17 +61,35 @@ MOD_EXPORT int L_Level_GetNonCompleteRoomIndex(Level* level) {
 	return level->GetNonCompleteRoomIndex();
 }
 
+// Protect g_DefaultRoomDescriptor from modification by lua code by passing a reference to this copy instead.
+// Example: A mod accidentally populating the .Data field of g_DefaultRoomDescriptor breaks Red Key forever.
+static RoomDescriptor s_DefaultRoomDescriptorCopy;
+
 MOD_EXPORT RoomDescriptor* L_Level_GetRoomByIdx(Level* level, int idx, int dimension) {
-	return level->GetRoomByIdx(idx, dimension);
+	RoomDescriptor* res = level->GetRoomByIdx(idx, dimension);
+	if (res == __ptr_g_DefaultRoomDescriptor) {
+		s_DefaultRoomDescriptorCopy = g_DefaultRoomDescriptor;
+		return &s_DefaultRoomDescriptorCopy;
+	}
+	return res;
 }
 
 MOD_EXPORT RoomDescriptor* L_Level_GetCurrentRoomDesc(Level* level) {
-	return ((Game*)level)->GetCurrentRoomDesc();
+	RoomDescriptor* res = ((Game*)level)->GetCurrentRoomDesc();
+	if (res == __ptr_g_DefaultRoomDescriptor) {
+		s_DefaultRoomDescriptorCopy = g_DefaultRoomDescriptor;
+		return &s_DefaultRoomDescriptorCopy;
+	}
+	return res;
 }
 
 MOD_EXPORT RoomDescriptor* L_Level_GetLastRoomDesc(Level* level) {
-	Game* game = (Game*)level;
-	return game->GetRoomByIdx(game->_lastRoomIdx, game->_lastRoomDimensionIdx);
+	RoomDescriptor* res = level->GetRoomByIdx(g_Game->_lastRoomIdx, g_Game->_lastRoomDimensionIdx);
+	if (res == __ptr_g_DefaultRoomDescriptor) {
+		s_DefaultRoomDescriptorCopy = g_DefaultRoomDescriptor;
+		return &s_DefaultRoomDescriptorCopy;
+	}
+	return res;
 }
 
 MOD_EXPORT int L_Level_QueryRoomTypeIndex(Level* level, int roomType, bool visited, RNG* rng, bool ignoreGroup) {
