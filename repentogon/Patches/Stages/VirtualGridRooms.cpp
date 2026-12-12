@@ -16,8 +16,6 @@
 #include "../../MiscFunctions.h"
 #include "../../SaveStateManagement/EntitySaveStateManagement.h"
 
-// TODO: Fix ID shifting on quit and continue if the player was in one of these rooms. (Could the index be applied to a door, also...?)
-
 // Random note: Off-grid rooms do not set the "previous" room index, so using a devil card in an off-grid room will return you back to your last on-grid room when you leave.
 // This is desirable for most off-grid rooms, however, so I'm glad custom indices are inheriting that, but worth keeping in mind since it may not be desirable for all usecases.
 
@@ -30,25 +28,36 @@ public:
 
 	inline int Register(const std::string& name, const bool persistent) {
 		if (std::optional<int> existing = GetIndex(name)) {
-			if (persistent) {
-				_persistent.insert(*existing);
-			} else {
-				_persistent.erase(*existing);
-			}
+			SetPersistent(*existing, persistent);
 			return *existing;
 		}
 		// While the game does not actually use it as a room index, supposedly -100 and -101 are used for the mirror/mineshaft DOORS.
 		// IDK if this matters for us here, not to mention needing like 80 custom off grid rooms to reach it, but whatever.
-		while (_nextIndex == -100 || _nextIndex == -101) {
+		// -99999 is stupid but the game uses that sometimes... lol?
+		while (_nextIndex == -100 || _nextIndex == -101 || _nextIndex == -99999 || _byID.count(_nextIndex)) {
 			_nextIndex--;
 		}
 		int idx = _nextIndex--;
 		_byName[name] = idx;
 		_byID[idx] = name;
-		if (persistent) {
-			_persistent.insert(idx);
-		}
+		SetPersistent(idx, persistent);
+		ZHL::Log("[VirtualGridRooms] Registered %s as %d\n", name.c_str(), idx);
 		return idx;
+	}
+
+	inline bool TryRestore(const std::string& name, const bool persistent, const int idx) {
+		if (std::optional<int> existing = GetIndex(name)) {
+			if (idx == *existing) {
+				return true;
+			}
+			ZHL::Log("[VirtualGridRooms] ERROR: Tried to restore %s as %d, already registered as %d\n", name.c_str(), idx, *existing);
+			return false;
+		}
+		_byName[name] = idx;
+		_byID[idx] = name;
+		SetPersistent(idx, persistent);
+		ZHL::Log("[VirtualGridRooms] Restored %s as %d\n", name.c_str(), idx);
+		return true;
 	}
 
 	inline std::optional<int> GetIndex(const std::string& name) {
@@ -89,6 +98,14 @@ private:
 	VirtualGridRoomsRegistry() = default;
 	~VirtualGridRoomsRegistry() = default;
 
+	inline void SetPersistent(const int idx, const bool persistent) {
+		if (persistent) {
+			_persistent.insert(idx);
+		} else {
+			_persistent.erase(idx);
+		}
+	}
+
 	int _nextIndex = -(NUM_OFF_GRID_ROOMS + 1);
 	std::map<int, std::string, std::greater<int>> _byID;
 	std::map<std::string, int> _byName;
@@ -119,7 +136,10 @@ std::optional<std::string> VirtualGridRooms::GetName(const int idx) {
 
 RoomDescriptor* VirtualGridRooms::InitRoom(const int idx, RoomConfig_Room* roomData, RNG* rng) {
 	if (VirtualGridRoomsRegistry::GetInstance().HasIndex(idx)) {
-		s_Rooms.erase(idx);
+		if (s_Rooms.count(idx)) {
+			EntitySaveStateManagement::ResetSingleRoom(s_Rooms[idx]);
+			s_Rooms.erase(idx);
+		}
 		RoomDescriptor* roomDesc = &s_Rooms.try_emplace(idx).first->second;
 		roomDesc->GridIndex = idx;
 		roomDesc->SafeGridIndex = idx;
@@ -318,8 +338,12 @@ HOOK_METHOD(GameState, Clear, () -> void) {
 	}
 }
 
+static inline std::string GetSaveDataRoot() {
+	return REPENTOGON::StringFormat("%sVirtualGridRooms/", REPENTOGON::GetRepentogonDataPath());
+}
+
 static inline std::string GetSaveFilePath(const std::string& filename) {
-    return REPENTOGON::StringFormat("%sVirtualGridRooms/%s.dat", REPENTOGON::GetRepentogonDataPath(), filename.c_str());
+    return REPENTOGON::StringFormat("%s%s.dat", GetSaveDataRoot().c_str(), filename.c_str());
 }
 
 // Helper class wrapped around the functions to read/write room data to a file.
@@ -513,13 +537,17 @@ bool TryReadGameState(KAGE_Filesys_File& file) {
 
 	// Validate that loaded rooms are registered and have the correct index.
 	for (auto& room : state.rooms) {
-		if (!VirtualGridRoomsRegistry::GetInstance().HasName(room.name)) {
-			int idx = VirtualGridRoomsRegistry::GetInstance().Register(room.name, room.persistent);
-			if (room.desc.GridIndex != idx) {
-				ZHL::Log("[VirtualGridRooms] Detected index shift (%d to %d)\n", room.desc.GridIndex, idx);
+		auto& registry = VirtualGridRoomsRegistry::GetInstance();
+		if (!registry.TryRestore(room.name, room.persistent, room.desc.GridIndex)) {
+			// We try to AVOID index shifts by restoring registered indexes from ongoing runs BEFORE lua code can run.
+			// If this somehow happens due to a bug, it's not the end of the world, but can lead to other bugs, such as
+			// the player resuming their run in a different custom off-grid room or the starting room.
+			if (const auto idx = registry.GetIndex(room.name)) {
+				ZHL::Log("[VirtualGridRooms] ERROR: Index of %d shifted (%d to %d)\n", room.name.c_str(), room.desc.GridIndex, idx);
+				room.desc.GridIndex = *idx;
+				room.desc.SafeGridIndex = *idx;
+				room.desc.ListIndex = 506 - *idx;
 			}
-			room.desc.GridIndex = idx;
-			room.desc.SafeGridIndex = idx;
 		}
 	}
     return true;
@@ -552,6 +580,28 @@ void VirtualGridRooms::ReadGameState(const std::string& fileName) {
 void VirtualGridRooms::DeleteGameState(const std::string& fileName) {
     const std::string filePath = GetSaveFilePath(fileName);
     std::filesystem::remove(filePath);
+}
+
+
+// Parse all save files earlier than normal so that we can re-reserve existing IDs before
+// lua code gets a chance to reserve any. This helps prevent ID shifting.
+static void RestoreRunIds() {
+	std::filesystem::path folderPath = GetSaveDataRoot();
+
+	if (std::filesystem::exists(folderPath) && std::filesystem::is_directory(folderPath)) {
+		ZHL::Log("[VirtualGridRooms] Reading all save data on startup to restore IDs from ongoing runs...\n");
+		for (const auto& entry : std::filesystem::directory_iterator(folderPath)) {
+			if (entry.is_regular_file()) {
+				VirtualGridRooms::ReadGameState(entry.path().stem().string());
+				s_SaveStates[0].rooms.clear();
+			}
+		}
+		ZHL::Log("[VirtualGridRooms] ID restoration completed.\n");
+	}
+}
+HOOK_GLOBAL(IsaacStartup, (int param1, int param2, int param3) -> void, _X86_) {
+	RestoreRunIds();
+	super(param1, param2, param3);
 }
 
 

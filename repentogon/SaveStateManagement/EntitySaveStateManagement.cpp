@@ -1321,6 +1321,14 @@ namespace ESSM
         assert(!EntityHijackManager::HasMarker(saveState));
         EntityHijackManager::NewHijack(saveState);
     }
+
+	void ResetSingleRoom(RoomDescriptor& room)
+	{
+		CollectedStates collection;
+		collection.reserve(room.SavedEntities.size());
+		ESSM::Utils::CollectStates(room.SavedEntities, collection);
+		ESSM::Core::ClearSaveStates(collection);
+	}
 }
 
 // Stability Checker
@@ -2473,14 +2481,6 @@ HOOK_METHOD(Level, reset_room_list, (bool resetLilPortalRoom) -> void)
     super(resetLilPortalRoom);
 }
 
-static void reset_single_room(RoomDescriptor& room)
-{
-    CollectedStates collection;
-    collection.reserve(room.SavedEntities.size());
-    ESSM::Utils::CollectStates(room.SavedEntities, collection);
-    ESSM::Core::ClearSaveStates(collection);
-}
-
 HOOK_METHOD(Level, DEBUG_goto_room, (RoomConfig_Room * roomConfig) -> void)
 {
     ScopedDebugContext dbgCtx("Level::DEBUG_goto_room");
@@ -2489,7 +2489,7 @@ HOOK_METHOD(Level, DEBUG_goto_room, (RoomConfig_Room * roomConfig) -> void)
 
     Game* game = g_Game;
     RoomDescriptor& room = game->_gridRooms[LIST_IDX];
-    reset_single_room(room);
+	ESSM::ResetSingleRoom(room);
 
     super(roomConfig);
 }
@@ -2502,7 +2502,7 @@ HOOK_METHOD(Level, InitializeGenesisRoom, () -> void)
 
     Game* game = g_Game;
     RoomDescriptor& room = game->_gridRooms[LIST_IDX];
-    reset_single_room(room);
+	ESSM::ResetSingleRoom(room);
 
     super();
 }
@@ -2518,7 +2518,7 @@ HOOK_METHOD(Level, TryInitializeBlueRoom, (int currentIdx, int destinationIdx, i
     {
         Game* game = g_Game;
         RoomDescriptor& room = game->_gridRooms[LIST_IDX];
-        reset_single_room(room);
+		ESSM::ResetSingleRoom(room);
     }
 
     return super(currentIdx, destinationIdx, direction);
@@ -2709,7 +2709,7 @@ HOOK_METHOD(Level, RestoreGameState, (GameState* state) -> void)
 
     // ASSUMPTION: Confirm that the function does not reset the LilPortalRoom when calling reset_room_list (through params), since we currently have to perform that clear manually.
     const size_t LIL_PORTAL_IDX = (-eGridRooms::ROOM_LIL_PORTAL_IDX) - 1;
-    reset_single_room(g_Game->_negativeGridRooms[LIL_PORTAL_IDX]);
+	ESSM::ResetSingleRoom(g_Game->_negativeGridRooms[LIL_PORTAL_IDX]);
     super(state);
 }
 

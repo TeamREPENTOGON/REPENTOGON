@@ -21,6 +21,8 @@ namespace EntitySaveStateManagement
     void EntitySaveState_ClearBatch(std::vector<EntitySaveState>& vector);
 
     void RegisterSaveState(EntitySaveState& saveState);
+
+	void ResetSingleRoom(RoomDescriptor& room);
 }
 
 namespace EntitySaveStateManagement::detail::Init
