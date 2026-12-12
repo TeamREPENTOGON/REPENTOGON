@@ -1437,9 +1437,10 @@ static void vf_portable_slot_slot_machine_reward()
 	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
 	ASMPatch patch;
 	patch.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1) // cmp byte ptr [option], 0
-		.AddBytes("\x74\x08") // jz +8
+		.AddBytes("\x74\x0E") // jz +14
 		.AddBytes(ByteBuffer().AddAny(addr, 0x3)) // cmp eax, 9
-		.AddRelativeJump(addr + 0x3) // jne
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, addr + 0x1D)
+		.AddRelativeJump(addr + 0x5)
 		.PreserveRegisters(savedRegisters)
 		.Push(ASMPatch::Registers::EDI) // slot
 		.AddInternalCall(asm_slot_machine_prize_roll)
