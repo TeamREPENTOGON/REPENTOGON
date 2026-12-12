@@ -1820,7 +1820,7 @@ static void vf_mark_pact_evil_items()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
-// KILL THE 1.9.7.11 SOUNDS WITH FIRE (but keep them available for mods)
+// KILL THE 1.9.7.11 AND 1.9.7.12 SOUNDS WITH FIRE (but keep them available for mods)
 static void vf_new_sound_effects()
 {
 	struct SoundSite {
@@ -1874,6 +1874,60 @@ static void vf_new_sound_effects()
 		{ &AsmDefinitions::EntityPlayer_ThrowHeldEntity_IBSPoopThrowSound, "IBS poop throw", 0x8, 0x3A, 0, 0 },
 		{ &AsmDefinitions::EntityPlayer_CrackedOrbSound, "Cracked Orb", 0x7, 0x38, 0, 0 },
 		{ &AsmDefinitions::EntityPlayer_GlitterBombFuseSound, "Glitter Bombs fuse", 0x8, 0x3A, 0, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_D6Sound, "D6", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_MomsBoxSound, "Mom's Box", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_MovingBoxPackSound, "Moving Box pack", 0x5, 0x10, 0x10, 0x6 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_MovingBoxUnpackSound, "Moving Box unpack", 0x5, 0, 0x10, 0, 249 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_PandorasBoxSound, "Pandora's Box", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_PauseSound, "Pause", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_PlanCSound, "Plan C", 0x5, 0x14, 0x10, 0xA },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_PortableSlotCoinSound, "Portable Slot coin", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_PortableSlotPrizeSound1, "Portable Slot prize 1", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_PortableSlotPrizeSound2, "Portable Slot prize 2", 0x5, 0x18, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_PortableSlotPrizeSound3, "Portable Slot prize 3", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_PortableSlotPrizeSound4, "Portable Slot prize 4", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_PortableSlotPrizeSound5, "Portable Slot prize 5", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_PortableSlotPrizeSound6, "Portable Slot prize 6", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_RKeySound, "R Key", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_SmelterSound, "Smelter", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_TelekinesisSound, "Telekinesis", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_UseActiveItem_UndefinedSound, "Undefined", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_ControlActiveItem_SharpPlugSound, "Sharp Plug", 0x5, 0xD, 0x10, 0x3 },
+		{ &AsmDefinitions::EntityPlayer_ButterDropUsedItemSound, "Butter drop used item", 0x5, 0xD, 0x10, 0x3 },
+		{ &AsmDefinitions::EntityPlayer_TakeDamage_ButterDropItemSound, "Butter drop item on damage", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityPlayer_DropTrinket_ButterSound, "Butter drop", 0x8, 0x3E, 0, 0 },
+		{ &AsmDefinitions::EntityPlayer_DropTrinket_TickBurnSound, "The Tick burn", 0x8, 0x3E, 0, 0 },
+		{ &AsmDefinitions::EntityPickup_PlayDropSound_ButterSound, "Butter land", 0x7, 0, 0, 0, 249 },
+		{ &AsmDefinitions::EntityTear_Update_RubberCementSound, "Rubber Cement bounce", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityFamiliar_SlippedRibDeflectSound, "Slipped Rib deflect", 0x5, 0xD, 0x10, 0x3 },
+		{ &AsmDefinitions::WeaponMonstrosLung_Fire_ChargeSound, "Monstro's Lung charge", 0x8, 0x3A, 0, 0 },
+		{ &AsmDefinitions::WeaponMonstrosLung_Fire_BarfSound, "Monstro's Lung barf", 0x8, 0x3A, 0, 0 },
+		{ &AsmDefinitions::EntityBomb_Update_SafetyScissorsSound, "Safety Scissors", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityNPC_SafetyScissorsSound, "Safety Scissors (NPC)", 0x8, 0x3A, 0, 0 },
+		{ &AsmDefinitions::EntityNPC_PrideZapSound, "Pride zap", 0x8, 0, 0, 0, 13 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_AppearSound, "Big Horn appear", 0x5, 0xA, 0x14, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_HideSound, "Big Horn hide", 0xA, 0x3E, 0, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_BigHoleCloseSound, "Big Horn big hole close", 0xA, 0x3E, 0, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_BigHoleCrackSound, "Big Horn big hole crack", 0xA, 0x3E, 0, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_BigHoleOpenSound, "Big Horn big hole open", 0xA, 0x3E, 0, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_BigHoleShakeSound, "Big Horn big hole shake", 0xA, 0xCBF, 0, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_PrepSpitSound, "Big Horn prep spit", 0xA, 0x3E, 0, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_SpitSound, "Big Horn spit", 0x5, 0, 0x14, 0, 15 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_HurtReactSound, "Big Horn hurt react", 0xA, 0x3E, 0, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_DizzyShakeSound, "Big Horn dizzy shake", 0xA, 0, 0, 0, 14 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_DeathSound, "Big Horn death", 0xA, 0x3E, 0, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_HandAppearSound1, "Big Horn hand appear 1", 0xA, 0x3E, 0, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_HandAppearSound2, "Big Horn hand appear 2", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_HandAppearSound3, "Big Horn hand appear 3", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_HandHideSound, "Big Horn hand hide", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_SmallHoleCloseSound1, "Big Horn small hole close 1", 0xA, 0x3E, 0, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_SmallHoleCloseSound2, "Big Horn small hole close 2", 0x5, 0x14, 0x10, 0xA },
+		{ &AsmDefinitions::EntityNPC_BigHorn_SmallHoleCloseSound3, "Big Horn small hole close 3", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_SmallHoleCloseSound4, "Big Horn small hole close 4", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_SmallHoleCloseSound5, "Big Horn small hole close 5", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_SmallHoleCrackSound, "Big Horn small hole crack", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_SmallHoleOpenSound, "Big Horn small hole open", 0x5, 0xA, 0x10, 0 },
+		{ &AsmDefinitions::EntityNPC_BigHorn_SmallHoleShakeSound, "Big Horn small hole shake", 0x5, 0xA, 0x10, 0 },
 	};
 
 	ByteBuffer optionAddress;
@@ -1885,7 +1939,7 @@ static void vf_new_sound_effects()
 		ZHL::Log("[REPENTOGON] Patching %s sound at %p\n", site.name, addr);
 
 		char* resume = addr + site.resumeOffset;
-		if (site.resumeOffset == 0) {
+		if (site.resumeOffset == 0 && !site.vanillaSound) {
 			char* jump = addr + site.copyLength;
 			char* tail = (uint8_t)jump[0] == 0xEB ? jump + 2 + *(int8_t*)(jump + 1) : jump + 5 + *(int32_t*)(jump + 1);
 			resume = tail + 0x13;
@@ -1896,7 +1950,12 @@ static void vf_new_sound_effects()
 			.AddBytes("\x80\x3D").AddBytes(optionAddress).AddZeroes(1)
 			.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, addr + site.copyLength);
 		if (site.vanillaSound) {
-			patch.AddBytes("\xC7\x04\x24").AddBytes(ByteBuffer().AddAny((char*)&site.vanillaSound, 1)).AddZeroes(3)
+			if ((uint8_t)addr[0] == 0x68) {
+				patch.AddBytes("\xC7\x04\x24"); // push imm32 -> mov dword ptr [esp], imm32
+			} else {
+				patch.AddBytes(ByteBuffer().AddAny(addr, site.copyLength - 4)); // mov dword ptr [reg + x], imm32
+			}
+			patch.AddBytes(ByteBuffer().AddAny((char*)&site.vanillaSound, 1)).AddZeroes(3)
 				.AddRelativeJump(addr + site.copyLength);
 			sASMPatcher.PatchAt(addr, &patch);
 			continue;
