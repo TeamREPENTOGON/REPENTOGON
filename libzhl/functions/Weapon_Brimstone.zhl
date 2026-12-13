@@ -27,4 +27,4 @@ struct Weapon_Brimstone : public Weapon { {{
 		skip; // CanTriggerKidneyStone
 		skip; // CanOverrideForgottenThrow
     };
-} : 0x48;
+} : 0x4c;

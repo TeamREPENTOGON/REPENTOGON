@@ -19,4 +19,6 @@ namespace ASMPatches {
 	void PatchOptionsSetMusicBound();
 
 	void ReEnableGameLanguageSettings();
+	void ASMPatchSkipSoundPreload();
+	void PatchGreedWaveTimerHeldFlicker();
 }

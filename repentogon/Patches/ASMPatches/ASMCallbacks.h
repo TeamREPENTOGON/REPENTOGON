@@ -23,6 +23,7 @@ void ASMPatchPrePickupComposted();
 void ASMPatchPostChampionRegenCallback();
 void ASMPatchTrinketRender();
 void ASMPatchPickupUpdatePickupGhosts();
+void ASMPatchNpcUpdatePickupGhosts();
 void ASMPatchProjectileDeath();
 void ASMPatchTearDeath();
 void ASMPatchPrePlayerGiveBirth();
@@ -35,6 +36,7 @@ void ASMPatchPreItemTextDisplayCallback();
 void ASMPatchHideChargeBar();
 void ASMPatchesForCustomActiveGFX();
 void ASMPatchPostBackwardsRoomRestore();
+void ASMPatchPreRoomRenderEntities();
 
 namespace ASMCallbacks::detail
 {

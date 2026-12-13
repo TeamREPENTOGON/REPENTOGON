@@ -1,6 +1,7 @@
 #include "../XMLData.h"
 #include "IsaacRepentance.h"
 #include "../../MiscFunctions.h"
+#include "../../Utils/StringUtils.h"
 #include "rapidxml_print.hpp"
 
 using NodeMap = std::unordered_map<int, rapidxml::xml_node<char>*>;
@@ -298,8 +299,7 @@ bool process_boss_node(ParseContext& ctx, rapidxml::xml_node<char>* parent, rapi
         }
         else
         {
-            // bossId = XMLStuff.BossPortraitData->GetIdByName(XML::GetValue(attribute));
-            bossId = std::nullopt; // don't add support for id by name yet.
+            bossId = XMLStuff.BossPortraitData->GetIdByName(XML::GetValue(attribute));
             if (bossId)
             {
                 auto [it, inserted] = parsed.all.insert_or_assign("id", std::to_string(bossId.value()));
@@ -375,7 +375,7 @@ void BuildXmlSourceText(char* sourceText)
     {
         xmlData.byname[std::string(name)] = stageId;
     }
-    xmlData.maxid = NUM_STAGES - 1;
+    xmlData.maxid = NUM_STB - 1;
 
     // process resources
     ParseContext ctx(doc, root);
@@ -406,40 +406,6 @@ void BuildXmlSourceText(char* sourceText)
     // reset
     s_sourceCache = std::string();
     rapidxml::print(std::back_inserter(s_sourceCache.value()), doc);
-
-    // OLD iterator
-    // std::string filePath = FILE_NAME;
-    // for (ModEntry* mod : g_Manager->GetModManager()->_mods)
-    // {
-    //     if (!mod->_loaded) continue;
-
-    //     std::string contentPath;
-    //     mod->GetContentPath(&contentPath, &filePath);
-    //     std::optional<std::string> expandedPath = g_ContentManager.GetMountedFilePath(contentPath.c_str());
-
-    //     if (!expandedPath)
-    //     {
-    //         continue;
-    //     }
-
-    //     std::unique_ptr<rapidxml::xml_document<char>> contentDocPtr = std::make_unique<rapidxml::xml_document<char>>();
-    //     rapidxml::xml_document<char>& contentDoc = *contentDocPtr.get();
-    //     std::string contentSourceText;
-    //     dump_source_text(contentSourceText, expandedPath.value());
-    //     if (!XML::ParseDoc(contentDoc, contentSourceText.data(), expandedPath.value()))
-    //     {
-    //         continue;
-    //     }
-
-    //     auto* contentRoot = contentDoc.first_node(NODE_ROOT);
-    //     if (!contentRoot)
-    //     {
-    //         continue;
-    //     }
-        
-    //     ctx.BeginNewDoc(&contentDoc, XML::GetModId(mod));
-    //     process_root(ctx, contentRoot);
-    // }
 }
 
 void XMLBossPools::BuildDefaultDoc(rapidxml::xml_document<char> &doc)

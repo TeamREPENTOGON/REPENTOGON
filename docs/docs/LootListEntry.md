@@ -16,7 +16,7 @@ tags:
 		function mod:OnPickupUpdate(pickup)
 			if pickup.FrameCount ~= 1 then return end
 			local lootList = pickup:GetLootList()
-			local lootListEntries = lootListEntries:GetEntries()
+			local lootListEntries = lootList:GetEntries()
 
 			for _, lootListEntry in ipairs(lootListEntries) do
 				print("PickupVariant:", lootListEntry:GetVariant(), "Pickup SubType:", lootListEntry:GetSubType())

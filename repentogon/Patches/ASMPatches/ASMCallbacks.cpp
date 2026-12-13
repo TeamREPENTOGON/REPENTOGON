@@ -7,12 +7,14 @@
 
 #include "../XMLData.h"
 #include "../../LuaInit.h"
+#include "../../LuaClasses.h"
 #include "Log.h"
 #include "../../Patches/MainMenuBlock.h"
 #include "../../Patches/EntityManager.h"
 #include "../../Patches/ItemConfigEx.h"
 #include "../XMLPlayerExtras.h"
 #include "../EntityConfigEx.h"
+#include "../../LuaInterfaces/CustomCallbacks.h"
 
 static inline void* get_sig_address(const char* signature, const char* location, const char* callbackName)
 {
@@ -129,8 +131,8 @@ bool __stdcall RunPreLaserCollisionCallback(Entity_Laser* laser, Entity* entity)
 
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
 			.push(*laser->GetVariant())
-			.push(laser, lua::Metatables::ENTITY_LASER)
-			.push(entity, lua::Metatables::ENTITY)
+			.pushClassPtr<LuaEntityLaser>(laser)
+			.pushClassPtr<LuaEntity>(entity)
 			.call(1);
 
 		if (!result) {
@@ -289,16 +291,16 @@ bool __stdcall ProcessPreDamageCallback(Entity* entity, float* damage, int* dama
 		lua::LuaCaller caller(L);
 		caller.push(callbackid)
 			.push(entityType)
-			.push(entity, lua::Metatables::ENTITY);
+			.pushClassPtr<LuaEntity>(entity);
 		if (isPlayer && damageHearts) {
 			caller.push(*damageHearts);
 		} else {
 			caller.push(*damage);
 		}
 		caller.push(*damageFlags)
-			.push(source, lua::Metatables::ENTITY_REF)
+			.pushClassPtr<LuaEntityRef>(source)
 			.push(*damageCountdown)
-			.push(extraSource, lua::Metatables::ENTITY_REF);
+			.pushClassPtr<LuaEntityRef>(extraSource);
 		lua::LuaResults lua_result = caller.call(1);
 
 		if (!lua_result) {
@@ -449,16 +451,16 @@ void __stdcall ProcessPostDamageCallback(Entity* entity, const float damage, con
 		lua::LuaCaller caller(L);
 		caller.push(callbackid)
 			.push(*entity->GetType())
-			.push(entity, lua::Metatables::ENTITY);
+			.pushClassPtr<LuaEntity>(entity);
 		if (isPlayer) {
 			caller.push((int)std::round(damage));
 		} else {
 			caller.push(damage);
 		}
 		caller.push(damageFlags)
-			.push(source, lua::Metatables::ENTITY_REF)
+			.pushClassPtr<LuaEntityRef>(source)
 			.push(damageCountdown)
-			.push(extraSource, lua::Metatables::ENTITY_REF)
+			.pushClassPtr<LuaEntityRef>(extraSource)
 			.call(1);
 	}
 };
@@ -541,7 +543,7 @@ bool __stdcall ProcessPrePlayerUseBombCallback(Entity_Player* player) {
 
 		lua::LuaResults lua_result = lua::LuaCaller(L).push(callbackid)
 			.push(*player->GetVariant())
-			.push(player, lua::Metatables::ENTITY_PLAYER)
+			.pushClassPtr<LuaEntityPlayer>(player)
 			.call(1);
 
 		if (!lua_result && lua_isboolean(L, -1)) {
@@ -588,8 +590,8 @@ void __stdcall ProcessPostPlayerUseBombCallback(Entity_Player* player, Entity_Bo
 		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
 		lua::LuaCaller(L).push(callbackid)
 			.push(*player->GetVariant())
-			.push(player, lua::Metatables::ENTITY_PLAYER)
-			.push(bomb, lua::Metatables::ENTITY_BOMB)
+			.pushClassPtr<LuaEntityPlayer>(player)
+			.pushClassPtr<LuaEntityBomb>(bomb)
 			.call(0);
 	}
 }
@@ -633,7 +635,7 @@ int __stdcall RunPreMMorphActiveCallback(Entity_Player* player, int collectibleI
 
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackId)
 			.pushnil()
-			.push(player, lua::Metatables::ENTITY_PLAYER)
+			.pushClassPtr<LuaEntityPlayer>(player)
 			.push(collectibleId)
 			.call(1);
 
@@ -691,7 +693,7 @@ void __stdcall TrySplitTrampoline(Entity_NPC* npc, bool result) {
 
 			lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
 				.push(npc->_type)
-				.push(npc, lua::Metatables::ENTITY_NPC)
+				.pushClassPtr<LuaEntityNPC>(npc)
 				.push(resSplit)
 
 				.call(1);
@@ -775,7 +777,6 @@ void __stdcall RunPostNightmareSceneRender(NightmareScene* ns) {
 
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
 			.pushnil()
-			//.push(ns, lua::metatables::NightmareSceneMT)
 			.call(1);
 	}
 }
@@ -809,7 +810,7 @@ void __stdcall RunPrePickupVoided(std::vector<Entity_Pickup*>* voidedItems, Enti
 
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
 			.push(*pickup->GetVariant())
-			.push(pickup, lua::Metatables::ENTITY_PICKUP)
+			.pushClassPtr<LuaEntityPickup>(pickup)
 			.push(false)
 			.call(1);
 
@@ -856,7 +857,7 @@ bool __stdcall RunPrePickupVoidedBlackRune(Entity_Pickup* pickup) {
 
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
 			.push(*pickup->GetVariant())
-			.push(pickup, lua::Metatables::ENTITY_PICKUP)
+			.pushClassPtr<LuaEntityPickup>(pickup)
 			.push(true)
 			.call(1);
 
@@ -904,7 +905,7 @@ bool __stdcall RunPrePickupVoidedAbyss(Entity_Pickup* pickup) {
 
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
 			.push(*pickup->GetVariant())
-			.push(pickup, lua::Metatables::ENTITY_PICKUP)
+			.pushClassPtr<LuaEntityPickup>(pickup)
 			.call(1);
 
 		if (!result) {
@@ -951,7 +952,7 @@ bool __stdcall RunPrePickupComposted(Entity_Pickup* pickup) {
 
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
 			.push(*pickup->GetVariant())
-			.push(pickup, lua::Metatables::ENTITY_PICKUP)
+			.pushClassPtr<LuaEntityPickup>(pickup)
 			.call(1);
 
 		if (!result) {
@@ -999,7 +1000,7 @@ void __stdcall RunPostChampionRegenCallback(Entity_NPC* npc) {
 		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
 		lua::LuaCaller(L).push(callbackid)
 			.push(*npc->GetType())
-			.push(npc, lua::Metatables::ENTITY_NPC)
+			.pushClassPtr<LuaEntityNPC>(npc)
 			.call(0);
 	}
 }
@@ -1065,24 +1066,35 @@ bool __stdcall RunTrinketRenderCallback(PlayerHUD* playerHUD, uint32_t slot, Vec
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
 			.push(slot)
 			.push(slot)
-			.pushUserdataValue(*position, lua::Metatables::VECTOR)
+			.pushClass<LuaVector>(*position)
 			.push(*scale)
-			.push(player, lua::Metatables::ENTITY_PLAYER)
-			.pushUserdataValue(cropOffset, lua::Metatables::VECTOR)
+			.pushClassPtr<LuaEntityPlayer>(player)
+			.pushClass<LuaVector>(cropOffset)
 			.call(1);
 
 		if (!result) {
 			if (lua_istable(L, -1)) {
 				lua_pushnil(L);
 				while (lua_next(L, -2) != 0) {
-					if (lua_isstring(L, -2) && lua_isuserdata(L, -1)) {
-						const std::string key = lua_tostring(L, -2);
-						if (key == "Position") {
-							Vector *new_pos = lua::GetLuabridgeUserdata<Vector*>(L, -1, lua::Metatables::VECTOR, "Vector");
-							*(position) = *(new_pos);
-						}
-						else if (key == "CropOffset") {
-							cropOffset = *lua::GetLuabridgeUserdata<Vector*>(L, -1, lua::Metatables::VECTOR, "Vector");
+					if (lua_isstring(L, -2) && LuaVector::IsUnderlyingType(L, -1)) {
+						size_t len;
+						const char* str = lua_tolstring(L, -2, &len);
+						std::string_view key(str, len);
+
+						Vector* target = nullptr;
+						if (key == "Position")
+							target = position;
+						else if (key == "CropOffset")
+							target = &cropOffset;
+
+						if (target) {
+							auto luaReturn = LuaVector::TryGet(L, -1);
+							if (luaReturn.is_err()) {
+								KAGE::LogMessage(2, REPENTOGON::StringFormat("bad return in MC_PRE_PLAYERHUD_TRINKET_RENDER for \"%s\": %s", key.data(), luaReturn.unwrap_err().message().c_str()).c_str());
+							}
+							else {
+								*target = *luaReturn.unwrap();
+							}
 						}
 					}
 					else if (lua_isstring(L, -2) && lua_isnumber(L, -1)) {
@@ -1178,8 +1190,8 @@ bool __stdcall RunPickupUpdatePickupGhostsCallback(Entity_Pickup* pickup) {
 		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
 
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
-			.pushnil()
-			.push(pickup, lua::Metatables::ENTITY_PICKUP)
+			.push(pickup->_variant)
+			.pushClassPtr<LuaEntityPickup>(pickup)
 			.call(1);
 
 		if (!result) {
@@ -1193,18 +1205,13 @@ bool __stdcall RunPickupUpdatePickupGhostsCallback(Entity_Pickup* pickup) {
 		((pickup->IsChest(pickup->_variant) && pickup->_subtype != 0) || (pickup->_variant == 69 && !pickup->_dead))
 			&& (pickup->_timeout < 1) );
 }
-
 void ASMPatchPickupUpdatePickupGhosts() {
-    ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS - ASMPatch::SavedRegisters::Registers::EAX, true);
-    ASMPatch patch;
+	void* addr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPickup_UpdatePickupGhosts_ShouldShow);
 
-    SigScan signature("e8????????85c00f84????????8b4e2ce8????????");
-    signature.Scan();
+    ZHL::Log("[REPENTOGON] Patching EntityPickup::UpdatePickupGhosts at %p\n", addr);
 
-    void* addr = signature.GetAddress();
-
-    ZHL::Log("[REPENTOGON] Patching Pickup::UpdatePickupGhosts at %p\n", addr);
-
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS & ~ASMPatch::SavedRegisters::Registers::EAX, true);
+	ASMPatch patch;
     patch.Pop(ASMPatch::Registers::EAX)
         .Pop(ASMPatch::Registers::EAX)
         .Pop(ASMPatch::Registers::EAX)  // Pop everything that was pushed onto the stack intended for the overwritten call to FirstCollectibleOwner.
@@ -1219,6 +1226,89 @@ void ASMPatchPickupUpdatePickupGhosts() {
     sASMPatcher.PatchAt(addr, &patch);
 }
 
+// Allow any NPC to potentially recieve a lootlist, not just shopkeepers (and fireplaces)
+void __stdcall GetNpcLootListTrampoline(Entity_NPC* npc, LootList* out) {
+	new (out) LootList(std::move(CustomCallbacks::GetNpcLootList(*npc, false)));
+}
+void ASMPatchNpcUpdatePickupGhosts_GetLootList() {
+	void* nopAddr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_UpdatePickupGhosts_ShopkeeperCheck);
+	ZHL::Log("[REPENTOGON] NOP'ing EntityNPC::UpdatePickupGhosts shopkeeper check at %p\n", nopAddr);
+	ASMPatch nopPatch(ByteBuffer().AddByte(0x90, 0x9));
+	sASMPatcher.FlatPatch(nopAddr, &nopPatch);
+
+	void* addr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_UpdatePickupGhosts_GetShopkeeperLoot);
+	ZHL::Log("[REPENTOGON] Patching EntityNPC::UpdatePickupGhosts shopkeeper_get_loot call at %p\n", addr);
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch patch;
+	patch.AddBytes("\x83\xC4\x08")  // add esp, 8 (clears inputs intended for shopkeeper_get_loot)
+		.PreserveRegisters(savedRegisters)
+		.Push(ASMPatch::Registers::EAX) // LootList* (uninitialized)
+		.Push(ASMPatch::Registers::ECX) // Entity_NPC*
+		.AddInternalCall(GetNpcLootListTrampoline)
+		.RestoreRegisters(savedRegisters)
+		.AddRelativeJump((char*)addr + 0x5);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+//MC_PRE_NPC_UPDATE_GHOST_PICKUPS (1338)
+bool __stdcall RunNpcUpdatePickupGhostsCallback(Entity_NPC* npc) {
+	if (npc->_type == ENTITY_FIREPLACE) {
+		if (npc->_health <= 1.0f) {
+			return false;
+		}
+	} else if (npc->_dead) {
+		return false;
+	}
+
+	const int callbackid = 1338;
+
+	if (CallbackState.test(callbackid - 1000)) {
+		lua_State* L = g_LuaEngine->_state;
+		lua::LuaStackProtector protector(L);
+		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
+
+		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
+			.push(npc->_type)
+			.pushClassPtr<LuaEntityNPC>(npc)
+			.call(1);
+		
+		if (!result) {
+			if (lua_isboolean(L, -1)) {
+				return (bool)lua_toboolean(L, -1);
+			}
+		}
+	}
+
+	return g_Game->_playerManager.FirstCollectibleOwner(COLLECTIBLE_GUPPYS_EYE, nullptr, true) != nullptr;
+}
+void ASMPatchNpcUpdatePickupGhosts() {
+	ASMPatchNpcUpdatePickupGhosts_GetLootList();
+
+	void* addr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_UpdatePickupGhosts_ShouldShow);
+
+	ZHL::Log("[REPENTOGON] Patching EntityNPC::UpdatePickupGhosts at %p\n", addr);
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS & ~ASMPatch::SavedRegisters::Registers::EAX, true);
+	ASMPatch patch;
+	patch.PreserveRegisters(savedRegisters)
+		.Push(ASMPatch::Registers::ESI) // npc
+		.AddInternalCall(RunNpcUpdatePickupGhostsCallback)
+		.RestoreRegisters(savedRegisters)
+		.AddBytes("\x84\xC0") // TEST AL, AL
+		.AddRelativeJump((char*)addr + 0x15);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+// Prevent pickup ghosts from lingering after the npc is gone.
+// Pickups already handle this on remove, NPCs do not.
+// This means even in vanilla, Remove'ing a Shopkeeper will leave behind the loot preview.
+HOOK_METHOD(Entity_NPC, Remove, ()->void) {
+	if (this->_pickupGhostsEntity) {
+		this->_pickupGhostsEntity->Remove();
+	}
+	super();
+}
+
 // MC_POST_PROJECTILE_DEATH
 void __stdcall RunProjectileDeathCallback(Entity_Projectile* proj) {
 	const int callbackid = 1032;
@@ -1230,7 +1320,7 @@ void __stdcall RunProjectileDeathCallback(Entity_Projectile* proj) {
 
 		lua::LuaCaller(L).push(callbackid)
 			.push(proj->_variant)
-			.push(proj, lua::Metatables::ENTITY_PROJECTILE)
+			.pushClassPtr<LuaEntityProjectile>(proj)
 			.call(1);
 	}
 
@@ -1268,7 +1358,7 @@ void __stdcall RunTearDeathCallback(Entity_Tear* tear) {
 
 		lua::LuaCaller(L).push(callbackid)
 			.push(tear->_variant)
-			.push(tear, lua::Metatables::ENTITY_TEAR)
+			.pushClassPtr<LuaEntityTear>(tear)
 			.call(1);
 	}
 
@@ -1306,7 +1396,7 @@ bool __stdcall RunPrePlayerGiveBirthCallback(Entity_Player* player, const uint32
 
 		lua::LuaResults results = lua::LuaCaller(L).push(callbackid)
 			.push(flag)
-			.push(player, lua::Metatables::ENTITY_PLAYER)
+			.pushClassPtr<LuaEntityPlayer>(player)
 			.push(flag)
 			.call(1);
 
@@ -1360,7 +1450,7 @@ bool __stdcall RunPreTriggerBedSleepEffectCallback(Entity_Player* player) {
 
 			lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
 				.pushnil()
-				.push(player, lua::Metatables::ENTITY_PLAYER)
+				.pushClassPtr<LuaEntityPlayer>(player)
 				.call(1);
 
 
@@ -1403,7 +1493,7 @@ void __stdcall RunPostTriggerBedSleepEffectCallback(Entity_Player* player) {
 
 		lua::LuaCaller(L).push(callbackid)
 			.pushnil()
-			.push(player, lua::Metatables::ENTITY_PLAYER)
+			.pushClassPtr<LuaEntityPlayer>(player)
 			.call(1);
 
 	}
@@ -1437,8 +1527,8 @@ bool __stdcall RunPreBedSleepCallback(Entity_Player* player, Entity_Pickup* bed)
 
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
 			.push(bed->_subtype)
-			.push(player, lua::Metatables::ENTITY_PLAYER)
-			.push(bed, lua::Metatables::ENTITY_PICKUP)
+			.pushClassPtr<LuaEntityPlayer>(player)
+			.pushClassPtr<LuaEntityPickup>(bed)
 			.call(1);
 
 
@@ -1491,7 +1581,7 @@ bool __stdcall RunPrePlayerPocketItemSwapCallback(Entity_Player* player) {
 
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
 			.pushnil()
-			.push(player, lua::Metatables::ENTITY_PLAYER)
+			.pushClassPtr<LuaEntityPlayer>(player)
 			.call(1);
 
 
@@ -1573,15 +1663,21 @@ void RunRenderCharacterWheelCallbacks(ANM2* sprite, Vector* pos, const int playe
 		lua::LuaResults result = lua::LuaCaller(L).push(precallbackid)
 			.push(playerType)
 			.push(playerType)
-			.push(sprite, lua::Metatables::SPRITE)
-			.pushUserdataValue(*pos, lua::Metatables::VECTOR)
-			.push(&scaleCopy, lua::Metatables::VECTOR)
-			.push(&colorCopy, lua::Metatables::COLOR)
+			.pushClassPtr<LuaSprite>(sprite)
+			.pushClass<LuaVector>(*pos)
+			.pushClass<LuaVector>(scaleCopy)
+			.pushClassPtr<LuaColor>(&colorCopy)
 			.call(1);
 
 		if (!result) {
-			if (lua_isuserdata(L, -1)) {
-				*pos = *lua::GetLuabridgeUserdata<Vector*>(L, -1, lua::Metatables::VECTOR, "Vector");
+			if (LuaVector::IsUnderlyingType(L, -1)) {
+				auto luaReturn = LuaVector::TryGet(L, -1);
+				if (luaReturn.is_err()) {
+					KAGE::LogMessage(2, REPENTOGON::StringConcat("bad return in MC_PRE_RENDER_CHARACTER_SELECT_PORTRAIT : ", luaReturn.unwrap_err().message()).c_str());
+				}
+				else {
+					*pos = *luaReturn.unwrap();
+				}
 			} else if (lua_isboolean(L, -1) && !lua_toboolean(L, -1)) {
 				return;
 			}
@@ -1600,10 +1696,10 @@ void RunRenderCharacterWheelCallbacks(ANM2* sprite, Vector* pos, const int playe
 		lua::LuaCaller(L).push(postcallbackid)
 			.push(playerType)
 			.push(playerType)
-			.push(sprite, lua::Metatables::SPRITE)
-			.pushUserdataValue(*pos, lua::Metatables::VECTOR)
-			.push(&scaleCopy, lua::Metatables::VECTOR)
-			.push(&colorCopy, lua::Metatables::COLOR)
+			.pushClassPtr<LuaSprite>(sprite)
+			.pushClass<LuaVector>(*pos)
+			.pushClass<LuaVector>(scaleCopy)
+			.pushClassPtr<LuaColor>(&colorCopy)
 			.call(1);
 	}
 }
@@ -1672,9 +1768,9 @@ bool RunPreRenderCharacterMenuCallback(const int playerType, Vector* pos, ANM2* 
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
 			.push(playerType)
 			.push(playerType)
-			.pushUserdataValue(*pos, lua::Metatables::VECTOR)
-			.push(vanillaSprite, lua::Metatables::SPRITE)
-			.push(customSprite, lua::Metatables::SPRITE)
+			.pushClass<LuaVector>(*pos)
+			.pushClassPtr<LuaSprite>(vanillaSprite)
+			.pushClassPtr<LuaSprite>(customSprite)
 			.push(renderCustomBackground)
 			.call(1);
 
@@ -1699,8 +1795,8 @@ void RunPostRenderCharacterMenuCallback(const int playerType, Vector* pos, ANM2*
 			lua::LuaCaller(L).push(legacycallbackid)
 				.push(playerType)
 				.push(playerType)
-				.pushUserdataValue(*pos, lua::Metatables::VECTOR)
-				.push(vanillaSprite, lua::Metatables::SPRITE)
+				.pushClass<LuaVector>(*pos)
+				.pushClassPtr<LuaSprite>(vanillaSprite)
 				.call(1);
 		}
 	}
@@ -1716,9 +1812,9 @@ void RunPostRenderCharacterMenuCallback(const int playerType, Vector* pos, ANM2*
 		lua::LuaCaller(L).push(callbackid)
 			.push(playerType)
 			.push(playerType)
-			.pushUserdataValue(*pos, lua::Metatables::VECTOR)
-			.push(vanillaSprite, lua::Metatables::SPRITE)
-			.push(customSprite, lua::Metatables::SPRITE)
+			.pushClass<LuaVector>(*pos)
+			.pushClassPtr<LuaSprite>(vanillaSprite)
+			.pushClassPtr<LuaSprite>(customSprite)
 			.push(renderCustomBackground)
 			.call(1);
 	}
@@ -1926,6 +2022,35 @@ void __stdcall RunPostRoomRenderEntitiesCallback() {
 			.call(1);
 	}
 }
+
+void __stdcall RunPreRoomRenderEntitiesCallback() {
+	const int callbackid = 1496;
+
+	if (CallbackState.test(callbackid - 1000)) {
+		lua_State* L = g_LuaEngine->_state;
+		lua::LuaStackProtector protector(L);
+		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
+		lua::LuaCaller(L).push(callbackid)
+			.pushnil()
+			.call(1);		
+	}
+}
+
+void ASMPatchPreRoomRenderEntities() {
+	void* addr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Room_Pre_Render_Entities);
+	printf("[REPENTOGON] Patching MC_PRE_ROOM_RENDER_ENTITIES into Room::Render at %p\n", addr);
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch patch;
+	patch.PreserveRegisters(savedRegisters)
+		.AddInternalCall(RunPreRoomRenderEntitiesCallback)
+		.RestoreRegisters(savedRegisters)
+		.AddBytes(ByteBuffer().AddAny((char*)addr, 0xc)) // Restore the bytes we overwrote
+		.AddRelativeJump((char*)addr + 0xc);
+
+	sASMPatcher.PatchAt(addr, &patch);	
+}
+
 void ASMPatchPostRoomRenderEntitiesCallback() {
 	SigScan scanner("33f68d87????????39b0????????76??8bbd????????6690");
 	scanner.Scan();
@@ -2129,12 +2254,12 @@ HOOK_METHOD(PlayerHUD, RenderActiveItem, (unsigned int activeSlot, const Vector&
 		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
 		lua::LuaResults result = lua::LuaCaller(L).push(precallbackid)
 			.push(activeItemID)
-			.push(this->GetPlayer(), lua::Metatables::ENTITY_PLAYER)
+			.pushClassPtr<LuaEntityPlayer>(this->GetPlayer())
 			.push(activeSlot)
-			.pushUserdataValue(itemPos, lua::Metatables::VECTOR)
+			.pushClass<LuaVector>(itemPos)
 			.push(alpha)
 			.push(actualSize)
-			.pushUserdataValue(chargeBarPos, lua::Metatables::VECTOR)
+			.pushClass<LuaVector>(chargeBarPos)
 			.call(1);
 
 		if (!result) {
@@ -2151,8 +2276,14 @@ HOOK_METHOD(PlayerHUD, RenderActiveItem, (unsigned int activeSlot, const Vector&
 							_hideActiveItemOutline = (bool)lua_toboolean(L, -1);
 						} else if (key == "HideChargeBar" && lua_isboolean(L, -1)) {
 							_hideActiveItemChargeBar = (bool)lua_toboolean(L, -1);
-						} else if (key == "CropOffset" && lua_isuserdata(L, -1)) {
-							cropOffset = *lua::GetLuabridgeUserdata<Vector*>(L, -1, lua::Metatables::VECTOR, "Vector");
+						} else if (key == "CropOffset" && LuaVector::IsUnderlyingType(L, -1)) {
+							auto luaReturn = LuaVector::TryGet(L, -1);
+							if (luaReturn.is_err()) {
+								KAGE::LogMessage(2, REPENTOGON::StringConcat("bad return in MC_PRE_RENDER_CHARACTER_SELECT_PORTRAIT : ", luaReturn.unwrap_err().message()).c_str());
+							}
+							else {
+								cropOffset = *luaReturn.unwrap();
+							}
 						}
 					}
 					lua_pop(L, 1);
@@ -2180,12 +2311,12 @@ HOOK_METHOD(PlayerHUD, RenderActiveItem, (unsigned int activeSlot, const Vector&
 		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
 		lua::LuaCaller(L).push(postcallbackid)
 			.push(activeItemID)
-			.push(this->GetPlayer(), lua::Metatables::ENTITY_PLAYER)
+			.pushClassPtr<LuaEntityPlayer>(this->GetPlayer())
 			.push(activeSlot)
-			.pushUserdataValue(itemPos, lua::Metatables::VECTOR)
+			.pushClass<LuaVector>(itemPos)
 			.push(alpha)
 			.push(actualSize)
-			.pushUserdataValue(chargeBarPos, lua::Metatables::VECTOR)
+			.pushClass<LuaVector>(chargeBarPos)
 			.call(1);
 	}
 }
@@ -2333,7 +2464,7 @@ static inline void run_post_backwards_room_restore(int stage, RoomDescriptor& ro
 	lua::LuaResults result = lua::LuaCaller(L).push(callbackId)
 		.pushnil()
 		.push(stage)
-		.push(&roomDesc, lua::Metatables::ROOM_DESCRIPTOR)
+		.pushClassPtr<LuaRoomDescriptor>(&roomDesc)
 		.pushfstring("%s_%d", key, index)
 		.call(1);
 }
@@ -2391,6 +2522,98 @@ void ASMPatchPostBackwardsRoomRestore()
 	patch_post_backwards_treasure_restore("4883ea0c", "Level::place_rooms_backwards (Post Treasure Room Restore)", "MC_POST_BACKWARDS_ROOM_RESTORE");
 }
 
+static RoomConfig_Room* __stdcall RunWaveRoomCallback(RoomConfig_Room* room, bool isGreed) {
+	const int callbackid = isGreed ? 1059 : 1058;
+	const char* callbackName = isGreed ? "MC_PRE_SELECT_GREED_WAVE" : "MC_PRE_SELECT_AMBUSH_WAVE";
+
+	uint32_t seed = isGreed ? g_Game->_greedWaveSeed[std::clamp(g_Game->_greedModeWave, 0u, 11u)] : g_Game->GetAmbush()->rng._seed;
+
+	if (CallbackState.test(callbackid - 1000)) {
+		lua_State* L = g_LuaEngine->_state;
+		lua::LuaStackProtector protector(L);
+		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
+
+		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
+			.pushnil()
+			.pushClassPtr<LuaRoomConfigRoom>(room)
+			.push(seed)
+			.call(1);
+
+		if (!result && LuaRoomConfigRoom::IsUnderlyingType(L, -1)) {
+			auto opt = LuaRoomConfigRoom::TryGet(L, -1);
+
+			if (opt.is_err()) {
+				KAGE::_LogMessage(2, "Invalid return in %s\n", callbackName);
+			} else {
+				RoomConfig_Room* newRoom = opt.unwrap();
+
+				if (newRoom == room) {
+					return room;
+				}
+
+				if (newRoom->Shape != room->Shape) {
+					KAGE::_LogMessage(2, "%s: Shape mismatch. Original = %d, override = %d\n", callbackName, room->Shape, newRoom->Shape);
+					return room;
+				}
+
+				return newRoom;
+			}
+		}
+	}
+
+	return room;
+}
+
+static void ASMPatchSpawnWave(const char* name, bool isGreed, const char* def) {
+	void* addr = sASMDefinitionHolder->GetDefinition(def);
+
+	printf("[REPENTOGON] Patching %s for RoomConfig_Room selection @ %p\n", name, addr);
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::GP_REGISTERS_STACKLESS & ~ASMPatch::SavedRegisters::EAX, true);
+	ASMPatch patch;
+	patch.PreserveRegisters(savedRegisters)
+		.Push(isGreed)
+		.Push(ASMPatch::Registers::EAX)
+		.AddInternalCall(RunWaveRoomCallback)
+		.RestoreRegisters(savedRegisters)
+		.AddBytes(ByteBuffer().AddAny((char*)addr, 0x5))
+		.AddRelativeJump((char*)addr + 0x5);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+static bool __stdcall asm_run_should_save_entity_callback(Entity* entity, bool shouldSave)
+{
+    Room* room = g_Game->GetCurrentRoom();
+    bool isRoomClear = (room->_descriptor->Flags & 1) != 0;
+
+    return CustomCallbacks::SHOULD_SAVE_ENTITY(*entity, shouldSave, isRoomClear);
+}
+
+static void Patch_RoomSaveEntity_CheckShouldSaveEntity()
+{
+    const size_t JZ_OFFSET = 2;
+    const size_t JZ_LENGTH = 6;
+
+    uintptr_t addr = (uintptr_t)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Room_save_entity_CheckShouldSaveEntity);
+    int32_t jz_rel32; memcpy(&jz_rel32, (void*)(addr + JZ_OFFSET + 2), sizeof(jz_rel32));
+
+    uintptr_t trueDestination = addr + JZ_OFFSET + JZ_LENGTH; // fallthrough
+    uintptr_t falseDestination = (addr + JZ_OFFSET + JZ_LENGTH) + jz_rel32;
+
+    ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::GP_REGISTERS_STACKLESS & ~ASMPatch::SavedRegisters::EAX, true);
+    ASMPatch patch;
+    patch.PreserveRegisters(savedRegisters)
+        .Push(ASMPatch::Registers::EAX) // push shouldSave (current result)
+        .Push(ASMPatch::Registers::ESI) // push entity
+        .AddInternalCall(asm_run_should_save_entity_callback)
+        .RestoreRegisters(savedRegisters)
+        .AddBytes("\x84\xC0") // TEST AL, AL
+        .AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, (void*)trueDestination)
+        .AddRelativeJump((void*)falseDestination);
+
+    sASMPatcher.PatchAt((void*)addr, &patch);
+}
+
 void ASMCallbacks::detail::ApplyPatches()
 {
 	Patch_GameUpdate_MainUpdate();
@@ -2401,4 +2624,7 @@ void ASMCallbacks::detail::ApplyPatches()
 	ASMPatchRenderCustomCharacterMenu_Custom();
 	ASMPatchRenderCustomCharacterMenu_Default();
 	ASMPatchCharacterMenuPreSelectCharacter();
+	ASMPatchSpawnWave("Ambush:SpawnWave", false, &AsmDefinitions::Ambush_SpawnWave_PostGetRandomRoom);
+	ASMPatchSpawnWave("Room:SpawnGreedModeWave", true, &AsmDefinitions::Room_SpawnGreedModeWave_PostGetRandomRoom);
+    Patch_RoomSaveEntity_CheckShouldSaveEntity();
 }

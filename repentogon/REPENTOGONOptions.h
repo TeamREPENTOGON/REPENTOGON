@@ -46,6 +46,7 @@ struct REPENTOGONOptions {
 			ini["VanillaTweaks"]["HushLaserSpeedFix"] = "1";
 			ini["VanillaTweaks"]["QuickRoomClear"] = "0";
 			ini["VanillaTweaks"]["StatHUDPlanetarium"] = "1";
+			ini["VanillaTweaks"]["GreedWaveTimerParity"] = "1";
 			ini["VanillaTweaks"]["SkipIntro"] = "0";
 			ini["VanillaTweaks"]["PreventModUpdates"] = "0";
 			ini["VanillaTweaks"]["FastLasers"] = "0";
@@ -58,6 +59,12 @@ struct REPENTOGONOptions {
 			ini["VanillaTweaks"]["EcoMode"] = "0";
 			ini["VanillaTweaks"]["DisableExitPrompt"] = "0";
 			ini["VanillaTweaks"]["BlockUnknownDevices"] = "0";
+			ini["VanillaTweaks"]["SFXPreloadSkip"] = "0";
+#define VF(NAME, VERSION, TRANSLATE, MARK) ini["VanillaFeatures"][#NAME] = "1";
+#include "ImGuiFeatures/Localization/en_us.inl"
+#undef VF
+#undef I
+#undef V
 			ini["internal"]["DidModReset"] = "0";
 			ini["internal"]["EnableUnifont"] = "1";
 			ini["internal"]["UnifontRenderMode"] = "0";
@@ -79,6 +86,7 @@ struct REPENTOGONOptions {
 		quickRoomClear = defstoi(ini["VanillaTweaks"]["QuickRoomClear"], 0);
 		consoleAutofillLimit = defstoi(ini["VanillaTweaks"]["ConsoleAutofillLimit"], 10);
 		statHUDPlanetarium = defstoi(ini["VanillaTweaks"]["StatHUDPlanetarium"], 1);
+		greedWaveTimerParity = defstoi(ini["VanillaTweaks"]["GreedWaveTimerParity"], 1);
 		skipIntro = defstoi(ini["VanillaTweaks"]["SkipIntro"], 0);
 		preventModUpdates = defstoi(ini["VanillaTweaks"]["PreventModUpdates"], 0);
 //		fastLasers = defstoi(ini["VanillaTweaks"]["FastLasers"], 0);
@@ -116,6 +124,13 @@ struct REPENTOGONOptions {
 		consoleKeyVK = defstoi(ini["VanillaTweaks"]["ConsoleKeyVK"], 192);
 		consoleKeyScancode = defstoi(ini["VanillaTweaks"]["ConsoleKeyScancode"], 41);
 		blockUnknownDevices = defstoi(ini["VanillaTweaks"]["BlockUnknownDevices"], 0);
+		sfxPreloadSkip = defstoi(ini["VanillaTweaks"]["SFXPreloadSkip"], 0);
+
+#define VF(NAME, VERSION, TRANSLATE, MARK) vf##NAME = defstoi(ini["VanillaFeatures"][#NAME], 1);
+#include "ImGuiFeatures/Localization/en_us.inl"
+#undef VF
+#undef I
+#undef V
 
 		ZHL::Log("Loaded REPENTOGON INI\n");
 	}
@@ -153,6 +168,7 @@ struct REPENTOGONOptions {
 		Write("VanillaTweaks", "QuickRoomClear",	   quickRoomClear);
 		Write("VanillaTweaks", "PreventModUpdates",	   preventModUpdates);
 		Write("VanillaTweaks", "StatHUDPlanetarium",   statHUDPlanetarium);
+		Write("VanillaTweaks", "GreedWaveTimerParity", greedWaveTimerParity);
 		Write("VanillaTweaks", "SkipIntro", skipIntro);
 //		Write("VanillaTweaks", "FastLasers", fastLasers);
 		Write("VanillaTweaks", "InterpolV2", interpolV2);
@@ -164,6 +180,7 @@ struct REPENTOGONOptions {
 		Write("VanillaTweaks", "EcoMode", ecoMode);
 		Write("VanillaTweaks", "DisableExitPrompt", disableExitPrompt);
 		Write("VanillaTweaks", "BlockUnknownDevices", blockUnknownDevices);
+		Write("VanillaTweaks", "SFXPreloadSkip", sfxPreloadSkip);
 //		Write("internal",	   "EnableUnifont",		   enableUnifont);
 //		Write("internal",	   "UnifontRenderMode",	   unifontRenderMode);
 		Write("internal", "LastSaveFile", lastSaveFile);
@@ -177,6 +194,12 @@ struct REPENTOGONOptions {
 		Write("internal", "FontRenderStyle", fontRenderStyle);
 		Write("internal", "EnableImGuiMultiView", enableImGuiMultiView);
 		Write("internal", "EnableDocking", enableDocking);
+
+#define VF(NAME, VERSION, TRANSLATE, MARK) Write("VanillaFeatures", #NAME, vf##NAME);
+#include "ImGuiFeatures/Localization/en_us.inl"
+#undef VF
+#undef I
+#undef V
 	}
 
 	mINI::INIStructure ini;
@@ -186,10 +209,12 @@ struct REPENTOGONOptions {
 	bool hushLaserSpeedFix;
 	bool quickRoomClear;
 	bool preventModUpdates;
+	int sfxPreloadSkip;
 	//bool enableUnifont;
 	int fontSize;
 	int fontSelectedPredefined;
 	bool statHUDPlanetarium;
+	bool greedWaveTimerParity;
 	//int unifontRenderMode;
 	bool fastLasers;
 	int lastSaveFile;
@@ -214,6 +239,12 @@ struct REPENTOGONOptions {
 	int consoleKeyVK;
 	int consoleKeyScancode;
 	bool blockUnknownDevices;
+
+#define VF(NAME, VERSION, TRANSLATE, MARK) bool vf##NAME = true;
+#include "ImGuiFeatures/Localization/en_us.inl"
+#undef VF
+#undef I
+#undef V
 };
 
 extern REPENTOGONOptions repentogonOptions;

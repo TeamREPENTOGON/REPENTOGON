@@ -1,5 +1,6 @@
 #pragma once
 #include "../REPENTOGONOptions.h"
+#include "../Patches/VanillaFeatures.h"
 #include "../SaveSyncing/SaveSyncing.h"
 #include "IconsFontAwesome6.h"
 #include "ImGuiEx.h"
@@ -100,6 +101,42 @@ struct GameOptionsWindow : ImGuiWindowObject {
     {
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
+    }
+
+    void AddVanillaFeatureRow(int id, const char* label, const char* mark, const char* version, bool& enabled)
+    {
+        const bool wasEnabled = enabled;
+        AddNewTableRow();
+        ImGui::Checkbox(label, &enabled);
+        ImGui::SameLine();
+        HelpMarker(mark);
+        ImGui::SameLine();
+        ImGui::TextDisabled(LANG.OPT_VANILLA_FEATURES_VERSION, version);
+        AddResetButton(id, enabled, true);
+        if (enabled != wasEnabled) {
+            ApplyVanillaItemMetadata();
+            ApplyVanillaPoolWeights();
+            RefreshVanillaFeatureStats(&enabled);
+        }
+    }
+
+    void SetAllVanillaFeatures(bool enabled)
+    {
+        bool changed = false;
+#define VF(NAME, VERSION, TRANSLATE, MARK) \
+        if (repentogonOptions.vf##NAME != enabled) { \
+            repentogonOptions.vf##NAME = enabled; \
+            RefreshVanillaFeatureStats(&repentogonOptions.vf##NAME); \
+            changed = true; \
+        }
+#include "Localization/en_us.inl"
+#undef VF
+#undef I
+#undef V
+        if (changed) {
+            ApplyVanillaItemMetadata();
+            ApplyVanillaPoolWeights();
+        }
     }
 
     void AddSaveManagementButton(const char* label, const char* mark, const char* prompt, const int slot, std::optional<SaveSyncing::ImportExportResult>& result, std::function<SaveSyncing::ImportExportResult()> buttonClickedFunc) {
@@ -410,6 +447,11 @@ struct GameOptionsWindow : ImGuiWindowObject {
                         HelpMarker(LANG.OPT_REPENTOGON_STAT_HUD_PLANETARIUM_MARK);
                         AddResetButton(++resetCounter, repentogonOptions.statHUDPlanetarium, true);
                         AddNewTableRow();
+                        ImGui::Checkbox(LANG.OPT_REPENTOGON_GREED_WAVE_TIMER_PARITY, &repentogonOptions.greedWaveTimerParity);
+                        ImGui::SameLine();
+                        HelpMarker(LANG.OPT_REPENTOGON_GREED_WAVE_TIMER_PARITY_MARK);
+                        AddResetButton(++resetCounter, repentogonOptions.greedWaveTimerParity, true);
+                        AddNewTableRow();
                         ImGui::Checkbox(LANG.OPT_REPENTOGON_SKIP_INTRO, &repentogonOptions.skipIntro);
                         ImGui::SameLine();
                         HelpMarker(LANG.OPT_REPENTOGON_SKIP_INTRO_MARK);
@@ -478,6 +520,26 @@ struct GameOptionsWindow : ImGuiWindowObject {
 						HelpMarker(LANG.OPT_REPENTOGON_BLOCK_UNKNOWN_DEVICES_MARK);
 						AddResetButton(++resetCounter, repentogonOptions.blockUnknownDevices, false);
 
+                        ImGui::EndTable();
+                    }
+                    ImGui::EndTabItem();
+                }
+
+                if (ImGui::BeginTabItem(LANG.OPT_VANILLA_FEATURES)) {
+                    ImGui::TextWrapped("%s", LANG.OPT_VANILLA_FEATURES_INFO);
+                    if (ImGui::Button(LANG.OPT_VANILLA_FEATURES_ENABLE_ALL)) {
+                        SetAllVanillaFeatures(true);
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button(LANG.OPT_VANILLA_FEATURES_DISABLE_ALL)) {
+                        SetAllVanillaFeatures(false);
+                    }
+                    if (ImGui::BeginTable("VanillaFeatures_Table", 2, ImGuiTableFlags_SizingStretchProp)) {
+#define VF(NAME, VERSION, TRANSLATE, MARK) AddVanillaFeatureRow(++resetCounter, LANG.VF_##NAME, LANG.VF_##NAME##_MARK, VERSION, repentogonOptions.vf##NAME);
+#include "Localization/en_us.inl"
+#undef VF
+#undef I
+#undef V
                         ImGui::EndTable();
                     }
                     ImGui::EndTabItem();

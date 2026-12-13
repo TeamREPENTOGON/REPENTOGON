@@ -27,4 +27,4 @@ struct Weapon_MonstrosLung : public Weapon { {{
 		skip; // CanOverrideForgottenThrow
 
     };
-} : 0x40;
+} : 0x44;
