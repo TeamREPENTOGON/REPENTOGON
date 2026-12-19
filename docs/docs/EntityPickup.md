@@ -175,6 +175,13 @@ Returns whether or not global modifiers (ex. Glitched Crown) should be ignored.
 Only returns a meaningful value when spawning or morphing a pickup.
 
 ___
+### TriggerShopPurchase () {: aria-label='Functions' }
+#### void TriggerShopPurchase ( [EntityPlayer](EntityPlayer.md) Player, integer PaidPrice ) {: .copyable aria-label='Functions' }
+Makes the player pay the specified price and triggers all effects that react to a Shop Item being purchased.
+
+A `PaidPrice` == 0, will make the function get the price from the pickup directly. If you don't want the player to pay, use `PickupPrice.PRICE_FREE`
+
+___
 ### TriggerTheresOptionsPickup () {: aria-label='Functions' }
 #### void TriggerTheresOptionsPickup ( ) {: .copyable aria-label='Functions' }
 Removes pickups with the same option group (OptionsPickupIndex) as the target pickup.
