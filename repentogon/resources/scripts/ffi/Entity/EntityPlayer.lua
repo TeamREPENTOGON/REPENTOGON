@@ -248,6 +248,7 @@ ffi.cdef [[
     void L_EntityPlayer_UseCard(struct EntityPlayer*, int, unsigned int);
     void L_EntityPlayer_UsePill(struct EntityPlayer*, int, int, unsigned int);
     void L_EntityPlayer_TriggerBookOfVirtues(struct EntityPlayer*, int, int);
+    void L_EntityPlayer_TriggerDevilDealTaken(struct EntityPlayer*, struct Entity_Pickup*, int);
     void L_EntityPlayer_SwapActiveItems(struct EntityPlayer*);
     void L_EntityPlayer_ResetItemState(struct EntityPlayer*);
     bool L_EntityPlayer_HasTimedItem(struct EntityPlayer*);
@@ -675,6 +676,7 @@ ffi.reentrant(repentogon.L_EntityPlayer_ThrowBlueSpider)
 ffi.reentrant(repentogon.L_EntityPlayer_ThrowFriendlyDip)
 ffi.reentrant(repentogon.L_EntityPlayer_ThrowHeldEntity)
 ffi.reentrant(repentogon.L_EntityPlayer_TriggerBookOfVirtues)
+ffi.reentrant(repentogon.L_EntityPlayer_TriggerDevilDealTaken)
 ffi.reentrant(repentogon.L_EntityPlayer_TriggerRoomClear)
 ffi.reentrant(repentogon.L_EntityPlayer_TryAddToBagOfCrafting)
 ffi.reentrant(repentogon.L_EntityPlayer_TryDecreaseGlowingHourglassUses)
@@ -1144,6 +1146,11 @@ local methods = {
         if collectible == nil then collectible = 0 else collectible = ffichecks.checkinteger(1, collectible) end
         if charge == nil then charge = 0 else charge = ffichecks.checkinteger(2, charge) end
         repentogon.L_EntityPlayer_TriggerBookOfVirtues(self, collectible, charge)
+    end,
+    TriggerDevilDealTaken = function(self, pickup, paidPrice)
+        ffichecks.checkcdata(1, pickup, "EntityPickup")
+        paidPrice = ffichecks.checkinteger(2, paidPrice)
+        repentogon.L_EntityPlayer_TriggerDevilDealTaken(self, pickup, paidPrice)
     end,
     SwapActiveItems = function(self)
         repentogon.L_EntityPlayer_SwapActiveItems(self)

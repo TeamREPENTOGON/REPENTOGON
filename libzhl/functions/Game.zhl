@@ -385,6 +385,7 @@ struct Game depends (Level, RoomDescriptor, RoomConfig, BossPool, PlayerManager,
 	int _lastDevilRoomStage : 0x25acc;
 	int _treasureRoomsVisited : 0x25ad0;
 	int _planetariumsVisited : 0x25ad4;
+    int _devilRoomDeals : 0x25ae0;
 	int _donationModGreed : 0x25ae4;
 	int _donationModAngel : 0x25ae8;
 	int _shopVisits : 0x25aec;

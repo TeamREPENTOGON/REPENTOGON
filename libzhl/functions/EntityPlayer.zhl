@@ -1085,6 +1085,7 @@ struct Entity_Player depends (QueueItemData, Vector, ANM2, ColorMod, KColor, Pla
 	
 	inline Entity_Player* GetTwinPlayer() { return (Entity_Player*)this->_twinPlayer.GetReference(); }
 	inline void SetTwinPlayer(Entity_Player* player) { this->_twinPlayer.SetReference(player); }
+    LIBZHL_API void TriggerDevilDealTaken(Entity_Pickup* pickup, int paidPrice);
     }}
 
 	ANM2 _bodySprite : 0x41c;
@@ -1225,6 +1226,7 @@ struct Entity_Player depends (QueueItemData, Vector, ANM2, ColorMod, KColor, Pla
 	uint32_t _montezumaChargeTimer : 0x1ec4;
 	uint32_t _maggyHealthDrainCooldown: 0x1ed0;
 	int _maggySwingCooldown : 0x1ed4;
+    EntityPtr _redemptionEffect : 0x1ee0;
 	int _suplexState : 0x1f08;
 	int _suplexAimCountdown : 0x1f0c;
 	Vector _suplexTargetPos : 0x1f10;

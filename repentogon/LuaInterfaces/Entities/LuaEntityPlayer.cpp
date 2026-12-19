@@ -302,6 +302,10 @@ MOD_EXPORT void L_EntityPlayer_TriggerBookOfVirtues(Entity_Player* player, int c
 	player->TriggerBookOfVirtues(collectible, charge);
 }
 
+MOD_EXPORT void L_EntityPlayer_TriggerDevilDealTaken(Entity_Player* player, Entity_Pickup* pickup, int paidPrice) {
+    player->TriggerDevilDealTaken(pickup, paidPrice);
+}
+
 MOD_EXPORT void L_EntityPlayer_SwapActiveItems(Entity_Player* player) {
 	player->SwapActiveItems();
 }

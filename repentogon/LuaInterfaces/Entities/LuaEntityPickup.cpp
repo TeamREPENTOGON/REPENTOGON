@@ -96,6 +96,10 @@ MOD_EXPORT void L_EntityPickup_TriggerTheresOptionsPickup(Entity_Pickup* pickup)
 	pickup->TriggerTheresOptionsPickup();
 }
 
+MOD_EXPORT void L_EntityPickup_TriggerShopPurchase(Entity_Pickup* pickup, Entity_Player* player, int paidPrice) {
+	pickup->TriggerShopPurchase(player, paidPrice);
+}
+
 MOD_EXPORT int L_EntityPickup_AddCycleCollectible(Entity_Pickup* pickup, int id) {
 	if (g_Manager->_itemConfig.GetCollectible(id) == nullptr) {
 		return -1;

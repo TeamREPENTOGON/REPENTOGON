@@ -815,3 +815,24 @@ AnimationData* ANM2::GetAnimationData(const std::string& animName) {
 	}
 	return nullptr;
 }
+
+void Entity_Player::TriggerDevilDealTaken(Entity_Pickup* pickup, int paidPrice)
+{
+    if (paidPrice == 0) {
+        bool isDeal = pickup->_spawnGridIdx >= 0;
+        if (!isDeal) return;
+    }
+    else {
+        g_Game->_devilRoomDeals++;
+        if (g_Game->_devilRoomDeals > 2) {
+            g_Manager->_persistentGameData.TryUnlock((int)eAchievement::AZAZEL);
+        }
+        g_Manager->_persistentGameData.IncreaseEventCounter(16, 1);
+    }
+
+    Entity_Effect* redemptionEffect = (Entity_Effect*)this->_redemptionEffect.GetReference();
+	if (redemptionEffect != nullptr && redemptionEffect->_type == ENTITY_EFFECT && this->_temporaryeffects.GetCollectibleEffectNum(CollectibleType::COLLECTIBLE_REDEMPTION) == 1) {
+        this->_temporaryeffects.AddCollectibleEffect(CollectibleType::COLLECTIBLE_REDEMPTION, true, 1);
+        redemptionEffect->_state = 1;
+    }
+}

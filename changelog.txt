@@ -33,13 +33,11 @@ Added:
 	- RecomputeRoomBounds()
 * ModReference:
     - Added overloads for the Data functions that accept a custom filename.
-* EntityConfig:
-    - GetBoss(int bossID)
-    - GetMaxBossID()
 * EntityPlayer:
 	- Get/SetFallingSpeed
 	- Get/SetHeadScale
 	- Get/SetBodyScale
+    - TriggerDevilDealTaken(EntityPickup pickup, int paidPrice)
 * EntityNPC:
 	- GetLootList(bool ShouldAdvance = false)
 		Generic replacement for GetFireplaceLoot and GetShopkeeperLoot that enables LootList for all NPCs.
@@ -49,6 +47,7 @@ Added:
 		Only Fireplaces and Shopkeepers naturally call this function, so if you want to add/modify an NPC's LootList, you should call this once.
 * EntityPickup:
 	- ShouldIgnoreModifiers()
+    - TriggerShopPurchase(EntityPlayer player, int paidPrice)
 * EntityTear:
 	- Get/SetBackdropType
 		Only works on TearVariant.GRIDENT
@@ -56,6 +55,8 @@ Added:
 	- GetNumEdenHair
 	- GetEdenHair(int ID)
 		Returns the filepath string to the png of the costume, or nil for invalid IDs. The first valid ID is 0.
+    - GetBoss(int bossID)
+    - GetMaxBossID()
 * Input:
 	- GetActionButtons(int ButtonAction, int ControllerIndex)
 		Returns the button(s) assigned to the specified action for the specified input device (-1 for unmapped/invalid actions).

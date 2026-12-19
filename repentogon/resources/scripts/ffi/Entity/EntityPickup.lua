@@ -43,6 +43,7 @@ ffi.cdef [[
     struct Sprite* L_EntityPickup_GetPriceSprite(struct EntityPickup*);
     void L_EntityPickup_UpdatePickupGhosts(struct EntityPickup*);
     void L_EntityPickup_TriggerTheresOptionsPickup(struct EntityPickup*);
+    void L_EntityPickup_TriggerShopPurchase(struct EntityPickup*, struct EntityPlayer*, int);
     int L_EntityPickup_AddCycleCollectible(struct EntityPickup*, int);
     bool L_EntityPickup_HasFlipData(struct EntityPickup*);
     int L_EntityPickup_GetFlipCollectible(struct EntityPickup*);
@@ -72,6 +73,7 @@ ffi.reentrant(repentogon.L_EntityPickup_SetForceBlind)
 ffi.reentrant(repentogon.L_EntityPickup_SetPrice)
 ffi.reentrant(repentogon.L_EntityPickup_SetupCollectibleGraphics)
 ffi.reentrant(repentogon.L_EntityPickup_TriggerTheresOptionsPickup)
+ffi.reentrant(repentogon.L_EntityPickup_TriggerShopPurchase)
 ffi.reentrant(repentogon.L_EntityPickup_TryFlip)
 ffi.reentrant(repentogon.L_EntityPickup_TryInitOptionCycle)
 ffi.reentrant(repentogon.L_EntityPickup_TryOpenChest)
@@ -265,6 +267,11 @@ local methods = {
     SetVarData = IntegerSetter("VarData"),
     TriggerTheresOptionsPickup = function(self)
         repentogon.L_EntityPickup_TriggerTheresOptionsPickup(self)
+    end,
+    TriggerShopPurchase = function(self, player, paidPrice)
+        ffichecks.checkcdata(1, player, "EntityPlayer")
+        paidPrice = ffichecks.checkinteger(2, paidPrice)
+        repentogon.L_EntityPickup_TriggerShopPurchase(self, player, paidPrice)
     end,
     TryFlip = function(self)
         local result = repentogon.L_EntityPickup_TryFlip(self) return result
