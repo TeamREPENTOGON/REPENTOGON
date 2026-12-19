@@ -29,6 +29,7 @@
 #include "../SaveStateManagement/EntitySaveStateManagement.h"
 #include "../Bosses/BossManager.h"
 #include "Stages/StagePatches.h"
+#include "Stages/LevelGen.h"
 #include "Stages/VirtualGridRooms.h"
 #include "ASMPatches/ASMBagOfCrafting.h"
 #include "ASMPatches/ASMCallbacks.h"
@@ -355,6 +356,7 @@ void PerformASMPatches() {
 	ASMPatchLocalizedPlayerAnimations();
 	StagePatches::ApplyPatches();
 	VirtualGridRooms::ApplyPatches();
+	ApplyLevelGenPatches();
 
 	if (!ASMPatches::SkipArchiveChecksums()) {	//want to run this one before localization patch to have bytes patched ahead of time
 		ZHL::Log("[ERROR] Error while applying an archive checksum skip\n");

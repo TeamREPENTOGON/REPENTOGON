@@ -89,7 +89,7 @@ RoomConfig_Room* DungeonGeneratorRoom::GetRoomConfig(uint32_t seed, uint32_t req
 
 #pragma region DungeonGenerator Impl
 
-DungeonGenerator::DungeonGenerator(RNG* rng, Level* level, DungeonGenerationType generation_type, bool reset_lil_portal) {
+DungeonGenerator::DungeonGenerator(RNG* rng, Level* level, DungeonGenerationType generation_type, bool reset_lil_portal) : generator_params(0, 0, true) {
     this->rng = rng;
     this->level = level;
     this->generation_type = generation_type;
@@ -925,4 +925,12 @@ MOD_EXPORT void L_DungeonGenerator_Reset(DungeonGenerator* generator) {
 
 MOD_EXPORT void L_DungeonGenerator_InitializeDefaultOffGridRooms(DungeonGenerator* generator) {
 	generator->InitializeDefaultOffGridRooms();
+}
+
+MOD_EXPORT LevelGeneratorParams* L_DungeonGenerator_GetLevelGeneratorParams(DungeonGenerator* generator) {
+	LevelGeneratorParams& params = generator->generator_params;
+	if (!params.ranCallback) {
+		params.RunCallback(*generator->rng);
+	}
+	return &params;
 }

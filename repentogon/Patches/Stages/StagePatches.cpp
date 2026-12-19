@@ -505,34 +505,6 @@ void ASMPatchCheckIsVoidWithJump(const char* def, const char* comment) {
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
-/*
-void CheckCustomNumLoops(int* numLoops) {
-	if (auto* stage = StageManager::GetCurrentCustomStage()) {
-		*numLoops = stage->LevelGenNumLoops();
-	}
-}
-void ASMPatchGenerateDungeonNumLoops() {
-	void* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::GenerateDungeon_NumLoops) + 0x6;
-	int numLoopsOffset = *(int*)((char*)addr - 0x4);
-	int8_t jumpOffset = 0x5 + *(int8_t*)((char*)addr + 0x4);
-
-	printf("[REPENTOGON] Patching Level::generate_dungeon (3) for custom void alts at %p\n", addr);
-
-	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
-	ASMPatch patch;
-	patch.PreserveRegisters(savedRegisters)
-		//.LoadEffectiveAddress(ASMPatch::Registers::EBP, numLoopsOffset, ASMPatch::Registers::EAX).Push(ASMPatch::Registers::EAX)
-		//.AddInternalCall(CheckCustomNumLoops)
-		.AddInternalCall(CheckIsVoid)
-		.AddBytes("\x3C\x01") // cmp al,0x1
-		.RestoreRegisters(savedRegisters)
-		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, (char*)addr + jumpOffset)
-		.AddRelativeJump((char*)addr + 0x5);
-	sASMPatcher.PatchAt(addr, &patch);
-}
-*/
-
-/*
 void ASMPatchSetStageAlt() {
 	void* addr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::NightmareScene_SetStageAlt_VoidThing);
 
@@ -542,7 +514,6 @@ void ASMPatchSetStageAlt() {
 	patch.AddBytes(ByteBuffer().AddByte('\x90', 6));
 	sASMPatcher.FlatPatch(addr, &patch, true);
 }
-*/
 
 }  // namespace
 
@@ -569,7 +540,7 @@ void ApplyPatches() {
 	ASMPatchCheckIsVoid(&AsmDefinitions::EntityNPC_DeathSpawnChampion_VoidCheck, 0x7, "EntityNPC::DeathSpawnChampion");
 	ASMPatchCheckIsVoidWithJump(&AsmDefinitions::GenerateDungeon_Void_NumLoops, "Level::generate_dungeon (3)");
 	ASMPatchCheckIsVoidWithJump(&AsmDefinitions::EntityPlayer_Update_VoidHallucination, "EntityPlayer::Update");
-	//ASMPatchSetStageAlt();
+	ASMPatchSetStageAlt();
 }
 
 }  // namespace StagePatches

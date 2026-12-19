@@ -1,4 +1,5 @@
 #pragma once
+#include "../Patches/Stages/LevelGen.h"
 
 enum DungeonGenerationType {
 	DEFAULT,
@@ -41,12 +42,14 @@ struct DungeonGenerator {
 	Level* level;
 	LevelGenerator level_generator;
 	DungeonGenerationType generation_type;
+	LevelGeneratorParams generator_params;
 
 	bool reset_lil_portal = false;
 	int final_boss_index = -1;
 	int greed_gold_room_index = -1;
 
 	DungeonGenerator(RNG* rng, Level* level, DungeonGenerationType generation_type, bool reset_lil_portal);
+	DungeonGenerator() = delete;
 
 	bool CanRoomBePlaced(XY& base_coords, int shape, int allowed_doors, bool allow_unconnected, bool explicit_doors = false);
 

@@ -293,7 +293,7 @@ HOOK_METHOD(Level, StoreGameState, (GameState* state) -> void) {
 HOOK_METHOD(Level, GetRoomByIdx, (int32_t idx, int32_t dimension) -> RoomDescriptor*) {
     if (idx < -NUM_OFF_GRID_ROOMS) {
 		if (!VirtualGridRoomsRegistry::GetInstance().HasIndex(idx)) {
-			ZHL::Log("[VirtualGridRooms::GetRoomByIdx] Attempt to access unregistered index %d\n", idx);
+			// ZHL::Log("[VirtualGridRooms::GetRoomByIdx] Attempt to access unregistered index %d\n", idx);
 		} else if (auto it = s_Rooms.find(idx); it != s_Rooms.end()) {
 			if (!it->second.Data) {
 				ZHL::Log("[VirtualGridRooms::GetRoomByIdx] Attempt to access index with no data %d\n", idx);

@@ -6,6 +6,7 @@
 #include "Utils/Result.h"
 #include "LuaInterfaces/LuaDungeonGenerator.h"
 #include "Patches/MinimapPatches.h"
+#include "Patches/Stages/LevelGen.h"
 
 template<typename T>
 struct LuaArrayProxy
@@ -703,6 +704,14 @@ namespace LuaTraits
         static constexpr lua::ffi::CDataID C_DATA_PTR = lua::ffi::CDataID::LEVEL_GENERATOR_ENTRY_PTR;
     };
 
+	struct LuaLevelGeneratorParams
+	{
+		static constexpr const char* Name = "LevelGeneratorParams";
+		using Type = LevelGeneratorParams;
+		static constexpr lua::ffi::CDataID C_DATA_ID = lua::ffi::CDataID::LEVEL_GENERATOR_PARAMS;
+		static constexpr lua::ffi::CDataID C_DATA_PTR = lua::ffi::CDataID::LEVEL_GENERATOR_PARAMS_PTR;
+	};
+
 	struct LuaDungeonGenerator {
 		static constexpr const char* Name = "DungeonGenerator";
 		using Type = DungeonGenerator;
@@ -970,6 +979,7 @@ using LuaPocketItem = CDataType<LuaTraits::LuaPocketItem>;
 using LuaLevelGenerator = CDataType<LuaTraits::LuaLevelGenerator>;
 using LuaLevelGeneratorRoom = CDataType<LuaTraits::LuaLevelGeneratorRoom>;
 using LuaLevelGeneratorEntry = CDataType<LuaTraits::LuaLevelGeneratorEntry>;
+using LuaLevelGeneratorParams = CDataType<LuaTraits::LuaLevelGeneratorParams>;
 using LuaDungeonGenerator = CDataType<LuaTraits::LuaDungeonGenerator>;
 using LuaDungeonGeneratorRoom = CDataType<LuaTraits::LuaDungeonGeneratorRoom>;
 using LuaCostumeSpriteDesc = CDataType<LuaTraits::LuaCostumeSpriteDesc>;

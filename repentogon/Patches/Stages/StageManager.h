@@ -22,6 +22,25 @@ static const std::unordered_map<int, int> s_VanillaStageAchievements = {
 	{ STB_GEHENNA, 414 },
 };
 
+static void ParseOptionalBoolean(const std::string& attr, std::optional<bool>& out) {
+	if (attr == "true") {
+		out = true;
+	} else if (attr == "false") {
+		out = false;
+	}
+}
+
+static std::vector<std::string> SplitString(const std::string& s, char delimiter = ',') {
+	std::vector<std::string> tokens;
+	std::string token;
+	std::istringstream stream(s);
+
+	while (std::getline(stream, token, delimiter)) {
+		tokens.push_back(token);
+	}
+	return tokens;
+}
+
 class StageConfig {
 public:
 	static void PostLoadStages();
@@ -51,6 +70,7 @@ public:
 		_mode = -1;
 		_singleFloor = false;  // Special behaviour, for custom stages only
 		_singleSecondFloor = false;
+		_numGenerationLoopsModifier = 0;
 
 		if (stageId >= NUM_STB) {
 			// Custom Stage
@@ -70,6 +90,19 @@ public:
 
 			_singleSecondFloor = xmlData["singlefloor"] == "second";
 			_singleFloor = _singleSecondFloor || xmlData["singlefloor"] == "true" || xmlData["singlefloor"] == "first";
+			_numGenerationLoopsModifier = std::atoi(xmlData["sizemodifier"].c_str());
+
+			ParseOptionalBoolean(xmlData["treasure"], _treasureRooms);
+			ParseOptionalBoolean(xmlData["shop"], _shops);
+			ParseOptionalBoolean(xmlData["bedroom"], _bedrooms);
+			ParseOptionalBoolean(xmlData["otherspecialrooms"], _otherSpecialRooms);
+
+			for (const std::string& str : SplitString(xmlData["roomfilter"])) {
+				int roomType = std::atoi(str.c_str());
+				if (roomType > 0 && roomType < NUM_ROOMTYPES) {
+					_roomFilter.insert(roomType);
+				}
+			}
 
 			_isFlooded = xmlData["flooded"] == "true";
 			_isRainy = xmlData["rain"] == "true";
@@ -207,6 +240,10 @@ public:
 		return _hidden;
 	}
 
+	inline int GetNumGenerationLoopsModifier() const {
+		return _numGenerationLoopsModifier;
+	}
+
 	inline int GetAchievement() const {
 		return _achievement;
 	}
@@ -314,6 +351,26 @@ public:
 		return _mod;
 	}
 
+	std::optional<bool> GetTreasureOverride() const {
+		return _treasureRooms;
+	}
+
+	std::optional<bool> GetShopOverride() const {
+		return _shops;
+	}
+
+	std::optional<bool> GetOtherSpecialRoomsOverride() const {
+		return _otherSpecialRooms;
+	}
+
+	std::optional<bool> GetBedroomsOverride() const {
+		return _bedrooms;
+	}
+
+	const std::set<int>& GetRoomFilter() const {
+		return _roomFilter;
+	}
+
 protected:
 	int _stageType = -1;
 	int _levelStage = -1;
@@ -337,6 +394,7 @@ private:
 	bool _hidden;
 	bool _singleFloor;
 	bool _singleSecondFloor;
+	int _numGenerationLoopsModifier;
 	bool _disableQuests;
 	bool _noBugs;
 	bool _isFlooded;
@@ -349,6 +407,12 @@ private:
 	int _achievement;
 	int _mode;
 	ModEntry* _mod = nullptr;
+
+	std::optional<bool> _treasureRooms;
+	std::optional<bool> _shops;
+	std::optional<bool> _otherSpecialRooms;
+	std::optional<bool> _bedrooms;
+	std::set<int> _roomFilter;
 };
 
 size_t GetNumStages();

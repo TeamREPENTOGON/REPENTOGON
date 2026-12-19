@@ -17,6 +17,7 @@ ffi.cdef [[
     void L_DungeonGenerator_Reset(struct DungeonGenerator*);
     void L_DungeonGenerator_InitializeDefaultOffGridRooms(struct DungeonGenerator*);
     struct RNG* L_DungeonGenerator_GetRNG(struct DungeonGenerator*);
+    struct LevelGeneratorParams* L_DungeonGenerator_GetLevelGeneratorParams(struct DungeonGenerator*);
 ]]
 
 local repentogon = ffidll
@@ -160,6 +161,9 @@ DungeonGeneratorMT = {
     end,
     GetRNG = function(self)
         return repentogon.L_DungeonGenerator_GetRNG(self);
+    end,
+    GetLevelGeneratorParams = function(self)
+        return repentogon.L_DungeonGenerator_GetLevelGeneratorParams(self);
     end,
 }
 

@@ -6,7 +6,7 @@ __thiscall bool LevelGenerator::place_room(LevelGenerator_Room *room);
 __thiscall LevelGenerator_Room* LevelGenerator::CreateRoom(int x, int y, int shape, int connectX, int connectY, Direction connectDir);
 
 "558bec83ec088a45":
-__thiscall void LevelGenerator::Generate(int unk, bool unk2, bool unk3, bool unk4, const unsigned int &allowedShapes, uint32_t numDeadEnds, LevelGenerator_Room* startRoom);
+__thiscall void LevelGenerator::Generate(int numLoops, bool isChapter6, bool isXL, bool isVoid, const unsigned int &allowedShapes, uint32_t numDeadEnds, LevelGenerator_Room* startRoom);
 
 "558bec83e4f8515356578bf98bb7":
 __thiscall LevelGenerator_Room* LevelGenerator::GetNewEndRoom(int roomShape, const unsigned int &possibleDoors);

@@ -2644,6 +2644,7 @@ local CustomRunCallbackLogic = {
 	[ModCallbacks.MC_PRE_WEAPON_FIRE] = RunPreWeaponFireCallback,
 	[ModCallbacks.MC_PRE_TRIGGER_WEAPON_FIRED] = RunPreTriggerWeaponFiredCallback,
 	[ModCallbacks.MC_PRE_GENERATE_DUNGEON] = RunPreGenerateDungeonCallback,
+	[ModCallbacks.MC_LEVEL_GENERATOR_PARAMS] = RunNoReturnCallback,
 }
 
 for _, callback in ipairs({

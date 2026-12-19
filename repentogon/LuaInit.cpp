@@ -268,6 +268,8 @@ HOOK_METHOD(LuaEngine, Init, (bool Debug) -> void) {
 	lua::ffi::CData[lua::ffi::CDataID::LEVEL_GENERATOR_ROOM_PTR] = lua_ctypeid(L, "LevelGeneratorRoomPtr");
 	lua::ffi::CData[lua::ffi::CDataID::LEVEL_GENERATOR_ENTRY] = lua_ctypeid(L, "LevelGeneratorEntry");
 	lua::ffi::CData[lua::ffi::CDataID::LEVEL_GENERATOR_ENTRY_PTR] = lua_ctypeid(L, "LevelGeneratorEntryPtr");
+	lua::ffi::CData[lua::ffi::CDataID::LEVEL_GENERATOR_PARAMS] = lua_ctypeid(L, "LevelGeneratorParams");
+	lua::ffi::CData[lua::ffi::CDataID::LEVEL_GENERATOR_PARAMS_PTR] = lua_ctypeid(L, "LevelGeneratorParamsPtr");
 	lua::ffi::CData[lua::ffi::CDataID::DUNGEON_GENERATOR] = lua_ctypeid(L, "DungeonGenerator");
 	lua::ffi::CData[lua::ffi::CDataID::DUNGEON_GENERATOR_PTR] = lua_ctypeid(L, "DungeonGeneratorPtr");
 	lua::ffi::CData[lua::ffi::CDataID::DUNGEON_GENERATOR_ROOM] = lua_ctypeid(L, "DungeonGeneratorRoom");
