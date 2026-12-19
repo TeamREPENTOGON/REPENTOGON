@@ -1678,6 +1678,13 @@ Teleports the player to a position within the room.
 `DoEffects` controls whether the teleport animation and sound plays. `TeleportTwinPlayers` controls whether twin players (e.g. Esau, Tainted Lazarus w/ Birthright) are teleported alongside this one.
 
 ___
+### TriggerDevilDealTaken () {: aria-label='Functions' }
+#### void TriggerDevilDealTaken ( [EntityPickup](EntityPickup.md) Pickup, integer PaidPrice ) {: .copyable aria-label='Functions' }
+Triggers all effects that react to a devil deal being taken (i.e. Redemption).
+
+Should be triggered whenever a pickup is collected when inside a room that can generate devil deals.
+
+___
 ### TriggerRoomClear () {: aria-label='Functions' }
 #### void TriggerRoomClear ( ) {: .copyable aria-label='Functions' }
 Triggers effects on the player as if a room was cleared (i.e. Charging actives).
