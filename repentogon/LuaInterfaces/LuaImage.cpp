@@ -38,17 +38,45 @@ extern "C" {
 		imageBase->image->GetTexelRegion(x, y, width, height, buf);
 	}
 
-	__declspec(dllexport) void L_Image_Render(KAGE_SmartPointer_ImageBase* imageBase, SourceQuad* sourceQuad, DestinationQuad* destinationQuad, KColor* color, ColorMod* colorMod) {
+	__declspec(dllexport) void L_Image_Render(KAGE_SmartPointer_ImageBase* imageBase, SourceQuad* sourceQuad, DestinationQuad* destinationQuad, KColor* color, ColorMod* colorMod, BlendMode* blendMode) {
 		auto& image = *imageBase->image;
+		KAGE_Graphics_Manager& manager = g_KAGE_Graphics_Manager;
+		
+		BlendMode cached;
+
+		if (blendMode) {
+			cached = g_KAGE_Graphics_Manager._blendMode;
+			manager._blendMode = *blendMode;
+		}
 
 		auto& shader = *__ptr_g_AllShaders[ShaderType::SHADER_COLOR_OFFSET];
 		float* vertexBuffer = ImageUtils::SubmitQuadForShader(image, shader, *sourceQuad, *destinationQuad, ImageUtils::QuadColor(*color));
+
 		if (vertexBuffer) {
 			ShaderUtils::ColorOffset::FillVertices(vertexBuffer, image, *colorMod);
 		}
+
+		if (blendMode) {
+			manager._blendMode = cached;
+		}
 	}
 
-	__declspec(dllexport) float* L_Image_SubmitQuadForShader(KAGE_SmartPointer_ImageBase* imageBase, SourceQuad* sourceQuad, DestinationQuad* destinationQuad, KColor* color, KAGE_Graphics_Shader* shader) {
-		return ImageUtils::SubmitQuadForShader(*imageBase->image, *shader, *sourceQuad, *destinationQuad, ImageUtils::QuadColor(*color));
+	__declspec(dllexport) float* L_Image_SubmitQuadForShader(KAGE_SmartPointer_ImageBase* imageBase, SourceQuad* sourceQuad, DestinationQuad* destinationQuad, KColor* color, KAGE_Graphics_Shader* shader, BlendMode* blendMode) {
+		KAGE_Graphics_Manager& manager = g_KAGE_Graphics_Manager;
+
+		BlendMode cached;
+
+		if (blendMode) {
+			cached = g_KAGE_Graphics_Manager._blendMode;
+			manager._blendMode = *blendMode;
+		}
+
+		float* vertexBuffer = ImageUtils::SubmitQuadForShader(*imageBase->image, *shader, *sourceQuad, *destinationQuad, ImageUtils::QuadColor(*color));
+
+		if (blendMode) {
+			manager._blendMode = cached;
+		}
+
+		return vertexBuffer;
 	}
 }

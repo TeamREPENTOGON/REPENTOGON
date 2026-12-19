@@ -14,9 +14,9 @@ int L_Image_GetPaddedWidth(struct Image*);
 int  L_Image_GetPaddedHeight(struct Image*);    
 void L_Image_GetTexelRegion(struct Image*, int, int, uint32_t, uint32_t, void*);
 int L_Image_GetWidth(struct Image*);
-void L_Image_Render(struct Image*, struct SourceQuad*, struct DestinationQuad*, struct KColor*, struct Color*);
-void L_Image_RenderWithShader(struct Image*, struct SourceQuad*, struct DestinationQuad*, struct KColor*, struct Shader*);
-float* L_Image_SubmitQuadForShader(struct Image*, struct SourceQuad*, struct DestinationQuad*, struct KColor*, struct Shader*);
+void L_Image_Render(struct Image*, struct SourceQuad*, struct DestinationQuad*, struct KColor*, struct Color*, struct BlendMode*);
+void L_Image_RenderWithShader(struct Image*, struct SourceQuad*, struct DestinationQuad*, struct KColor*, struct Shader*, struct BlendMode*);
+float* L_Image_SubmitQuadForShader(struct Image*, struct SourceQuad*, struct DestinationQuad*, struct KColor*, struct Shader*, struct BlendMode*);
 ]]
 
 local ffi = ffi
@@ -110,15 +110,21 @@ ImageMT = {
         local result = ffi.string(buf, n) return result
     end,
 
-    Render = function(self, sourceQuad, destQuad, color, colorMod)
+    Render = function(self, sourceQuad, destQuad, color, colorMod, blendMode)
         ffichecks.checkcdata(1, sourceQuad, "SourceQuad")
         ffichecks.checkcdata(2, destQuad, "DestinationQuad")
         ffichecks.checkcdata(3, color, "KColor")
+
         colorMod = ffichecks.optcdata(colorMod, "Color", Color())
-        repentogon.L_Image_Render(self, sourceQuad, destQuad, color, colorMod)
+
+        if blendMode ~= nil then
+            ffichecks.checkcdata(5, blendMode, "BlendMode")
+        end
+
+        repentogon.L_Image_Render(self, sourceQuad, destQuad, color, colorMod, blendMode)
     end,
 
-     RenderWithShader = function(self, sourceQuad, destQuad, color, shader, params)
+     RenderWithShader = function(self, sourceQuad, destQuad, color, shader, params, blendMode)
         ffichecks.checkcdata(1, sourceQuad, "SourceQuad")
         ffichecks.checkcdata(2, destQuad, "DestinationQuad")
         ffichecks.checkcdata(3, color, "KColor")
@@ -127,8 +133,12 @@ ImageMT = {
             error("bad argument #4 to 'RenderWithShader' (invalid shader used)")
         end
         ffichecks.checktable(5, params)
+        
+        if blendMode ~= nil then
+            ffichecks.checkcdata(6, blendMode, "BlendMode")
+        end
 
-        local vb = repentogon.L_Image_SubmitQuadForShader(self, sourceQuad, destQuad, color, shader)
+        local vb = repentogon.L_Image_SubmitQuadForShader(self, sourceQuad, destQuad, color, shader, blendMode)
         if vb == nil then return end
 
         -- no reserve, since the error path should be a rare and non desirable occurrence.
