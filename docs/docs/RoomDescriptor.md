@@ -45,7 +45,7 @@ ___
 
 ___
 ### GetDimension () {: aria-label='Functions' }
-#### [Dimension](https://wofsauge.github.io/IsaacDocs/rep/enums/Dimension.html) GetDimension ( ) {: .copyable aria-label='Functions' }
+#### [Dimension](enums/Dimension.md) GetDimension ( ) {: .copyable aria-label='Functions' }
 Returns the [Dimension](enums/Dimension.md) that this room exists in.
 
 ___
