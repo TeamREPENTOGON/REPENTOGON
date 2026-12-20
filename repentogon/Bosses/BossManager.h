@@ -51,6 +51,8 @@ public:
     struct Data
     {
         std::unordered_map<std::string, int> bossMap;
+        /// @brief an extension of BossPool::_entries for custom stages
+        std::vector<BossPool_Pool> customBossPools;
         /// @brief an extension of the PersistentData::_bosses boolean array for custom bosses
         ///
         /// WARNING: It's size needs to correctly reflect the amount of custom bosses in the game.
@@ -71,27 +73,35 @@ public:
     class detail
     {
     public:
+        static void PostLoadStages();
         static void LoadModBosses(EntityConfig& config);
         /// @brief Loads all custom bosses .stb, and adds the rooms to the STB_SPECIAL_ROOMS set.
         static void LoadCustomBossRooms();
+        static void LoadCustomBossPools();
+        /// @brief Initializes and Shuffles custom boss pools
+        static void InitCustomBossPools(uint32_t seed);
         /// @brief parses the entity's bossid attribute and patches it's value, so the game's parser can automatically handle it.
         static void PatchEntityBossId(xml_document<char>& doc, xml_node<char>& node, XMLAttributes& entity);
         static void ClearPersistentGameData();
         static void SavePersistentGameData(uint32_t saveSlot);
         static void LoadPersistentGameData(uint32_t saveSlot);
         /// @brief Saves the custom boss ids used in the GameState using a persistent id (name)
-        static void SaveGameState(const GameStateSaveInfo& info, bool isRerun);
+        static void SaveGameState(const GameStateEx& gameState, const GameStateSaveInfo& info, bool isRerun);
         /// @brief Remaps values tied to a boss id to the new boss ids.
-        static void LoadGameState(const GameStateSaveInfo& info, bool isRerun);
+        static void LoadGameState(GameStateEx& gameState, const GameStateSaveInfo& info, bool isRerun);
         static void DeleteGameState(const GameStateSaveInfo& info, bool isRerun);
         static void ApplyPatches();
         static void AddCustomBossDefeated(uint32_t bossId);
+        static void StoreState(GameStateEx& gameState);
+        static void RestoreState(const GameStateEx& gameState);
+        static void ClearState(GameStateEx& gameState);
     };
 
     static size_t GetNumBosses();
     static uint32_t ToCustomBossId(uint32_t bossId);
     static const EntityConfig_Boss* GetBossConfig(uint32_t bossId);
     static std::optional<uint32_t> GetBossIdByName(const std::string& name);
+    static BossPool_Pool& GetBossPool(uint32_t stageId);
     static bool IsDoubleTroubleBossRoom(const RoomConfig_Room& room);
     static void AddBossDefeated(uint32_t bossId);
     static bool IsBossDefeated(uint32_t bossId);
@@ -139,6 +149,12 @@ inline std::optional<uint32_t> BossManager::GetBossIdByName(const std::string& n
     auto it = map.find(name);
     if (it != map.end()) { return it->second; }
     return std::nullopt;
+}
+
+inline BossPool_Pool& BossManager::GetBossPool(uint32_t stageId)
+{
+    assert(stageId < NUM_STB + BossManager::m_data.customBossPools.size());
+    return stageId >= NUM_STB ? BossManager::m_data.customBossPools[stageId - NUM_STB] : g_Game->_bossPool._pool[stageId];
 }
 
 inline bool BossManager::IsDoubleTroubleBossRoom(const RoomConfig_Room& room)

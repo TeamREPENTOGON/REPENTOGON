@@ -464,6 +464,45 @@ MOD_EXPORT void L_Entity_ResetWaterClipFlags(Entity* entity) {
 	}
 }
 
+MOD_EXPORT bool L_Entity_GetMinimapIcon(Entity* entity, MinimapIcon* out) {
+	if (MinimapIcon* icon = GetEntityMinimapIcon(*entity); icon && icon->IsValid()) {
+		new (out) MinimapIcon(*icon);
+		return true;
+	}
+	return false;
+}
+
+MOD_EXPORT bool L_Entity_GetMinimapIconOverride(Entity* entity, MinimapIcon* out) {
+	if (EntityPlus* entityPlus = GetEntityPlus(entity); entityPlus && entityPlus->minimapIconOverride.has_value() && entityPlus->minimapIconOverride->IsValid()) {
+		new (out) MinimapIcon(entityPlus->minimapIconOverride.value());
+		return true;
+	}
+	return false;
+}
+
+MOD_EXPORT bool L_Entity_SetMinimapIconOverride(Entity* entity, const char* group, int priority, const char* anim, int frame, const char* modpath) {
+	if (EntityPlus* entityPlus = GetEntityPlus(entity)) {
+		MinimapIcon icon(group, anim, frame, priority, REPENTOGON::GetModByPath(modpath));
+		if (icon.IsValid()) {
+			entityPlus->minimapIconOverride = std::move(icon);
+			return true;
+		}
+	}
+	return false;
+}
+
+MOD_EXPORT void L_Entity_ClearMinimapIconOverride(Entity* entity) {
+	if (EntityPlus* entityPlus = GetEntityPlus(entity)) {
+		entityPlus->minimapIconOverride = std::nullopt;
+	}
+}
+
+MOD_EXPORT void L_Entity_HideMinimapIcon(Entity* entity) {
+	if (EntityPlus* entityPlus = GetEntityPlus(entity)) {
+		entityPlus->minimapIconOverride = MinimapIcon::CreateNullIcon();
+	}
+}
+
 MOD_EXPORT Entity_Player* L_Entity_ToPlayer(Entity* entity) {
 	return entity->ToPlayer();
 }

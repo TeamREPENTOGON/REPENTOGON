@@ -12,6 +12,7 @@
 #include "../MiscFunctions.h"
 #include "../Patches/EntityPlus.h"
 #include "../Patches/ItemSpoofSystem.h"
+#include "../Patches/CustomModManager.h"
 
 namespace EntitySaveStateEx {
 
@@ -40,13 +41,13 @@ constexpr char kEntitySaveStates[] = "EntitySaveStates";
 EntitySaveStateEx* GetEntitySaveStateEx(const uint32_t id, const int type, const bool reset) {
 	if (reset || !ENTITY_SAVE_STATES[id] || ENTITY_SAVE_STATES[id]->GetType() != type) {
 		if (type == ENTITY_PLAYER) {
-			ENTITY_SAVE_STATES[id] = std::make_unique<PlayerSaveStateEx>();
+			ENTITY_SAVE_STATES[id] = std::make_unique<PlayerSaveStateEx>(type);
 		} else if (type == ENTITY_FAMILIAR) {
-			ENTITY_SAVE_STATES[id] = std::make_unique<FamiliarSaveStateEx>();
+			ENTITY_SAVE_STATES[id] = std::make_unique<FamiliarSaveStateEx>(type);
 		} else if (type == ENTITY_PICKUP) {
-			ENTITY_SAVE_STATES[id] = std::make_unique<PickupSaveStateEx>();
+			ENTITY_SAVE_STATES[id] = std::make_unique<PickupSaveStateEx>(type);
 		} else {
-			ENTITY_SAVE_STATES[id] = nullptr;
+			ENTITY_SAVE_STATES[id] = std::make_unique<EntitySaveStateEx>(type);
 		}
 	}
 	return ENTITY_SAVE_STATES[id].get();
@@ -55,9 +56,78 @@ EntitySaveStateEx* GetEntitySaveStateEx(const uint32_t id, const int type, const
 }  // namespace
 
 // ----------------------------------------------------------------------------------------------------
+// Entity (Shared)
+
+void EntitySaveStateEx::Save(Entity& entity) {
+	if (EntityPlus* entityPlus = GetEntityPlus(&entity)) {
+		_minimapIconOverride = entityPlus->minimapIconOverride;
+	}
+}
+
+void EntitySaveStateEx::Restore(Entity& entity) {
+	if (EntityPlus* entityPlus = GetEntityPlus(&entity)) {
+		entityPlus->minimapIconOverride = _minimapIconOverride;
+	}
+}
+
+static void SerializeMinimapIcon(const MinimapIcon& icon, rapidjson::Value& node, rapidjson::Document::AllocatorType& allocator) {
+	rapidjson::Value entry(rapidjson::kObjectType);
+	entry.AddMember("group", rapidjson::StringRef(icon.GetGroup().c_str()), allocator);
+	entry.AddMember("animation", rapidjson::StringRef(icon.GetAnimation().c_str()), allocator);
+	entry.AddMember("frame", icon.GetFrame(), allocator);
+	entry.AddMember("priority", icon.GetPriority(), allocator);
+	if (!icon.GetModID().empty()) {
+		entry.AddMember("mod", rapidjson::StringRef(icon.GetModID().c_str()), allocator);
+	}
+	node.AddMember("minimapIconOverride", entry, allocator);
+}
+void EntitySaveStateEx::Serialize(rapidjson::Value& node, rapidjson::Document::AllocatorType& allocator) {
+	if (_minimapIconOverride.has_value()) {
+		SerializeMinimapIcon(*_minimapIconOverride, node, allocator);
+	}
+}
+
+static std::optional<MinimapIcon> DeserializeMinimapIcon(const rapidjson::Value& node) {
+	if (!node.HasMember("minimapIconOverride") || !node["minimapIconOverride"].IsObject())
+		return std::nullopt;
+
+	auto& jsonIcon = node["minimapIconOverride"];
+	const bool valid = jsonIcon.HasMember("group") && jsonIcon["group"].IsString()
+		&& jsonIcon.HasMember("animation") && jsonIcon["animation"].IsString()
+		&& jsonIcon.HasMember("frame") && jsonIcon["frame"].IsInt()
+		&& jsonIcon.HasMember("priority") && jsonIcon["priority"].IsInt();
+
+	if (!valid) return std::nullopt;
+
+	ModEntry* mod = nullptr;
+
+	if (jsonIcon.HasMember("mod")) {
+		if (jsonIcon["mod"].IsString()) {
+			std::string modid = jsonIcon["mod"].GetString();
+			mod = GetModByXMLDataID(modid);
+		}
+		if (!mod) {
+			return std::nullopt;
+		}
+	}
+
+	MinimapIcon icon(jsonIcon["group"].GetString(), jsonIcon["animation"].GetString(), jsonIcon["frame"].GetInt(), jsonIcon["priority"].GetInt(), mod);
+
+	if (icon.IsValid()) {
+		return icon;
+	}
+	return std::nullopt;
+}
+void EntitySaveStateEx::Deserialize(const rapidjson::Value& node) {
+	_minimapIconOverride = DeserializeMinimapIcon(node);
+}
+
+// ----------------------------------------------------------------------------------------------------
 // EntityPlayer
 
 void PlayerSaveStateEx::Save(Entity& entity) {
+	EntitySaveStateEx::Save(entity);
+
 	Entity_Player* player = entity.ToPlayer();
 	if (!player) return;
 
@@ -76,6 +146,8 @@ void PlayerSaveStateEx::Save(Entity& entity) {
 }
 
 void PlayerSaveStateEx::Restore(Entity& entity) {
+	EntitySaveStateEx::Restore(entity);
+
 	Entity_Player* player = entity.ToPlayer();
 	if (!player) return;
 
@@ -87,6 +159,8 @@ void PlayerSaveStateEx::Restore(Entity& entity) {
 }
 
 void PlayerSaveStateEx::Serialize(rapidjson::Value& node, rapidjson::Document::AllocatorType& allocator) {
+	EntitySaveStateEx::Serialize(node, allocator);
+
 	if (_mainTwinIndex > -1) {
 		node.AddMember("mainTwinIndex", _mainTwinIndex, allocator);
 	}
@@ -102,6 +176,8 @@ void PlayerSaveStateEx::Serialize(rapidjson::Value& node, rapidjson::Document::A
 }
 
 void PlayerSaveStateEx::Deserialize(const rapidjson::Value& node) {
+	EntitySaveStateEx::Deserialize(node);
+
 	if (node.HasMember("mainTwinIndex") && node["mainTwinIndex"].IsInt()) {
 		_mainTwinIndex = node["mainTwinIndex"].GetInt();
 	} else {
@@ -122,20 +198,24 @@ void PlayerSaveStateEx::Deserialize(const rapidjson::Value& node) {
 // EntityFamiliar (stub)
 
 void FamiliarSaveStateEx::Save(Entity& entity) {
-	//Entity_Familiar* familiar = entity.ToFamiliar();
-	//if (!familiar) return;
+	EntitySaveStateEx::Save(entity);
 }
 void FamiliarSaveStateEx::Restore(Entity& entity) {
-	//Entity_Familiar* familiar = entity.ToFamiliar();
-	//if (!familiar) return;
+	EntitySaveStateEx::Restore(entity);
 }
-void FamiliarSaveStateEx::Serialize(rapidjson::Value& node, rapidjson::Document::AllocatorType& allocator) {}
-void FamiliarSaveStateEx::Deserialize(const rapidjson::Value& node) {}
+void FamiliarSaveStateEx::Serialize(rapidjson::Value& node, rapidjson::Document::AllocatorType& allocator) {
+	EntitySaveStateEx::Serialize(node, allocator);
+}
+void FamiliarSaveStateEx::Deserialize(const rapidjson::Value& node) {
+	EntitySaveStateEx::Deserialize(node);
+}
 
 // ----------------------------------------------------------------------------------------------------
 // EntityPickup
 
 void PickupSaveStateEx::Save(Entity& entity) {
+	EntitySaveStateEx::Save(entity);
+
 	Entity_Pickup* pickup = entity.ToPickup();
 	if (!pickup) return;
 
@@ -144,6 +224,8 @@ void PickupSaveStateEx::Save(Entity& entity) {
 	}
 }
 void PickupSaveStateEx::Restore(Entity& entity) {
+	EntitySaveStateEx::Restore(entity);
+
 	Entity_Pickup* pickup = entity.ToPickup();
 	if (!pickup) return;
 
@@ -151,12 +233,18 @@ void PickupSaveStateEx::Restore(Entity& entity) {
 		pickupPlus->canRerollOverride = _canRerollOverride;
 	}
 }
+
 void PickupSaveStateEx::Serialize(rapidjson::Value& node, rapidjson::Document::AllocatorType& allocator) {
+	EntitySaveStateEx::Serialize(node, allocator);
+
 	if (_canRerollOverride.has_value()) {
 		node.AddMember("canRerollOverride", *_canRerollOverride, allocator);
 	}
 }
+
 void PickupSaveStateEx::Deserialize(const rapidjson::Value& node) {
+	EntitySaveStateEx::Deserialize(node);
+
 	if (node.HasMember("canRerollOverride") && node["canRerollOverride"].IsBool()) {
 		_canRerollOverride = node["canRerollOverride"].GetBool();
 	} else {
@@ -166,6 +254,25 @@ void PickupSaveStateEx::Deserialize(const rapidjson::Value& node) {
 
 // ----------------------------------------------------------------------------------------------------
 // General Handling
+
+EntitySaveStateEx* GetEntity(EntitySaveState& state) {
+	if (std::optional<uint32_t> essmid = EntitySaveStateManagement::EntitySaveState_GetHijackID(state)) {
+		return GetEntitySaveStateEx(*essmid, state.type, /*reset=*/false);
+	}
+	return nullptr;
+}
+
+PlayerSaveStateEx* GetPlayer(EntitySaveState& state) {
+	return dynamic_cast<PlayerSaveStateEx*>(GetEntity(state));
+}
+
+FamiliarSaveStateEx* GetFamiliar(EntitySaveState& state) {
+	return dynamic_cast<FamiliarSaveStateEx*>(GetEntity(state));
+}
+
+PickupSaveStateEx* GetPickup(EntitySaveState& state) {
+	return dynamic_cast<PickupSaveStateEx*>(GetEntity(state));
+}
 
 void CopySaveStates(const std::vector<std::pair<uint32_t, uint32_t>>& idsToCopy) {
 	for (const auto [sourceId, targetId] : idsToCopy) {

@@ -11,6 +11,8 @@
 #include "XMLData.h"
 #include "AchievementsStuff.h"
 #include "HookSystem.h"
+#include "MinimapPatches.h"
+#include "CustomModManager.h"
 
 namespace EntityConfigEx {
 
@@ -112,6 +114,24 @@ void EntityEx::Parse(const EntityConfig_Entity& entity, const XMLAttributes& xml
 	ParseOverrideBooleanAttribute(xml, "boomerang", pickupBoomerangOverride_);
 	ParseOverrideBooleanAttribute(xml, "isactiveenemy", isActiveEnemyOverride_);
 	ParseOverrideBooleanAttribute(xml, "nosplit", noSplitOverride_);
+
+	if (xml.count("minimapiconanim") && xml.count("minimapicongroup") && xml.count("minimapiconpriority") && xml.count("sourceid")) {
+		const std::string& anim = xml.at("minimapiconanim");
+		const std::string& group = xml.at("minimapicongroup");
+		int priority = std::atoi(xml.at("minimapiconpriority").c_str());
+		int frame = 0;
+
+		if (xml.count("minimapiconframe")) {
+			frame = std::atoi(xml.at("minimapiconframe").c_str());
+		}
+
+		const std::string modid = xml.at("sourceid");
+		ModEntry* mod = GetModByXMLDataID(modid);
+		MinimapIcon icon(group, anim, frame, priority, mod);
+		if (icon.IsValid()) {
+			AddEntityMinimapIcon(entity.id, entity.variant, entity.subtype, std::move(icon));
+		}
+	}
 }
 
 void PlayerEx::Parse(const EntityConfig_Player& player, const XMLAttributes& xml) {

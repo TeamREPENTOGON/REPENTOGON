@@ -7,10 +7,14 @@ ffi.cdef [[
     int L_EntityConfig_GetEdenHairCount();
     const char* L_EntityConfig_GetEdenHair(int);
     struct EntityConfigBoss* L_EntityConfig_GetBoss(int);
+    bool L_EntityConfig_GetMinimapIcon(int, int, int, struct MinimapIcon*);
+    bool L_EntityConfig_SetMinimapIcon(int, int, int, const char*, int, const char*, int, const char*);
+    void L_EntityConfig_HideMinimapIcon(int, int, int);
 ]]
 
 local repentogon = ffidll
 local ffi = ffi
+local GetModId = _CBindings.GetModId
 
 EntityConfig = {
     GetBaby = function(id)
@@ -54,5 +58,42 @@ EntityConfig = {
     end,
     GetMaxBossID = function()
         return repentogon.L_EntityConfig_GetBossCount() - 1
-    end
+    end,
+    GetMinimapIcon = function(id, variant, subType)
+        id = ffichecks.checkinteger(1, id)
+        local icon = ffi.new("struct MinimapIcon")
+        if repentogon.L_EntityConfig_GetMinimapIcon(id, ffichecks.optnumber(variant, -1), ffichecks.optnumber(subType, -1), icon) then
+            return icon
+        end
+    end,
+    SetMinimapIcon = function(id, variant, subType, group, priority, anim, frame, mod)
+        id = ffichecks.checkinteger(1, id)
+        variant = ffichecks.checkinteger(2, variant)
+        subType = ffichecks.checkinteger(3, subType)
+        group = ffichecks.checkstring(4, group)
+        priority = ffichecks.checkinteger(5, priority)
+        anim = ffichecks.checkstring(6, anim)
+        if anim == "" then
+            ffichecks.argerror(6, "Animation name must be non-empty")
+        end
+        frame = ffichecks.checkinteger(7, frame)
+        if frame < 0 then
+            ffichecks.argerror(7, "Invalid animation frame")
+        end
+        local modid = nil
+        if type(mod) == "table" then
+            modid = GetModId(mod)
+        elseif mod then
+            ffichecks.argerror(8, "Expected a Mod Reference table, got " .. type(mod))
+        end
+        if not repentogon.L_EntityConfig_SetMinimapIcon(id, variant, subType, group, priority, anim, frame, modid) then
+            error("Failed to load icon\n", 2)
+        end
+    end,
+    HideMinimapIcon = function(id, variant, subType)
+        id = ffichecks.checkinteger(1, id)
+        variant = ffichecks.checkinteger(2, variant)
+        subType = ffichecks.checkinteger(3, subType)
+        repentogon.L_EntityConfig_HideMinimapIcon(id, variant, subType)
+    end,
 }

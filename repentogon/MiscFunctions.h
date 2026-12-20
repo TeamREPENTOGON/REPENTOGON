@@ -4,6 +4,7 @@
 #include <IsaacRepentance.h>
 #include <Windows.h>
 
+#include <iterator>
 #include <filesystem>
 #include <chrono>
 #include <iomanip>
@@ -15,6 +16,7 @@
 #include <array>
 #include <string_view>
 #include <charconv>
+#include <utility>
 #include "Utils/StringUtils.h"
 
 extern std::string GetUserPath();
@@ -127,6 +129,19 @@ namespace REPENTOGON {
 		ChangeWindowTitle(newText);
 		LoadingScreen::SetStatus(text);
 	}
+
+    template <typename It, typename Rng>
+    static void RandomShuffle(Rng& rng, It first, It last)
+    {
+        using Diff = typename std::iterator_traits<It>::difference_type;
+        Diff length = last - first;
+
+        for (Diff idx = length - 1; idx >= 1; --idx)
+        {
+            Diff shuffleIdx = rng.Next() % (idx + 1);
+            std::swap(first[idx], first[shuffleIdx]);
+        }
+    }
 
 	static std::string GetRGONGfxAbsolutePath(const char* relpath) {
 		DWORD len = GetCurrentDirectoryW(0, nullptr);
@@ -265,6 +280,67 @@ namespace REPENTOGON {
 		}
 
 		return paths;
+	}
+
+	// Given the path to any file under a mod's folder, returns the name of the mod folder.
+	// Returns an empty string if the path does not refer to a mod file.
+	static std::string GetModRootDirectory(const std::string& pathstr) {
+		if (pathstr.empty()) {
+			return "";
+		}
+
+		const std::filesystem::path modsRoot(__ptr_g_ModsDirectory);
+		std::filesystem::path current(pathstr);
+
+		std::error_code err;
+		if (std::filesystem::equivalent(current, modsRoot, err) || err) {
+			return "";
+		}
+
+		while (true) {
+			const std::filesystem::path parent = current.parent_path();
+			if (parent == current || parent.empty()) {
+				break;
+			}
+
+			if (std::filesystem::equivalent(parent, modsRoot, err)) {
+				if (std::filesystem::is_directory(current, err)) {
+					return current.filename().string();
+				}
+				break;
+			} else if (err) {
+				break;
+			}
+
+			current = parent;
+		}
+
+		return "";
+	}
+
+	// Returns the ModEntry corresponding to a filepath to any of its files.
+	// Returns nullptr if the path could not be mapped to any mod, or if the mod is disabled.
+	static ModEntry* GetModByPath(const std::string& pathstr) {
+		const std::string moddir = StringToLower(GetModRootDirectory(pathstr));
+
+		if (moddir.empty()) {
+			return nullptr;
+		}
+
+		for (ModEntry* mod : g_Manager->GetModManager()->_mods) {
+			if (StringToLower(mod->_directory) == moddir) {
+				return mod->_enabled ? mod : nullptr;
+			}
+		}
+
+		return nullptr;
+	}
+
+	static ModEntry* GetModByPath(const char* pathstr) {
+		if (pathstr == nullptr) {
+			return nullptr;
+		}
+		return GetModByPath(std::string(pathstr));
 	}
 
 	namespace Lua

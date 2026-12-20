@@ -60,4 +60,13 @@ namespace REPENTOGON
 
         return std::nullopt;
     }
+
+	static std::string StringToLower(std::string str)
+	{
+		if (!str.empty())
+		{
+			std::transform(str.begin(), str.end(), str.begin(), [](unsigned char c) { return std::tolower(c); });
+		}
+		return str;
+	}
 }

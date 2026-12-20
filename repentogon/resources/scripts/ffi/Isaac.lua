@@ -71,6 +71,7 @@ ffi.cdef [[
     int L_Isaac_WorldToMenuPosition(int, struct Vector*, struct Vector*);
     int L_Isaac_GetAchievementIdByName(const char*);
     int L_Isaac_GetPoolIdByName(const char*);
+    int L_Isaac_GetStageIdByName(const char*);
     void L_Isaac_SetCurrentFloorMusic(int);
     void L_Isaac_SetCurrentFloorBackdrop(int);
     void L_Isaac_SetCurrentFloorName(const char*);
@@ -118,6 +119,10 @@ ffi.cdef [[
     void L_Isaac_RemoveModData(int);
     void L_Isaac_SetBuiltInCallbackState(int, bool);
     bool L_Isaac_GetBuiltInCallbackState(int);
+
+    int L_Level_RegisterCustomOffGridRoomIndex(const char*, bool);
+    const char* L_Level_GetCustomOffGridRoomName(int);
+    int L_Level_GetCustomOffGridRoomIndex(const char*);
 ]]
 
 local ffi = ffi
@@ -395,6 +400,23 @@ local isaac = {
         name = ffichecks.checkstring(1, name)
         local result = repentogon.L_Isaac_GetCurseIdByName(name) return result
     end,
+    GetCustomOffGridRoomIndex = function(name)
+        name = ffichecks.checkstring(1, name)
+        local result = repentogon.L_Level_GetCustomOffGridRoomIndex(name)
+        if result == 0 then
+            return nil
+        end
+        return result
+    end,
+    GetCustomOffGridRoomName = function(idx)
+        idx = ffichecks.checkinteger(1, idx)
+        local result = repentogon.L_Level_GetCustomOffGridRoomName(idx)
+        if not result then
+            return nil
+        end
+        result = ffi.string(result)
+        return result
+    end,
     GetEntityTypeByName = function(name)
         name = ffichecks.checkstring(1, name)
         local result = repentogon.L_Isaac_GetEntityTypeByName(name) return result
@@ -568,6 +590,10 @@ local isaac = {
         repentogon.L_Isaac_GetRoomEntities()
         return ffichecks.entityresults()
     end,
+    GetStageIdByName = function(name)
+        name = ffichecks.checkstring(1, name)
+        local result = repentogon.L_Isaac_GetStageIdByName(name) return result
+    end,
     GetString = function(category, key)
         category = ffichecks.checkstring(1, category)
         key = ffichecks.checkstring(2, key)
@@ -609,6 +635,16 @@ local isaac = {
     end,
     RGON_GetChangelog = function()
         local result = ffi.string(repentogon.L_Isaac_GetChangelog()) return result
+    end,
+    RegisterCustomOffGridRoomIndex = function(name, persistent)
+        name = ffichecks.checkstring(1, name)
+        if #name == 0 then
+            ffichecks.argerror(1, "Name must be non-empty")
+        elseif #name > 1024 then
+            ffichecks.argerror(1, "Name is too long")
+        end
+        local result = repentogon.L_Level_RegisterCustomOffGridRoomIndex(name, ffichecks.optboolean(persistent, false))
+        return result
     end,
     RegisterMod = function(mod, name, apiVersion)
         name = ffichecks.checkstring(2, name)

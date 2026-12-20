@@ -2,6 +2,7 @@
 #include "ASMDefinition.h"
 #include "ASMPatcher.hpp"
 #include "../ASMPatches.h"
+#include "../Stages/StageManager.h"
 
 #include "ASMLevel.h"
 #include "../../LuaInterfaces/Level.h"

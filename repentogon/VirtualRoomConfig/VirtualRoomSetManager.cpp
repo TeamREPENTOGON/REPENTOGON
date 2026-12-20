@@ -1,6 +1,7 @@
 #include "VirtualRoomSetManager.h"
 
 #include "Log.h"
+#include "../Patches/Stages/StageManager.h"
 #include "../RoomConfigUtility.h"
 #include "../MiscFunctions.h"
 #include "../LuaClasses.h"
@@ -11,6 +12,7 @@
 #include <fstream>
 #include <unordered_set>
 #include <tuple>
+#include "../Patches/Stages/StageManager.h"
 
 #undef ERROR
 
@@ -179,8 +181,7 @@ static void FilterRooms(std::vector<RoomConfig_Room*>& buffer, _VirtualRoomSet& 
 
 /// @brief Loads the vanilla room set, if it has not already been loaded.
 static void try_init_vanilla_room_set(uint32_t stageId, int mode);
-/// @brief Commits the placement of room in the vanilla RoomConfig system,
-/// as if it were part of the room set.
+/// @brief Commits the placement of room in the room set (vanilla or custom).
 ///
 /// Details:
 /// - Initializes the StageID and Mode of all placed rooms.
@@ -240,7 +241,7 @@ static bool WriteDB(const std::string& filePath, uint32_t gameChecksum, RestoreR
 
 static size_t get_num_stages()
 {
-	return NUM_STB;
+	return StageManager::GetNumStages();
 }
 
 static int normalize_mode(int mode)
@@ -474,6 +475,9 @@ static RoomConfig_Room* add_room(const RoomConfig_Room& room, bool isRestored)
 
 static void try_init_vanilla_room_set(uint32_t stageId, int mode)
 {
+	if (stageId >= NUM_STB)
+		return;
+
 	RoomConfig& roomConfig = *g_Game->GetRoomConfig();
 	auto& vanillaRoomSet = roomConfig._stages[stageId]._rooms[mode];
 	if (!vanillaRoomSet._loaded)
@@ -484,32 +488,28 @@ static void try_init_vanilla_room_set(uint32_t stageId, int mode)
 
 static void commit_room_set_insertion(_VirtualRoomSet& virtualSet, size_t begin, size_t end, uint32_t stageId, int mode)
 {
-	RoomConfig& roomConfig = *g_Game->GetRoomConfig();
-	auto& vanillaRoomSet = roomConfig._stages[stageId]._rooms[mode];
-
 	for (size_t i = begin; i < end; i++)
 	{
 		RoomConfig_Room& room = *virtualSet[i];
 		room.StageId = stageId;
 		room.Mode = mode;
-        auto* variantSet = get_variant_set(stageId, mode, room.Type);
+		auto* variantSet = get_variant_set(stageId, mode, room.Type);
 		room.Variant = variantSet->AddUnique(room.originalVariant);
 	}
 }
 
 size_t VirtualRoomSetManager::detail::AddStbRooms(VirtualRoomSet& virtualSet, const std::string& fileName)
 {
-    std::string fullFileName = "rooms/" + fileName;
     VirtualRoomSet::_VirtualRoomSet& data = virtualSet.get_data();
     size_t first = data.size();
 
     auto loader = virtualSet.LoadRooms();
     auto [stageId, mode] = id_to_stage_mode(virtualSet.m_id);
 
-    ZHL::Log(LOG_INFO_HEADER "Adding Rooms from `/content/%s`\n", fullFileName.c_str());
+    ZHL::Log(LOG_INFO_HEADER "Adding Rooms from `/content/%s`\n", fileName.c_str());
 
     // Find the full expanded filepaths for matching files from ALL enabled mods.
-    auto modfilepaths = REPENTOGON::GetAllModContentPaths(fullFileName);
+    auto modfilepaths = REPENTOGON::GetAllModContentPaths(fileName);
     std::vector<RoomConfigUtility::StbRoomSet> buffer;
     buffer.reserve(modfilepaths.size());
 
@@ -851,6 +851,15 @@ static bool WriteDB(const std::string& filePath, uint32_t gameChecksum, RestoreR
 
 	save.AddMember("Version", DB_VERSION, allocator);
 	save.AddMember("Checksum", gameChecksum, allocator);
+	if (auto& stageOverride = StageManager::GetOverride(slotId); stageOverride.HasOverride())
+	{
+		if (auto* customStage = StageManager::GetStage(stageOverride.GetCustomStageID()); customStage && customStage->IsCustom())
+		{
+			rapidjson::Value v;
+			v.SetString(customStage->GetName().c_str(), customStage->GetName().length(), allocator);
+			save.AddMember("CustomStage", v, allocator);
+		}
+	}
 	save.AddMember("Rooms", rapidjson::Value(rapidjson::kArrayType), allocator);
 
 	// serialize rooms
@@ -930,6 +939,25 @@ static bool ReadDB(const std::string& filePath, uint32_t gameChecksum, RestoreRo
 		return false;
 	}
 
+	if (auto& json_customstage = LogUtility::Json::ReadStringMember(doc, "CustomStage", logContext, true))
+	{
+		if (auto* customStage = StageManager::GetStageByName(json_customstage.value()))
+		{
+			if (customStage->IsCustom())
+			{
+				StageManager::GetOverride(slot).Load(*customStage);
+			}
+			else
+			{
+				ZHL::Log(LOG_ERROR_HEADER "CustomStage value seemingly refers to a vanilla stage: \"%s\"\n", json_customstage.value().c_str());
+			}
+		}
+		else
+		{
+			ZHL::Log(LOG_ERROR_HEADER "CustomStage value does not map to any loaded stage: \"%s\"\n", json_customstage.value().c_str());
+		}
+	}
+
 	auto& json_rooms = LogUtility::Json::GetArrayMember(doc, "Rooms", logContext, false); if (!json_rooms) { return false; } // treat this missing as a parse fail
 
 	// deserialize rooms
@@ -979,7 +1007,7 @@ void VirtualRoomSetManager::TryInitializeSet(uint32_t stageId)
 
 RoomConfig_Room* VirtualRoomSetManager::GetRoomByStageTypeAndVariant_IgnoreStageOverride(uint32_t stage, uint32_t type, uint32_t variant, int mode)
 {
-	GetData().ignoreStageOverride = true;
+	GetData().ignoreStageOverride = StageManager::GetCurrentOverride().IsOverridden(stage);
 	RoomConfig_Room* room = g_Game->GetRoomConfig()->GetRoomByStageTypeAndVariant(stage, type, variant, mode);
 	GetData().ignoreStageOverride = false;
 	return room;
@@ -987,7 +1015,7 @@ RoomConfig_Room* VirtualRoomSetManager::GetRoomByStageTypeAndVariant_IgnoreStage
 
 RoomConfig_Room* VirtualRoomSetManager::GetRandomRoom_IgnoreStageOverride(uint32_t seed, bool reduceWeight, int stage, int roomType, int roomShape, uint32_t minVariant, int maxVariant, int minDifficulty, int maxDifficulty, uint32_t* requiredDoors, uint32_t roomSubtype, int mode)
 {
-	GetData().ignoreStageOverride = true;
+	GetData().ignoreStageOverride = StageManager::GetCurrentOverride().IsOverridden(stage);
 	RoomConfig_Room* room = g_Game->GetRoomConfig()->GetRandomRoom(seed, reduceWeight, stage, roomType, roomShape, minVariant, maxVariant, minDifficulty, maxDifficulty, requiredDoors, roomSubtype, mode);
 	GetData().ignoreStageOverride = false;
 	return room;
@@ -1176,10 +1204,12 @@ HOOK_METHOD(RoomConfig, ResetRoomWeights, (uint32_t Stage, int Mode) -> void)
 
 HOOK_METHOD(RoomConfig, LoadStageBinary, (uint32_t Stage, uint32_t Mode) -> void)
 {
-    if (Stage < NUM_STB)
-    {
-        super(Stage, Mode);
-    }
+	if (Stage >= NUM_STB)
+	{
+		return;
+	}
+
+	super(Stage, Mode);
 
 	// recommit all insertions
 	Mode = normalize_mode(Mode);
@@ -1189,11 +1219,19 @@ HOOK_METHOD(RoomConfig, LoadStageBinary, (uint32_t Stage, uint32_t Mode) -> void
 
 HOOK_METHOD(RoomConfig, GetRoomByStageTypeAndVariant, (unsigned int stage, unsigned int type, unsigned int variant, int mode) -> RoomConfig_Room*)
 {
+	if (!GetData().ignoreStageOverride)
+	{
+		if (auto& stageOverride = StageManager::GetCurrentOverride(); stageOverride.IsOverridden(stage))
+		{
+			stage = stageOverride.GetCustomStageID();
+		}
+	}
+
 	RoomConfig_Room* room = nullptr;
-    if (stage < NUM_STB)
-    {
-        room = super(stage, type, variant, mode);
-    }
+	if (stage < NUM_STB)
+	{
+		room = super(stage, type, variant, mode);
+	}
 
 	if (!room)
 	{
@@ -1210,17 +1248,32 @@ HOOK_METHOD(RoomConfig, GetRoomByStageTypeAndVariant, (unsigned int stage, unsig
 
 HOOK_METHOD(RoomConfig, GetRooms, (int stage, int type, int shape, int minVariant, int maxVariant, int minDifficulty, int maxDifficulty, unsigned int* doors, unsigned int subtype, int mode) -> RoomConfigRoomPtrVector)
 {
-	RoomConfigRoomPtrVector rooms;
-    if (stage < NUM_STB)
-    {
-        rooms = super(stage, type, shape, minVariant, maxVariant, minDifficulty, maxDifficulty, doors, subtype, mode);
-    }
+	if (!GetData().ignoreStageOverride)
+	{
+		if (auto& stageOverride = StageManager::GetCurrentOverride(); stageOverride.IsOverridden(stage))
+		{
+			stage = stageOverride.GetCustomStageID();
+		}
+	}
 
+	RoomConfigRoomPtrVector rooms;
+	if (stage < NUM_STB)
+	{
+		rooms = super(stage, type, shape, minVariant, maxVariant, minDifficulty, maxDifficulty, doors, subtype, mode);
+	}
 	mode = normalize_mode(mode);
 	_VirtualRoomSet& virtualSet = GetVirtualRoomSet(stage, mode);
 	FilterRooms(rooms, virtualSet, type, shape, minVariant, maxVariant, minDifficulty, maxDifficulty, *doors, subtype);
 
 	return rooms;
+}
+
+HOOK_METHOD(RoomConfig, GetRandomRoomFromOptionalStage, (uint32_t seed, bool reduceWeight, int stage1, int stage2, int type, int shape, int unusedMinVariant, int unusedMaxVariant, int minDifficulty, int maxDifficulty, uint32_t* doors, int subtype, int unusedMode) -> RoomConfig_Room*) {
+	RoomConfig_Room* room = super(seed, reduceWeight, stage1, stage2, type, shape, unusedMinVariant, unusedMaxVariant, minDifficulty, maxDifficulty, doors, subtype, unusedMode);
+	if (!room && StageManager::GetCurrentOverride().IsOverridden(stage2)) {
+		return VirtualRoomSetManager::GetRandomRoom_IgnoreStageOverride(seed, reduceWeight, stage2, type, shape, 0, -1, minDifficulty, maxDifficulty, doors, subtype, -1);
+	}
+	return room;
 }
 
 HOOK_STATIC(Level, write_room_config, (RoomConfig_Room* roomConfig, GameStateRoomConfig* gameStateRoom, std_deque_RoomConfigRoom* deque) -> void, __stdcall)
