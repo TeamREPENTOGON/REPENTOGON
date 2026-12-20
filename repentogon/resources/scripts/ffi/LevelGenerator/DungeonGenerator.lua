@@ -120,8 +120,10 @@ DungeonGeneratorMT = {
             ffichecks.argerror(optidx, string.format("invalid Doors value %d", doors))
         end
 
-        local subType = ExtractOption(opt, "SubType", 0)
-        if subType < -1 then
+        local subType = ExtractOption(opt, "SubType", nil)
+        if not subType then
+            subType = -2  -- Special cside value for "unspecified"
+        elseif subType < -1 then
             ffichecks.argerror(optidx, string.format("invalid SubType %d", subType))
         end
 

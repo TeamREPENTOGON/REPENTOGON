@@ -860,6 +860,51 @@ MOD_EXPORT DungeonGeneratorRoom* L_DungeonGenerator_PlaceRoom(DungeonGenerator* 
 	return generator->TryPlaceRoom(coords, doors, room, explicit_doors);
 }
 
+static int RollTreasureRoomSubType(RNG& rng) {
+	const bool hasPayToWin = g_Game->GetPlayerManager()->AnyoneHasTrinket(TRINKET_PAY_TO_WIN);
+	const int horseshoeMult = g_Game->GetPlayerManager()->GetTrinketMultiplier(TRINKET_GOLDEN_HORSE_SHOE);
+	bool isDoubleItem = false;
+
+	if (rng.RandomInt(100) == 0) {
+		isDoubleItem = true;
+	} else if (horseshoeMult > 0) {
+		isDoubleItem = horseshoeMult >= 100 || rng.RandomInt(100 / horseshoeMult) < 15;
+	}
+
+	return isDoubleItem + hasPayToWin * 2;
+}
+
+static int RollShopSubType(RNG& rng) {
+	const bool hasTaintedKeeper = g_Game->GetPlayerManager()->FirstPlayerByType(PLAYER_KEEPER_B);
+
+	const int rareShopRoll = rng.RandomInt(256);
+	if (rareShopRoll == 0) {
+		// Rare Shop (bad)
+		return hasTaintedKeeper ? 111 : 11;
+	}
+
+	auto& pgd = *g_Manager->GetPersistentGameData();
+	const int upgrade1 = 1 + pgd.Unlocked((int)eAchievement::STORE_UPGRADE_LV1) + pgd.Unlocked((int)eAchievement::STORE_UPGRADE_LV3);
+	const int upgrade2 = 1 + pgd.Unlocked((int)eAchievement::STORE_UPGRADE_LV2) + pgd.Unlocked((int)eAchievement::STORE_UPGRADE_LV4);
+
+	int subtype = upgrade1 + upgrade2 - 2;
+
+	if (g_Game->IsHardMode() && rng.RandomInt(2) == 1) {
+		subtype = rng.RandomInt(upgrade1) + rng.RandomInt(upgrade2);
+	}
+
+	if (rareShopRoll == 1 && subtype > 1) {
+		// Rare Shop (good)
+		subtype = 10;
+	}
+
+	if (hasTaintedKeeper) {
+		subtype += 100;
+	}
+
+	return subtype;
+}
+
 // Computes the appropriate default difficulty range used by the game for placing normal rooms.
 static std::pair<int, int> ComputeDefaultDifficultyRange() {
 	const bool isHard = g_Game->IsHardMode();
@@ -888,15 +933,14 @@ static std::pair<int, int> ComputeDefaultDifficultyRange() {
 
 MOD_EXPORT DungeonGeneratorRoom* L_DungeonGenerator_PlaceRandomRoom(DungeonGenerator* generator, int idx, int stage, int roomType, int roomShape, int minVariant, int maxVariant, int minDifficulty, int maxDifficulty, int doors, int subtype, int mode) {
 	if (stage < 0) {
-		stage = RoomConfig::GetStageID(generator->level->_stage, generator->level->_stageType, -1);
-		if (StageManager::GetCurrentOverride().IsOverridden(stage)) {
-			stage = StageManager::GetCurrentOverride().GetCustomStageID();
-		}
+		stage = StageManager::GetCurrentStageId();
 	}
+
+	const bool greedModeRoom = mode == 1 || (mode == -1 && g_Game->IsGreedMode());
 
 	if (minDifficulty < 0 || maxDifficulty < 0) {
 		// Difficulty was not specified. Pick default based on other parameters.
-		if (roomType != ROOM_DEFAULT || mode == 1 || (mode == -1 && g_Game->IsGreedMode())) {
+		if (roomType != ROOM_DEFAULT || greedModeRoom) {
 			minDifficulty = 1;
 			maxDifficulty = 10;
 		} else if (subtype > 0 || maxVariant > -1) {
@@ -907,6 +951,29 @@ MOD_EXPORT DungeonGeneratorRoom* L_DungeonGenerator_PlaceRandomRoom(DungeonGener
 			auto [dmin, dmax] = ComputeDefaultDifficultyRange();
 			minDifficulty = dmin;
 			maxDifficulty = dmax;
+		}
+	}
+
+	if (subtype == -2) {
+		// Subtype was not specified. Pick appropriate default per room type.
+		if (roomType == ROOM_SHOP) {
+			subtype = greedModeRoom ? -1 : RollShopSubType(*generator->rng);
+		} else if (roomType == ROOM_TREASURE) {
+			subtype = RollTreasureRoomSubType(*generator->rng);
+		} else if (roomType == ROOM_SECRET_EXIT) {
+			subtype = std::clamp((int)std::ceil(g_Game->_stage / 2), 1, 3);
+		} else if (roomType == ROOM_MINIBOSS || roomType == ROOM_SUPERSECRET) {
+			subtype = -1;
+		} else if (roomType == ROOM_BOSS) {
+			subtype = g_Game->_bossPool.GetBossId(g_Game->_stage, g_Game->_stageType, generator->rng);
+		} else if (roomType == ROOM_ARCADE && g_Game->GetPlayerManager()->FirstBirthrightOwner(PLAYER_CAIN)) {
+			subtype = 1;
+		} else if (roomType == ROOM_CHALLENGE && g_Game->_bossChallenge) {
+			subtype = 1;
+		} else if (roomType == ROOM_CURSE && g_Game->GetPlayerManager()->FirstCollectibleOwner(COLLECTIBLE_VOODOO_HEAD, &generator->rng, true)) {
+			subtype = 1;
+		} else {
+			subtype = 0;
 		}
 	}
 
