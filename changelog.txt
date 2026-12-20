@@ -3,6 +3,9 @@ Welcome to PROJECT BABYLON!
 * We have rewritten the entire API from scratch. Everything will run much faster!
 /newline/
 Added:
+* Added support for Custom Bosses in `bossportraits.xml`!
+* Custom Stages can now be defined in `stages.xml`!
+* `bosspools.xml` supports custom bosses and custom stages (both by name)
 * ModCallbacks:
 	- MC_PRE_SELECT_AMBUSH/GREED_WAVE(RoomConfig_Room, seed)
 		Return a different RoomConfig_Room to change the wave layout
@@ -25,19 +28,46 @@ Added:
 		Can be used to override whether or not the entity should be saved.
 	- MC_ENTITY_SAVE(Entity)
 	- MC_ENTITY_RESTORE(Entity)
-    - MC_GET_BOSS_MUSIC(int bossID, bool isClear)
+	- MC_GET_BOSS_MUSIC(int bossID, bool isClear)
+	- MC_LEVEL_GENERATOR_PARAMS(LevelGeneratorParams, RNG, LevelStage, StageType, StbType, FloorNum)
+		Allows requesting adjustments to level generation before it happens.
+		Supports various things like “size” adjustments, which special rooms can or cannot spawn.
+		Also allows mods to provide RoomConfigRooms, and we will attempt to generate/find a dead end to place them at.
+	- MC_PRE_GENERATE_DUNGEON(DungeonGenerator, RNG, DungeonType)
+		Enables mods to MANUALLY create level layouts, such as for a Blue Womb-style custom stage.
+		Thanks Thicco Catto and Devilcasters for contributing much of this feature!
 * Isaac:
 	- Added overloads for the ModData functions that accept a custom filename.
-    - GetBossIdByName(string)
+	- GetBossIdByName(string)
+	- GetStageIdByName(string)
+	- RegisterCustomOffGridRoomIndex(string Name, bool Persistent)
+	- GetCustomOffGridRoomName(int Index)
+	- GetCustomOffGridRoomIndex(string Name)
+* Level:
+	- InitializeCustomOffGridRoom(int Index, RoomConfigRoom)
 * Room:
 	- RecomputeRoomBounds()
+* RoomConfig:
+	- GetNumStages()
 * ModReference:
-    - Added overloads for the Data functions that accept a custom filename.
+	- Added overloads for the Data functions that accept a custom filename.
+* EntitySaveState:
+	- GetMinimapIcon()
+	- GetMinimapIconOverride()
+	- SetMinimapIconOverride()
+	- HideMinimapIcon()
+	- ClearMinimapIconOverride()
+* Entity:
+	- GetMinimapIcon()
+	- GetMinimapIconOverride()
+	- SetMinimapIconOverride()
+	- HideMinimapIcon()
+	- ClearMinimapIconOverride()
 * EntityPlayer:
 	- Get/SetFallingSpeed
 	- Get/SetHeadScale
 	- Get/SetBodyScale
-    - TriggerDevilDealTaken(EntityPickup pickup, int paidPrice)
+	- TriggerDevilDealTaken(EntityPickup pickup, int paidPrice)
 * EntityNPC:
 	- GetLootList(bool ShouldAdvance = false)
 		Generic replacement for GetFireplaceLoot and GetShopkeeperLoot that enables LootList for all NPCs.
@@ -47,7 +77,7 @@ Added:
 		Only Fireplaces and Shopkeepers naturally call this function, so if you want to add/modify an NPC's LootList, you should call this once.
 * EntityPickup:
 	- ShouldIgnoreModifiers()
-    - TriggerShopPurchase(EntityPlayer player, int paidPrice)
+	- TriggerShopPurchase(EntityPlayer player, int paidPrice)
 * EntityTear:
 	- Get/SetBackdropType
 		Only works on TearVariant.GRIDENT
@@ -55,36 +85,49 @@ Added:
 	- GetNumEdenHair
 	- GetEdenHair(int ID)
 		Returns the filepath string to the png of the costume, or nil for invalid IDs. The first valid ID is 0.
-    - GetBoss(int bossID)
-    - GetMaxBossID()
+	- GetBoss(int bossID)
+	- GetMaxBossID()
+	- GetMinimapIcon(int Type, int Variant, int SubType)
+	- SetMinimapIcon(int Type, int Variant, int SubType, string Animation, int Frame, string Group, int Priority, ModReference)
+	- HideMinimapIcon(int Type, int Variant, int SubType)
 * Input:
 	- GetActionButtons(int ButtonAction, int ControllerIndex)
 		Returns the button(s) assigned to the specified action for the specified input device (-1 for unmapped/invalid actions).
 	- GetButtonFrame(int button, int ControllerIndex)
 		Returns the animation frame in `(controls_)buttons.anm2` to use for the given button (-1 for invalid buttons).
 * Sprite:
-    - Added optional cycleDuration to SetCustomShader and SetCustomChampionShader
+	- Added optional cycleDuration to SetCustomShader and SetCustomChampionShader
 * LayerState
-    - Added optional cycleDuration to SetCustomShader and SetCustomChampionShader
+	- Added optional cycleDuration to SetCustomShader and SetCustomChampionShader
 * New entities2.xml attributes:
-    - "pickupsound" (pickups)
+	- "pickupsound" (pickups)
+	- "minimapiconanim" & "minimapiconframe" (corresponds to `content/gfx/minimap_icons.anm2`)
+	- "minimapicongroup"
+	- "minimapiconpriority"
 * New items.xml attributes:
-    - "pickupsound"
+	- "pickupsound"
+	- "mapicon" & "effectmapicon" (corresponds to frames the `content/gfx/mapitemicons.anm2` "icons" animation)
+	- "mapiconpriority"
 * Added SaveStateManager class to automatically manage modded save data for the current run.
-* Added support for Custom Bosses in bossportraits.xml
 * Added EntityConfigBoss class.
 * Added EntityConfigBossAlt class.
+* Added MinimapIcon class.
 /newline/
 Modified:
 * ModCallbacks:
 	- Added PickupVariant optional param for MC_PRE/POST_PICKUP_GET_LOOT_LIST & MC_PRE_PICKUP_UPDATE_GHOST_PICKUPS
 	- Changes to the `(Override)Data` of the incoming RoomDescriptor during MC_PRE_NEW_ROOM are now respected
+	- Updated: MC_PRE_LEVEL_SELECT(LevelStage, StageType, StbType, FloorNum, IsNatural)
+		New parameters added to support custom stages.
+		New return table format to directly select a stage by ID: `return { StageID = desired_stage_stbtype, Floor = one_or_two_or_nil }`
+		IsNatural indicates a "normal" selection such as using a trapdoor (as opposed to debug console warps).
 /newline/
 Fixes:
 * Fixed "?" sometimes appearing next to the lives counter unintentionally for custom revive items.
 * Fixed the "effectdamagemult" and "effecttearsmult" items.xml tags not working.
 * Reduced likelihood of crashes during the MC_PRE_NEW_ROOM callback.
 * Fixed sorta-vanilla bug where actives like Bob's Rotten Head or The Candle placed in the pocket slot would not be discharged properly.
+* Prevent lua code from accidentally writing Data onto the game’s “default” RoomDescriptor, which could break Red Key and modded room placement for the rest of the session.
 /newline/
 /versionseparator/
 v1.1.3a -
