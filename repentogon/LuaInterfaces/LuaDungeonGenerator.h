@@ -81,7 +81,7 @@ struct DungeonGenerator {
 
 	bool ValidateFloor();
 
-	void CleanFloor();
+	void CleanFloor(bool keep_custom_off_grid_rooms);
 
 	bool PlaceRoomsInFloor();
 

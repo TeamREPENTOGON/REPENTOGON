@@ -9,6 +9,7 @@
 #include "../Utils/LevelGenUtils.h"
 #include "Room/RoomPlacement.h"
 #include "../Patches/Stages/StageManager.h"
+#include "../Patches/Stages/VirtualGridRooms.h"
 
 static void PrintGeneratorError(const std::string& message) {
     g_Game->GetConsole()->PrintError(message);
@@ -121,7 +122,8 @@ DungeonGenerator::DungeonGenerator(RNG* rng, Level* level, DungeonGenerationType
     this->level_generator._isChapter6 = false; 
     this->level_generator._isStageVoid = false; 
     this->level_generator._isXL = false;
-    
+ 
+	this->CleanFloor(false);  // Should already be clean, but making sure
     this->ResetLevelGenerator();
 }
 
@@ -686,8 +688,12 @@ bool DungeonGenerator::ValidateFloor() {
     return valid;
 }
 
-void DungeonGenerator::CleanFloor() {
-	this->level->reset_room_list(this->reset_lil_portal);
+void DungeonGenerator::CleanFloor(bool keep_custom_off_grid_rooms) {
+	if (keep_custom_off_grid_rooms) {
+		VirtualGridRooms::ResetRoomList_KeepCustomOffGridRooms(this->reset_lil_portal);
+	} else {
+		this->level->reset_room_list(this->reset_lil_portal);
+	}
 
 	for (size_t i = 0; i < 507; i++)
 	{
@@ -706,7 +712,7 @@ void DungeonGenerator::ResetLevelGenerator() {
 }
 
 void DungeonGenerator::Reset() {
-	this->CleanFloor();
+	this->CleanFloor(false);
 
 	this->ResetLevelGenerator();
 
@@ -785,7 +791,7 @@ bool DungeonGenerator::Generate() {
         return false;
     }
 
-    CleanFloor();
+	CleanFloor(true);
 
     if (g_Game->IsGreedMode() || this->generation_type == GREED) {
         int gold_idx = (this->greed_gold_room_index >= 0) ? this->greed_gold_room_index : 85;

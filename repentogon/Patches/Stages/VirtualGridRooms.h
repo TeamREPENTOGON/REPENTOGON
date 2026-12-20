@@ -36,6 +36,8 @@ namespace VirtualGridRooms {
 	RoomDescriptor* GetRoom(const int idx);
 	bool IsPersistentRoom(const int idx);
 
+	void ResetRoomList_KeepCustomOffGridRooms(bool resetLilPortalRoom);
+
     void WriteGameState(const std::string& fileName);
     void ReadGameState(const std::string& fileName);
     void DeleteGameState(const std::string& fileName);

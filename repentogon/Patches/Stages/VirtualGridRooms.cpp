@@ -252,9 +252,15 @@ void SafetyCheckOffGridRoomIdx(int& roomIdx, T& dimension, const int backupRoomI
 // just in case the write/read of the rooms failed somehow. If this ever needed to be replaced it might need to be an ASM patch.
 
 GameState* s_RestoringGameState = nullptr;
+bool s_ResetRoomList_KeepCustomOffGridRooms = false;
 
 HOOK_METHOD(Level, reset_room_list, (bool resetLilPortalRoom) -> void) {
 	super(resetLilPortalRoom);
+
+	if (s_ResetRoomList_KeepCustomOffGridRooms) {
+		s_ResetRoomList_KeepCustomOffGridRooms = false;
+		return;
+	}
 
 	if (resetLilPortalRoom) {
 		s_Rooms.clear();
@@ -276,6 +282,12 @@ HOOK_METHOD(Level, reset_room_list, (bool resetLilPortalRoom) -> void) {
 		SafetyCheckOffGridRoomIdx(state->_lastRoomIdx, state->_lastDimension, g_Game->_startingRoomIdx, 0);
 		SafetyCheckOffGridRoomIdx(state->_roomIdx, state->_dimension, state->_lastRoomIdx, state->_lastDimension);
 	}
+}
+
+void VirtualGridRooms::ResetRoomList_KeepCustomOffGridRooms(bool resetLilPortalRoom) {
+	s_ResetRoomList_KeepCustomOffGridRooms = true;
+	g_Game->GetLevel()->reset_room_list(resetLilPortalRoom);
+	s_ResetRoomList_KeepCustomOffGridRooms = false;
 }
 
 HOOK_METHOD(Level, RestoreGameState, (GameState* state) -> void) {
