@@ -71,6 +71,7 @@ ffi.cdef [[
     int L_Isaac_WorldToMenuPosition(int, struct Vector*, struct Vector*);
     int L_Isaac_GetAchievementIdByName(const char*);
     int L_Isaac_GetPoolIdByName(const char*);
+    int L_Isaac_GetStageIdByName(const char*);
     void L_Isaac_SetCurrentFloorMusic(int);
     void L_Isaac_SetCurrentFloorBackdrop(int);
     void L_Isaac_SetCurrentFloorName(const char*);
@@ -567,6 +568,10 @@ local isaac = {
     GetRoomEntities = function()
         repentogon.L_Isaac_GetRoomEntities()
         return ffichecks.entityresults()
+    end,
+    GetStageIdByName = function(name)
+        name = ffichecks.checkstring(1, name)
+        local result = repentogon.L_Isaac_GetStageIdByName(name) return result
     end,
     GetString = function(category, key)
         category = ffichecks.checkstring(1, category)

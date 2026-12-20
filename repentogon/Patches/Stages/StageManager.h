@@ -487,6 +487,8 @@ private:
 StageOverride& GetOverride(int slot);
 StageOverride& GetCurrentOverride();
 StageConfig* GetCurrentCustomStage();
+int GetCurrentStageId();
+StageConfig* GetCurrentStage();
 bool DisableVanillaQuests();
 
 }  // namespace StageManager

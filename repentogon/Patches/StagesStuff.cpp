@@ -291,9 +291,13 @@ MOD_EXPORT void L_Isaac_SetCurrentFloorName(const char* floorName)
 
 MOD_EXPORT int L_Isaac_GetCurrentStageConfigId()
 {
-	int vanillaStageID = RoomConfig::GetStageID(g_Game->_stage, g_Game->_stageType, -1);
-	if (StageManager::GetCurrentOverride().IsOverridden(vanillaStageID)) {
-		return StageManager::GetCurrentOverride().GetCustomStageID();
+	return StageManager::GetCurrentStageId();
+}
+
+MOD_EXPORT int L_Isaac_GetStageIdByName(const char* name)
+{
+	if (auto* stage = StageManager::GetStageByName(name)) {
+		return stage->GetStageId();
 	}
-	return vanillaStageID;
+	return -1;
 }

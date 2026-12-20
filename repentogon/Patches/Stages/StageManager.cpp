@@ -161,6 +161,18 @@ StageConfig* GetCurrentCustomStage() {
 	return nullptr;
 }
 
+int GetCurrentStageId() {
+	int vanillaStageID = RoomConfig::GetStageID(g_Game->_stage, g_Game->_stageType, -1);
+	if (Isaac::IsInGame() && StageManager::GetCurrentOverride().IsOverridden(vanillaStageID)) {
+		return StageManager::GetCurrentOverride().GetCustomStageID();
+	}
+	return vanillaStageID;
+}
+
+StageConfig* GetCurrentStage() {
+	return GetStage(GetCurrentStageId());
+}
+
 bool DisableVanillaQuests() {
 	if (auto* stage = GetCurrentCustomStage()) {
 		return stage->DisableQuests();
