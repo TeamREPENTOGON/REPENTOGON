@@ -9,6 +9,7 @@
 #include "../Utils/LevelGenUtils.h"
 #include "Room/RoomPlacement.h"
 #include "../Patches/Stages/StageManager.h"
+
 static void PrintGeneratorError(const std::string& message) {
     g_Game->GetConsole()->PrintError(message);
     KAGE::LogMessage(3, message.c_str());
@@ -162,18 +163,12 @@ DungeonGeneratorRoom* DungeonGenerator::PlaceRoom(XY& base_coords, int doors, Ro
 	safe_room._originNeighborConnectDirAdjust = -1;
 	safe_room._distanceFromStart = 0;
 
-	// LevelGenerator::place_room (0x009b0330) returns LevelGenerator_Room*, not bool
-	// ZHL bool truncation causes low byte 0x00 to register as false (roughly 5% false failures)
-	// Room placement success must be verified via _rooms vector growth due to this
-	size_t prev_size = this->level_generator._rooms.size();
-	this->level_generator.place_room(&safe_room);
-	if (this->level_generator._rooms.size() <= prev_size) {
+	LevelGenerator_Room* placed_room = this->level_generator.place_room(&safe_room);
+	if (placed_room == nullptr) {
 		return nullptr;
 	}
 
-	LevelGenerator_Room& placed_room = this->level_generator._rooms.at(this->level_generator._rooms.size() - 1);
-
-	int new_room_list_index = placed_room._generationIndex;
+	int new_room_list_index = placed_room->_generationIndex;
 
 	this->rooms[new_room_list_index] = DungeonGeneratorRoom(new_room_list_index, col, row, doors, room_config, explicit_doors);
 	DungeonGeneratorRoom* generatorRoom = &this->rooms[new_room_list_index];
@@ -201,17 +196,12 @@ DungeonGeneratorRoom* DungeonGenerator::PlaceRoom(XY& base_coords, int doors, in
     safe_room._originNeighborConnectDirAdjust = -1;
     safe_room._distanceFromStart = 0;
 
-	// LevelGenerator::place_room (0x009b0330) returns LevelGenerator_Room*, not bool
-	// ZHL bool truncation causes low byte 0x00 to register as false (roughly 5% false failures)
-	// Room placement success must be verified via _rooms vector growth due to this
-    size_t prev_size = this->level_generator._rooms.size();
-    this->level_generator.place_room(&safe_room);
-    if (this->level_generator._rooms.size() <= prev_size) {
-        return nullptr;
-    }
+	LevelGenerator_Room* placed_room = this->level_generator.place_room(&safe_room);
+	if (placed_room == nullptr) {
+		return nullptr;
+	}
 
-    LevelGenerator_Room& placed_room = this->level_generator._rooms.back();
-    int new_room_list_index = placed_room._generationIndex;
+    int new_room_list_index = placed_room->_generationIndex;
 
     this->rooms[new_room_list_index] = DungeonGeneratorRoom(new_room_list_index, col, row, doors, stage, type, shape, minVariant, maxVariant, minDifficulty, maxDifficulty, subtype, mode, explicit_doors);
     
