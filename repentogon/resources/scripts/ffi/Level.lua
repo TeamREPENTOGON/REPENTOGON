@@ -81,6 +81,7 @@ ffi.cdef [[
     struct RoomDescriptor* L_Level_TryPlaceRoomAtDoor(struct RoomConfigRoom*, struct RoomDescriptor*, int, unsigned int, bool, bool, bool*);
     int L_Level_FindValidRoomPlacementLocations(int, int, int, bool, bool, int*);
     int L_Level_GetNeighboringRooms(int, int, int, int*, struct RoomDescriptor**);
+    struct RoomDescriptor* L_Level_InitializeCustomOffGridRoom(int, struct RoomConfigRoom*, struct RNG*);
 ]]
 
 local ffi = ffi
@@ -275,6 +276,10 @@ LevelMT = {
     end,
     ChangeRoom = function(self, roomIndex, dimension)
         roomIndex = ffichecks.checkinteger(1, roomIndex)
+        if self:GetRoomByIdx(roomIndex).Data == nil then
+            -- The game would crash
+            ffichecks.argerror(1, "Invalid room index " .. roomIndex)
+        end
         dimension = ffichecks.optnumber(dimension, -1)
         dimension = ffichecks.checkinteger(2, dimension)
         repentogon.L_Level_ChangeRoom(self, roomIndex, dimension)
@@ -555,6 +560,21 @@ LevelMT = {
     end,
     UpdateVisibility = function(self)
         repentogon.L_Level_UpdateVisibility(self)
+    end,
+    InitializeCustomOffGridRoom = function(self, idx, roomConfig, rng)
+        if not Isaac.IsInGame() then
+            error("Cannot be used while not in-game", 2)
+        end
+        idx = ffichecks.checkinteger(1, idx)
+        ffichecks.checkcdata(2, roomConfig, "RoomConfigRoom")
+        if rng ~= nil then
+            ffichecks.checkcdata(3, rng, "RNG")
+        end
+        local result = repentogon.L_Level_InitializeCustomOffGridRoom(idx, roomConfig, rng)
+        if not result then
+            ffichecks.argerror(1, "Invalid custom off-grid index " .. idx)
+        end
+        return result
     end,
 }
 

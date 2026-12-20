@@ -1,6 +1,7 @@
 #include "BossManager.h"
 #include "../Patches/XMLData.h"
 #include "../Patches/AchievementsStuff.h"
+#include "../Patches/Stages/StageManager.h"
 
 #undef max
 
@@ -22,7 +23,7 @@ namespace BossPortraits
             const char* ACHIEVEMENT = "achievement"; // int or string
         }
 
-        namespace Element
+        namespace Child
         {
             const char* ALT = "alt";
         }
@@ -38,6 +39,33 @@ namespace BossPortraits
     }
 }
 
+namespace BossPools
+{
+    namespace Pool
+    {
+        namespace Attribute
+        {
+            const char* NAME = "name"; // string
+            const char* DOUBLE_TROUBLE = "doubletrouble"; // string (not supported)
+        }
+
+        namespace Child
+        {
+            const char* BOSS = "boss";
+        }
+    }
+
+    namespace Boss
+    {
+        namespace Attribute
+        {
+            const char* ID = "id"; // integer
+            const char* WEIGHT = "weight"; // float
+            const char* ROOM = "room"; // string (not supported)
+        }
+    }
+}
+
 #pragma region Declarations
 
 namespace {
@@ -48,6 +76,7 @@ namespace {
 }
 
 static const XMLChilds* get_childs_by_id(const XMLDataHolder& data, int id);
+static const XMLChilds* get_childs_by_name(const XMLDataHolder& data, std::string& name);
 static const std::vector<XMLAttributes>* get_child_nodes(const XMLChilds& childs, const std::string& name);
 static const std::string* get_attribute(const XMLAttributes& attributes, const std::string& name);
 
@@ -61,6 +90,16 @@ static const XMLChilds* get_childs_by_id(const XMLDataHolder& data, int id)
     auto childIter = data.childs.find(id);
     if (childIter != data.childs.end()) {
         return &childIter->second;
+    }
+
+    return nullptr;
+}
+
+static const XMLChilds* get_childs_by_name(const XMLDataHolder& data, std::string& name)
+{
+    auto idIter = data.byname.find(name);
+    if (idIter != data.byname.end()) {
+        return get_childs_by_id(data, idIter->second);
     }
 
     return nullptr;
@@ -184,7 +223,7 @@ void BossManager::detail::LoadModBosses(EntityConfig& config)
             continue;
         }
 
-        if (auto* childNodes = get_child_nodes(*childs, BossPortraits::Boss::Element::ALT); childNodes)
+        if (auto* childNodes = get_child_nodes(*childs, BossPortraits::Boss::Child::ALT); childNodes)
         {
             auto& altNodes = *childNodes;
             for (size_t i = 0; i < altNodes.size(); i++)
@@ -233,5 +272,59 @@ void BossManager::detail::PatchEntityBossId(xml_document<char>& doc, xml_node<ch
     else
     {
         XML::SetValueCopy(doc, xmlAttribute, std::to_string(customId.value()));
+    }
+}
+
+void BossManager::detail::LoadCustomBossPools()
+{
+    using namespace BossPools;
+    auto& customPools = BossManager::m_data.customBossPools;
+
+    for (BossPool_Pool& pool : customPools)
+    {
+        // reset pool
+        pool._entries.clear();
+        pool._totalWeight = 0.0;
+        pool._doubleTroubleRoomVariantStart = 0;
+
+        const auto* childs = get_childs_by_name(*XMLStuff.BossPoolData, pool._name);
+        if (!childs)
+        {
+            continue;
+        }
+
+        const auto* bossNodes = get_child_nodes(*childs, Pool::Child::BOSS);
+        auto& bosses = pool._entries;
+
+        // parse entries
+        bosses.reserve(bossNodes->size());
+        for (const auto& bossNode : *bossNodes)
+        {
+            uint32_t id = 0;
+            float weight = 1.0;
+
+            if (auto* attribute = get_attribute(bossNode, Boss::Attribute::ID); attribute) {
+                id = REPENTOGON::StringToNumber<uint32_t>(*attribute).value_or(0);
+            }
+
+            if (auto* attribute = get_attribute(bossNode, Boss::Attribute::WEIGHT); attribute) {
+                weight = REPENTOGON::StringToNumber<float>(*attribute).value_or(1.0);
+            }
+
+            bool isValid = 0 < id && id < BossManager::GetNumBosses();
+            if (!isValid)
+            {
+                continue;
+            }
+
+            BossPool_Entry& entry = bosses.emplace_back();
+            entry._id = id;
+            entry._initialWeight = weight;
+            entry._weight = weight;
+            entry._achievementID = BossManager::GetBossConfig(id)->achievement;
+            entry._roomVariantStart = 0;
+
+            pool._totalWeight += weight;
+        }
     }
 }

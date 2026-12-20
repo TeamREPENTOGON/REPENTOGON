@@ -5,6 +5,7 @@
 
 #include "IsaacRepentance.h"
 #include "ItemSpoofSystem.h"
+#include "MinimapPatches.h"
 
 // Attributes shared by all entities.
 class EntityPlus {
@@ -13,6 +14,7 @@ class EntityPlus {
 
 	std::optional<bool> isFlyingOverride = std::nullopt;
 	std::optional<uint32_t> waterClipInfoFlagsOverride = std::nullopt;
+	std::optional<MinimapIcon> minimapIconOverride = std::nullopt;
 };
 
 // Attributes for EntityPlayer.

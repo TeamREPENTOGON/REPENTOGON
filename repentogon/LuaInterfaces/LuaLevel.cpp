@@ -5,6 +5,7 @@
 
 #include "Level.h"
 #include "Room/RoomPlacement.h"
+#include "../Patches/Stages/VirtualGridRooms.h"
 
 LevelASM levelASM;
 
@@ -60,17 +61,35 @@ MOD_EXPORT int L_Level_GetNonCompleteRoomIndex(Level* level) {
 	return level->GetNonCompleteRoomIndex();
 }
 
+// Protect g_DefaultRoomDescriptor from modification by lua code by passing a reference to this copy instead.
+// Example: A mod accidentally populating the .Data field of g_DefaultRoomDescriptor breaks Red Key forever.
+static RoomDescriptor s_DefaultRoomDescriptorCopy;
+
 MOD_EXPORT RoomDescriptor* L_Level_GetRoomByIdx(Level* level, int idx, int dimension) {
-	return level->GetRoomByIdx(idx, dimension);
+	RoomDescriptor* res = level->GetRoomByIdx(idx, dimension);
+	if (res == __ptr_g_DefaultRoomDescriptor) {
+		s_DefaultRoomDescriptorCopy = g_DefaultRoomDescriptor;
+		return &s_DefaultRoomDescriptorCopy;
+	}
+	return res;
 }
 
 MOD_EXPORT RoomDescriptor* L_Level_GetCurrentRoomDesc(Level* level) {
-	return ((Game*)level)->GetCurrentRoomDesc();
+	RoomDescriptor* res = ((Game*)level)->GetCurrentRoomDesc();
+	if (res == __ptr_g_DefaultRoomDescriptor) {
+		s_DefaultRoomDescriptorCopy = g_DefaultRoomDescriptor;
+		return &s_DefaultRoomDescriptorCopy;
+	}
+	return res;
 }
 
 MOD_EXPORT RoomDescriptor* L_Level_GetLastRoomDesc(Level* level) {
-	Game* game = (Game*)level;
-	return game->GetRoomByIdx(game->_lastRoomIdx, game->_lastRoomDimensionIdx);
+	RoomDescriptor* res = level->GetRoomByIdx(g_Game->_lastRoomIdx, g_Game->_lastRoomDimensionIdx);
+	if (res == __ptr_g_DefaultRoomDescriptor) {
+		s_DefaultRoomDescriptorCopy = g_DefaultRoomDescriptor;
+		return &s_DefaultRoomDescriptorCopy;
+	}
+	return res;
 }
 
 MOD_EXPORT int L_Level_QueryRoomTypeIndex(Level* level, int roomType, bool visited, RNG* rng, bool ignoreGroup) {
@@ -319,4 +338,28 @@ MOD_EXPORT int L_Level_GetNeighboringRooms(int gridIndex, int roomShape, int dim
 		}
 	}
 	return (int)neighbors.size();
+}
+
+MOD_EXPORT int L_Level_RegisterCustomOffGridRoomIndex(const char* name, bool persistent) {
+	return VirtualGridRooms::RegisterIndex(name, persistent);
+}
+
+MOD_EXPORT RoomDescriptor* L_Level_InitializeCustomOffGridRoom(int index, RoomConfig_Room* room, RNG* rng) {
+	return VirtualGridRooms::InitRoom(index, room, rng);
+}
+
+MOD_EXPORT int L_Level_GetCustomOffGridRoomIndex(const char* name) {
+	if (auto index = VirtualGridRooms::GetIndex(name)) {
+		return *index;
+	}
+	return 0;
+}
+
+MOD_EXPORT const char* L_Level_GetCustomOffGridRoomName(int index) {
+	if (auto name = VirtualGridRooms::GetName(index)) {
+		static std::string namebuffer = *name;
+		// Immediately gets copied to a lua string
+		return namebuffer.c_str();
+	}
+	return nullptr;
 }

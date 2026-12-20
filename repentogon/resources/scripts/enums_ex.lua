@@ -301,6 +301,8 @@ ModCallbacks.MC_POST_PICKUP_GET_LOOT_LIST = 1336
 ModCallbacks.MC_PRE_NPC_GET_LOOT_LIST = 1337
 ModCallbacks.MC_PRE_NPC_UPDATE_GHOST_PICKUPS = 1338
 ModCallbacks.MC_POST_NPC_GET_LOOT_LIST = 1339
+ModCallbacks.MC_PRE_GENERATE_DUNGEON = 1340
+ModCallbacks.MC_LEVEL_GENERATOR_PARAMS = 1341
 
 ModCallbacks.MC_PRE_PLAYER_ADD_CARD = 1350
 ModCallbacks.MC_POST_PLAYER_ADD_CARD = 1351
@@ -3263,6 +3265,15 @@ AltRockType = {
 	SKULL = 3,
 	POLYP = 4,
 	BUCKET = 5,
+}
+
+GenerateDungeonType = {
+	NORMAL = 0,
+	BLUE_WOMB = 1,
+	BACKWARDS = 2,
+	HOME = 3,
+	RED_REDEMPTION = 4,
+	GREED = 5,
 }
 
 --deprecated enums

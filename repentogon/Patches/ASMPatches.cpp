@@ -28,7 +28,9 @@
 #include "EntityManager.h"
 #include "../SaveStateManagement/EntitySaveStateManagement.h"
 #include "../Bosses/BossManager.h"
-
+#include "Stages/StagePatches.h"
+#include "Stages/LevelGen.h"
+#include "Stages/VirtualGridRooms.h"
 #include "ASMPatches/ASMBagOfCrafting.h"
 #include "ASMPatches/ASMCallbacks.h"
 #include "ASMPatches/ASMDelirium.h"
@@ -290,6 +292,7 @@ void PerformASMPatches() {
 	ASMPatchWaterDisabler();
 	PatchRoomClearDelay();
 	ASMPatchTrySpawnBlueWombDoor();
+	ASMPatchRoomRenderDebugDisplayName();
 
 	// Player
 	ASMPatchCheckFamiliar();
@@ -352,6 +355,9 @@ void PerformASMPatches() {
 	ASMPatchesForCustomModManager();
 	ASMPatchRedirectToLocalizationFolders();
 	ASMPatchLocalizedPlayerAnimations();
+	StagePatches::ApplyPatches();
+	VirtualGridRooms::ApplyPatches();
+	ApplyLevelGenPatches();
 
 	if (!ASMPatches::SkipArchiveChecksums()) {	//want to run this one before localization patch to have bytes patched ahead of time
 		ZHL::Log("[ERROR] Error while applying an archive checksum skip\n");

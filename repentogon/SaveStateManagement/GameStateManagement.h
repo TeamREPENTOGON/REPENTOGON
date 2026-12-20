@@ -2,6 +2,10 @@
 
 #include <string>
 #include "LuaCore.h"
+#include "IsaacRepentance.h"
+
+// Vanilla GameState version number used in v1.9.7.12
+constexpr uint32_t ISAAC_GAME_STATE_VERSION = 163;
 
 enum GameStateSlot
 {
@@ -22,6 +26,21 @@ struct GameStateSaveInfo
 	bool IsUnknown() const;
 };
 
+struct BossPoolState
+{
+    uint32_t seed;
+};
+
+struct BossManagerGameState
+{
+    std::vector<BossPoolState> customBossPools; 
+};
+
+struct GameStateEx
+{
+    BossManagerGameState bossManager;
+};
+
 inline bool GameStateSaveInfo::IsUnknown() const
 {
 	return this->saveSlot < 1;
@@ -31,6 +50,8 @@ inline bool IsGlowingHourglassSlot(GameStateSlot slot)
 {
 	return slot == GameStateSlot::GLOWING_HOURGLASS_1 || slot == GameStateSlot::GLOWING_HOURGLASS_2;
 };
+
+GameStateSlot GetGameStateSlot(GameState* state);
 
 namespace SaveStateManager
 {

@@ -9,6 +9,7 @@
 #include "../LuaInterfaces/CustomCallbacks.h"
 #include "../VirtualRoomConfig/VirtualRoomSetManager.h"
 #include "../Bosses/BossManager.h"
+#include "../Patches/Stages/VirtualGridRooms.h"
 
 #include "EntitySaveStateManagement.h"
 
@@ -33,13 +34,13 @@ struct LuaCallbacks
 } // end namespace
 
 static LuaCallbacks s_luaCallbacks;
+static std::array<GameStateEx, 3> s_gameStates;
 
 #pragma endregion
 
 #pragma region Helpers
 
 static GameStateSaveInfo get_info(GameState* gameState, GameStateIO* io, bool isRerun);
-static GameStateSlot get_game_state_slot(GameState* state);
 static bool is_remote_save(GameState* gameState);
 static uint32_t get_state_slot(GameState* gameState, GameStateIO* io, bool isRerun);
 static std::string get_state_file_name(GameState* gameState, uint32_t saveSlot, bool isRerun);
@@ -49,7 +50,7 @@ static bool is_file_name_valid(const std::string& fileName);
 static GameStateSaveInfo get_info(GameState* gameState, GameStateIO* io, bool isRerun)
 {
 	GameStateSaveInfo info;
-	if (!isRerun && get_game_state_slot(gameState) != GameStateSlot::SAVE_FILE) // This can occur when (presumably) the save state is being sent to online players joining mid-run
+	if (!isRerun && GetGameStateSlot(gameState) != GameStateSlot::SAVE_FILE) // This can occur when (presumably) the save state is being sent to online players joining mid-run
 	{
 		return info;
 	}
@@ -72,7 +73,7 @@ static GameStateSaveInfo get_info(GameState* gameState, GameStateIO* io, bool is
 	return info;
 };
 
-static GameStateSlot get_game_state_slot(GameState* state)
+GameStateSlot GetGameStateSlot(GameState* state)
 {
 	if (g_Manager == nullptr || g_Game == nullptr)
 	{
@@ -117,7 +118,10 @@ static uint32_t get_state_slot(GameState* gameState, GameStateIO* io, bool isRer
 	const char* filePath = nullptr;
 	if (io)
 	{
-		filePath = io->GetFilePath();
+		// TODO: Need to clean up some stuff related to GameStateIO
+		// GameStateIO** io -> GameStateIO* io
+		// GameStateIO* io -> KAGE_Filesys_File* file
+		filePath = ((KAGE_Filesys_File*)io)->GetFilePath();
 	}
 
 	if (!filePath)
@@ -289,23 +293,27 @@ static void LuaCleanupState()
 
 #pragma endregion
 
-static inline void save_game_state(uint32_t slot)
+static inline void save_game_state(GameStateEx& gameStateEx, uint32_t slot)
 {
 	ItemPoolManager::__SaveState(slot);
+    BossManager::detail::StoreState(gameStateEx);
 }
 
-static inline void restore_game_state(uint32_t slot, bool startGame)
+static inline void restore_game_state(const GameStateEx& gameStateEx, uint32_t slot, bool startGame)
 {
 	ItemPoolManager::__RestoreState(slot);
+    BossManager::detail::RestoreState(gameStateEx);
 }
 
-static inline void clear_game_state(uint32_t slot)
+static inline void clear_game_state(GameStateEx& gameStateEx, uint32_t slot)
 {
 	ItemPoolManager::__ClearSaveState(slot);
+	BossManager::detail::ClearState(gameStateEx);
 }
 
 static inline bool write_save(GameState& gameState, const GameStateSaveInfo& info, bool isRerun)
 {
+    GameStateEx& gameStateEx = s_gameStates[0];
 	const std::string& fileName = info.fileName;
 
 	if (!VirtualRoomSetManager::detail::WriteSave(gameState, info, isRerun))
@@ -314,13 +322,14 @@ static inline bool write_save(GameState& gameState, const GameStateSaveInfo& inf
 	}
 
 	ItemPoolManager::__SaveToDisk(fileName, isRerun);
-    BossManager::detail::SaveGameState(info, isRerun);
+    BossManager::detail::SaveGameState(gameStateEx, info, isRerun);
 	return true;
 }
 
 // Return false to invalidate the game state
 static inline bool read_save(GameState& gameState, const GameStateSaveInfo& info, bool isRerun)
 {
+    GameStateEx& gameStateEx = s_gameStates[0];
 	const std::string& fileName = info.fileName;
 
 	if (!VirtualRoomSetManager::detail::ReadSave(gameState, info, isRerun))
@@ -329,7 +338,7 @@ static inline bool read_save(GameState& gameState, const GameStateSaveInfo& info
 	}
 
 	ItemPoolManager::__LoadFromDisk(fileName, isRerun);
-    BossManager::detail::LoadGameState(info, isRerun);
+    BossManager::detail::LoadGameState(gameStateEx, info, isRerun);
 	return true;
 }
 
@@ -340,6 +349,7 @@ static inline void delete_save(const GameStateSaveInfo& info, bool isRerun)
 
 	ItemPoolManager::__DeleteGameState(fileName);
 	VirtualRoomSetManager::detail::DeleteSave(info, isRerun);
+	VirtualGridRooms::DeleteGameState(fileName);
 	ESSM::detail::SaveData::DeleteGameState(fileName);
     BossManager::detail::DeleteGameState(info, isRerun);
 }
@@ -417,7 +427,7 @@ void SaveStateManager::detail::BindLuaCallbacks(lua_State *L, int tbl)
 
 HOOK_METHOD(Game, SaveState, (GameState* state) -> void)
 {
-	auto slot = get_game_state_slot(state);
+	auto slot = GetGameStateSlot(state);
 	if (slot == GameStateSlot::NULL_SLOT)
 	{
 		super(state);
@@ -436,7 +446,7 @@ HOOK_METHOD(Game, SaveState, (GameState* state) -> void)
 
 	super(state);
 	zero_skipped_room_configs(this, state);
-	save_game_state(slot);
+	save_game_state(s_gameStates[slot], slot);
 
 	CustomCallbacks::POST_GAME_STATE_SAVE();
 	if (isGlowingHourglass)
@@ -449,7 +459,7 @@ HOOK_METHOD(Game, SaveState, (GameState* state) -> void)
 
 HOOK_METHOD(Game, RestoreState, (GameState* state, bool startGame) -> void)
 {
-	auto slot = get_game_state_slot(state);
+	auto slot = GetGameStateSlot(state);
 	if (slot == GameStateSlot::NULL_SLOT)
 	{
 		ZHL::Log("[INFO] [GameStateManagement] could not determine Game State slot, skipping restore.\n");
@@ -468,7 +478,7 @@ HOOK_METHOD(Game, RestoreState, (GameState* state, bool startGame) -> void)
 	}
 
 	super(state, startGame);
-	restore_game_state(slot, startGame);
+	restore_game_state(s_gameStates[slot], slot, startGame);
 
 	CustomCallbacks::POST_GAME_STATE_RESTORE();
 	if (isGlowingHourglass)
@@ -481,14 +491,14 @@ HOOK_METHOD(GameState, Clear, () -> void)
 {
 	super();
 
-	auto slot = get_game_state_slot(this);
+	auto slot = GetGameStateSlot(this);
 	if (slot == GameStateSlot::NULL_SLOT)
 	{
 		ZHL::Log("[INFO] [GameStateManagement] could not determine Game State slot, skipping clear.\n");
 		return;
 	}
 
-	clear_game_state(slot);
+	clear_game_state(s_gameStates[slot], slot);
 	LuaClearGameState(slot);
 }
 
@@ -502,7 +512,12 @@ HOOK_METHOD(GameState, write, (GameStateIO** io) -> bool)
 		return super(io);
 	}
 
+	const std::string& fileName = info.fileName;
+
 	ESSM::detail::SaveData::WriteState state = ESSM::detail::SaveData::WriteGameState();
+	if (GetGameStateSlot(this) == GameStateSlot::SAVE_FILE) {
+		VirtualGridRooms::WriteGameState(fileName);
+	}
 	VirtualRoomSetManager::detail::PreWriteGameState(*this, info);
 
 	bool success = super(io);
@@ -515,7 +530,6 @@ HOOK_METHOD(GameState, write, (GameStateIO** io) -> bool)
 		return false;
 	}
 
-	const std::string& fileName = info.fileName;
 	ESSM::detail::SaveData::Serialize(fileName, state);
 	success = write_save(*this, info, isRerun);
 	if (!success)
@@ -532,8 +546,10 @@ HOOK_METHOD(GameState, write_rerun, (GameStateIO** io) -> bool)
 {
 	bool isRerun = true;
 	GameStateSaveInfo info = get_info(this, *io, isRerun);
+	const std::string& fileName = info.fileName;
 
 	ESSM::detail::SaveData::WriteState state = ESSM::detail::SaveData::WriteGameState();
+	VirtualGridRooms::WriteGameState(fileName);
 	VirtualRoomSetManager::detail::ClearDB(info);
 
 	bool success = super(io);
@@ -569,6 +585,8 @@ HOOK_METHOD(GameState, read, (GameStateIO** io, bool isLocalRun) -> bool)
 	GameStateSaveInfo info = get_info(this, *io, isRerun);
 
 	bool originalSuccess = super(io, isLocalRun);
+
+	VirtualGridRooms::ReadGameState(info.fileName);
 	ESSM::detail::SaveData::ReadState essmReadState = ESSM::detail::SaveData::ReadGameState();
 	bool success = originalSuccess && !ESSM::detail::SaveData::CheckErrors(essmReadState);
 
@@ -618,6 +636,8 @@ HOOK_METHOD(GameState, read_rerun, (GameStateIO** io) -> bool)
 	GameStateSaveInfo info = get_info(this, *io, isRerun);
 
 	bool originalSuccess = super(io);
+
+	VirtualGridRooms::ReadGameState(info.fileName);
 	ESSM::detail::SaveData::ReadState essmReadState = ESSM::detail::SaveData::ReadGameState();
 	bool success = originalSuccess && !ESSM::detail::SaveData::CheckErrors(essmReadState);
 

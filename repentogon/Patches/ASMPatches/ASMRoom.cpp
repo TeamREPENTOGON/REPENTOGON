@@ -1,5 +1,7 @@
+#include "ASMDefinition.h"
 #include "ASMPatcher.hpp"
 #include "../ASMPatches.h"
+#include "../Stages/StageManager.h"
 #include "../../LuaInterfaces/Room/Room.h"
 
 /* Ambush waves have a hardcoded amount. This patch works around it by feeding the game a pointer to an int we control instead of the hardcoded 3.
@@ -234,4 +236,30 @@ void ASMPatchTrySpawnBlueWombDoor() {
 	ASMPatch patch;
 	patch.AddBytes(ByteBuffer().AddAny((char*)&desired, 4));
 	sASMPatcher.FlatPatch(addr, &patch);
+}
+
+// Prevent a custom StbType from being used to access the RoomConfig_Stage array in Room::Render.
+void __stdcall GetRoomDisplayName(std::string* buffer) {
+	int stageId = g_Game->GetCurrentRoomDesc()->Data->StageId;
+	if (auto* stage = StageManager::GetStage(stageId)) {
+		new (buffer) std::string(stage->GetEnglishName());
+	} else {
+		new (buffer) std::string("");
+	}
+}
+void ASMPatchRoomRenderDebugDisplayName() {
+	void* addr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Room_Render_StageDisplayName);
+
+	ZHL::Log("[REPENTOGON] Patching Room::Render for custom stage name debug render @ %p\n", addr);
+
+	ASMPatch::SavedRegisters reg(ASMPatch::SavedRegisters::GP_REGISTERS_STACKLESS, true);
+	ASMPatch patch;
+	patch.Pop(ASMPatch::Registers::EAX)
+		.AddBytes("\x83\xC4\x04")  // add esp, 4
+		.PreserveRegisters(reg)
+		.Push(ASMPatch::Registers::EAX)
+		.AddInternalCall(GetRoomDisplayName)
+		.RestoreRegisters(reg)
+		.AddRelativeJump((char*)addr + 0x5);
+	sASMPatcher.PatchAt(addr, &patch);
 }

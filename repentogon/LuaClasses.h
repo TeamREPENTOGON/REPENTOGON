@@ -4,6 +4,9 @@
 #include "LuaCore.h"
 #include "MiscFunctions.h"
 #include "Utils/Result.h"
+#include "LuaInterfaces/LuaDungeonGenerator.h"
+#include "Patches/MinimapPatches.h"
+#include "Patches/Stages/LevelGen.h"
 
 template<typename T>
 struct LuaArrayProxy
@@ -701,6 +704,28 @@ namespace LuaTraits
         static constexpr lua::ffi::CDataID C_DATA_PTR = lua::ffi::CDataID::LEVEL_GENERATOR_ENTRY_PTR;
     };
 
+	struct LuaLevelGeneratorParams
+	{
+		static constexpr const char* Name = "LevelGeneratorParams";
+		using Type = LevelGeneratorParams;
+		static constexpr lua::ffi::CDataID C_DATA_ID = lua::ffi::CDataID::LEVEL_GENERATOR_PARAMS;
+		static constexpr lua::ffi::CDataID C_DATA_PTR = lua::ffi::CDataID::LEVEL_GENERATOR_PARAMS_PTR;
+	};
+
+	struct LuaDungeonGenerator {
+		static constexpr const char* Name = "DungeonGenerator";
+		using Type = DungeonGenerator;
+		static constexpr lua::ffi::CDataID C_DATA_ID = lua::ffi::CDataID::DUNGEON_GENERATOR;
+		static constexpr lua::ffi::CDataID C_DATA_PTR = lua::ffi::CDataID::DUNGEON_GENERATOR_PTR;
+	};
+
+	struct LuaDungeonGeneratorRoom {
+		static constexpr const char* Name = "DungeonGeneratorRoom";
+		using Type = DungeonGeneratorRoom;
+		static constexpr lua::ffi::CDataID C_DATA_ID = lua::ffi::CDataID::DUNGEON_GENERATOR_ROOM;
+		static constexpr lua::ffi::CDataID C_DATA_PTR = lua::ffi::CDataID::DUNGEON_GENERATOR_ROOM_PTR;
+	};
+
     struct LuaBossPool
     {
         static constexpr const char* Name = "BossPool";
@@ -812,6 +837,13 @@ namespace LuaTraits
         static constexpr lua::ffi::CDataID C_DATA_ID = lua::ffi::CDataID::ENTITY_CONFIG_BOSS_ALT;
         static constexpr lua::ffi::CDataID C_DATA_PTR = lua::ffi::CDataID::ENTITY_CONFIG_BOSS_ALT_PTR;
     };
+
+	struct LuaMinimapIcon {
+		static constexpr const char* Name = "MinimapIcon";
+		using Type = MinimapIcon;
+		static constexpr lua::ffi::CDataID C_DATA_ID = lua::ffi::CDataID::MINIMAP_ICON;
+		static constexpr lua::ffi::CDataID C_DATA_PTR = lua::ffi::CDataID::MINIMAP_ICON_PTR;
+	};
 }
 
 using LuaVector = CDataType<LuaTraits::LuaVector>;
@@ -947,6 +979,9 @@ using LuaPocketItem = CDataType<LuaTraits::LuaPocketItem>;
 using LuaLevelGenerator = CDataType<LuaTraits::LuaLevelGenerator>;
 using LuaLevelGeneratorRoom = CDataType<LuaTraits::LuaLevelGeneratorRoom>;
 using LuaLevelGeneratorEntry = CDataType<LuaTraits::LuaLevelGeneratorEntry>;
+using LuaLevelGeneratorParams = CDataType<LuaTraits::LuaLevelGeneratorParams>;
+using LuaDungeonGenerator = CDataType<LuaTraits::LuaDungeonGenerator>;
+using LuaDungeonGeneratorRoom = CDataType<LuaTraits::LuaDungeonGeneratorRoom>;
 using LuaCostumeSpriteDesc = CDataType<LuaTraits::LuaCostumeSpriteDesc>;
 using LuaGenericPrompt = CDataType<LuaTraits::LuaGenericPrompt>;
 using LuaEntitySaveState = CDataType<LuaTraits::LuaEntitySaveState>;
@@ -957,3 +992,4 @@ using LuaEntityConfigPlayer = CDataType<LuaTraits::LuaEntityConfigPlayer>;
 using LuaEntityConfigBaby = CDataType<LuaTraits::LuaEntityConfigBaby>;
 using LuaEntityConfigBoss = CDataType<LuaTraits::LuaEntityConfigBoss>;
 using LuaEntityConfigBossAlt = CDataType<LuaTraits::LuaEntityConfigBossAlt>;
+using LuaMinimapIcon = CDataType<LuaTraits::LuaMinimapIcon>;

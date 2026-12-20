@@ -9,6 +9,7 @@
 #include "IsaacRepentance.h"
 #include "XMLData.h"
 #include "EvaluateStats.h"
+#include "MinimapPatches.h"
 
 using namespace EvaluateStats;
 
@@ -102,6 +103,22 @@ public:
         return pickupSound_;
     }
 
+	inline ModEntry* GetMod() const {
+		return mod_;
+	}
+
+	inline int GetMapIcon() const {
+		return mapIcon_;
+	}
+
+	inline int GetEffectMapIcon() const {
+		return effectMapIcon_;
+	}
+
+	inline int GetMapIconPriority() const {
+		return mapIconPriority_;
+	}
+
 	virtual ItemConfig_Item* GetItemConfigItem() const = 0;
 
 private:
@@ -135,9 +152,16 @@ private:
 
 	virtual StatsLookup& GetStatsLookup() = 0;
 	virtual CustomTagsLookup& GetCustomTagsLookup() = 0;
+	virtual std::set<int>& GetMapIconsLookup() = 0;
 
 protected:
 	int id_ = -1;
+
+	ModEntry* mod_ = nullptr;
+
+	int mapIcon_ = -1;
+	int effectMapIcon_ = -1;
+	int mapIconPriority_ = 0;
 
 	bool customRevive_ = false;  // Grants a revive when item/trinket is held.
 	bool customReviveEffect_ = false;  // Grants a revive when the corresponding TemporaryEffect is applied.
@@ -175,6 +199,7 @@ public:
 private:
 	StatsLookup& GetStatsLookup() override;
 	CustomTagsLookup& GetCustomTagsLookup() override;
+	std::set<int>& GetMapIconsLookup() override;
 
 	std::string customActiveGfx_;
 };
@@ -189,6 +214,7 @@ public:
 private:
 	StatsLookup& GetStatsLookup() override;
 	CustomTagsLookup& GetCustomTagsLookup() override;
+	std::set<int>& GetMapIconsLookup() override;
 };
 
 
@@ -209,6 +235,7 @@ private:
 
 	StatsLookup& GetStatsLookup() override;
 	CustomTagsLookup& GetCustomTagsLookup() override;
+	std::set<int>& GetMapIconsLookup() override;
 };
 
 // Get the ex config for a Collectible, or nullptr if the ID is invalid.
@@ -247,5 +274,7 @@ int GetCustomReviveCount(Entity_Player* player, const bool includeHidden);
 
 // Returns true if the player is holding any custom "chance" revive items.
 bool HasCustomChanceRevive(Entity_Player* player);
+
+ModdedBelowMapIconCollection GetActiveMapItemIcons();
 
 }  // ItemConfigEx

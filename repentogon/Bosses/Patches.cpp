@@ -5,6 +5,8 @@
 #include "HookSystem.h"
 #include "ASMDefinition.h"
 #include "ASMPatcher.hpp"
+#include "../Patches/Stages/StageManager.h"
+#include "../MiscFunctions.h"
 
 #undef max
 
@@ -14,8 +16,8 @@
 /// @param room /// the room is expected to be a DoubleTroubleBossRoom
 static bool IsDoubleTroubleBossRoomUnlocked(const RoomConfig_Room& room);
 
-/// @brief resizes the boss bitsets to the proper size
-static void BossPool_PostInit(BossPool& pool);
+/// @brief resizes the boss bitsets to the proper size, and initializes custom boss pools
+static void BossPool_PostInit(BossPool& pool, uint32_t seed);
 
 /// @brief Reimplementation of StoreGameState to account for custom boss ids.
 ///
@@ -66,6 +68,23 @@ static RoomConfig_Room* get_dads_note_room(RNG& rng);
 #pragma endregion
 
 #pragma region Implementation
+
+void BossManager::detail::InitCustomBossPools(uint32_t seed)
+{
+    BossManager::detail::LoadCustomBossPools();
+
+    // init seed and shuffle
+    RNG seederRNG(seed, 26);
+    auto& customPools = BossManager::m_data.customBossPools;
+    for (size_t i = 0; i < customPools.size(); i++)
+    {
+        auto& pool = customPools[i];
+        pool._rng.SetSeed(seederRNG.Next(), 17);
+
+        MTRNG shuffleRNG(pool._rng._seed);
+        REPENTOGON::RandomShuffle(shuffleRNG, pool._entries.begin(), pool._entries.end());
+    }
+}
 
 static bool IsDoubleTroubleBossRoomUnlocked(const RoomConfig_Room& room)
 {
@@ -134,7 +153,7 @@ static RoomConfig_Room* get_dads_note_room(RNG& rng)
     return roomConfig->GetRandomRoomFromOptionalStage(rng.Next(), true, g_Game->GetStageID(0), STB_MAUSOLEUM, ROOM_BOSS, NUM_ROOMSHAPES, 0, -1, 1, 10, &doors, BOSS_MOM_MAUSOLEUM, -1);
 }
 
-static void BossPool_PostInit(BossPool& pool)
+static void BossPool_PostInit(BossPool& pool, uint32_t seed)
 {
     assert(pool._removedBosses.size() == NUM_BOSSES);
     assert(pool._levelBlacklist.size() == NUM_BOSSES);
@@ -142,6 +161,8 @@ static void BossPool_PostInit(BossPool& pool)
     size_t numBosses = std::max((size_t)NUM_BOSSES, BossManager::GetNumBosses());
     pool._removedBosses.resize(numBosses, false);
     pool._levelBlacklist.resize(numBosses, false);
+
+    BossManager::detail::InitCustomBossPools(seed);
 }
 
 static void BossPool_StoreGameState(const BossPool& pool, GameStateBossPool& state)
@@ -225,7 +246,7 @@ HOOK_STATIC_PRIORITY(RoomConfig, GetRandomBossRoom, 9999, (int bossId, uint32_t 
 HOOK_METHOD(BossPool, Init, (uint32_t seed) -> void)
 {
     super(seed);
-    BossPool_PostInit(*this);
+    BossPool_PostInit(*this, seed);
 }
 
 HOOK_METHOD_PRIORITY(BossPool, StoreGameState, 9999, (GameStateBossPool* state) -> void)
@@ -269,6 +290,17 @@ static int __stdcall asm_get_boss_clear_music()
     }
 
     return *musicOverride;
+}
+
+static BossPool_Pool* __stdcall asm_get_stage_boss_pool(uint32_t stageId)
+{
+    auto& override = StageManager::GetCurrentOverride();
+    if (override.IsOverridden(stageId))
+    {
+        stageId = override.GetCustomStageID();
+    }
+
+    return &BossManager::GetBossPool(stageId);
 }
 
 static void Patch_RoomTransitionStartBossIntro_IsDoubleTroubleBossRoom()
@@ -413,12 +445,34 @@ void Patch_RoomTriggerBossDeath_QueueBossOverMusic()
     sASMPatcher.PatchAt((void*)addr, &patch);
 }
 
+static void Patch_BossPool_GetBossId_GetBossPool()
+{
+    const size_t PATCHED_BYTES = 7;
+
+    uintptr_t addr = (uintptr_t)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::BossPool_GetBossId_GetBossPool);
+    ZHL::Log("[REPENTOGON] Patching BossPool::GetBossId (GetBossPool) at %p\n", (void*)addr);
+
+    uintptr_t resumeAddress = addr + PATCHED_BYTES;
+
+    ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::GP_REGISTERS_STACKLESS & ~ASMPatch::SavedRegisters::EAX, true);
+    ASMPatch patch;
+    patch.PreserveRegisters(savedRegisters)
+        .Push(ASMPatch::Registers::EAX) // push StageID
+        .AddInternalCall(asm_get_stage_boss_pool)
+        .RestoreRegisters(savedRegisters)
+        .AddBytes(ByteBuffer().AddAny((void*)(addr + 3), 4)) // restore unwanted overwritten bytes
+        .AddRelativeJump((void*)resumeAddress);
+
+    sASMPatcher.PatchAt((void*)addr, &patch);
+}
+
 void BossManager::detail::ApplyPatches()
 {
     Patch_RoomTransitionStartBossIntro_IsDoubleTroubleBossRoom();
     Patch_NightmareSceneShow_IsDoubleTroubleBossRoom();
     Patch_RoomPlayMusic_GetBossRoomMusic();
     Patch_RoomTriggerBossDeath_QueueBossOverMusic();
+    Patch_BossPool_GetBossId_GetBossPool();
 }
 
 #pragma endregion

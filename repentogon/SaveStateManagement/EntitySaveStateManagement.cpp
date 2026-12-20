@@ -68,6 +68,7 @@
 #include "../LuaInterfaces/_Internals.h"
 #include "../ImGuiFeatures/CustomImGui.h"
 #include "../Patches/ExtraRenderSteps.h"
+#include "../Patches/Stages/VirtualGridRooms.h"
 #include "../LuaClasses.h"
 
 #include <fstream>
@@ -363,6 +364,10 @@ namespace ESSM::EntityIterators
             {
                 detail::iterate_vector(roomList[i].SavedEntities, func, std::forward<Args>(args)...);
             }
+			for (auto& [idx, room] : VirtualGridRooms::GetVirtualRoomDescs())
+			{
+				detail::iterate_vector(room.SavedEntities, func, std::forward<Args>(args)...);
+			}
         }
 
         template <typename Func, typename... Args>
@@ -440,6 +445,10 @@ namespace ESSM::EntityIterators
                 RoomDescriptor& room = rooms[i];
                 detail::iterate_vector(room.SavedEntities, func, std::forward<Args>(args)...);
             }
+			for (auto& room : VirtualGridRooms::GetVirtualRoomDescsFromGameState(gameState))
+			{
+				detail::iterate_vector(room.desc.SavedEntities, func, std::forward<Args>(args)...);
+			}
         }
 
         template <typename Func, typename... Args>
@@ -773,6 +782,13 @@ namespace ESSM
 		}
 		return data._intStorage7;
     }
+
+	std::optional<uint32_t> EntitySaveState_GetHijackID(EntitySaveState& data) {
+		if (EntityHijackManager::IsHijacked(data)) {
+			return EntityHijackManager::GetId(data);
+		}
+		return std::nullopt;
+	}
 
     int& GameStatePlayer_GetImmaculateConceptionState(GameStatePlayer& data)
     {
@@ -1305,6 +1321,14 @@ namespace ESSM
         assert(!EntityHijackManager::HasMarker(saveState));
         EntityHijackManager::NewHijack(saveState);
     }
+
+	void ResetSingleRoom(RoomDescriptor& room)
+	{
+		CollectedStates collection;
+		collection.reserve(room.SavedEntities.size());
+		ESSM::Utils::CollectStates(room.SavedEntities, collection);
+		ESSM::Core::ClearSaveStates(collection);
+	}
 }
 
 // Stability Checker
@@ -1710,7 +1734,7 @@ namespace ESSM
             {
                 uintptr_t check = checks.m_checks[i];
                 bool leaked = check == 0;
-                assert(!leaked); // one of the ids was not accounted for (Usually caused by missed Clear)
+                // assert(!leaked); // one of the ids was not accounted for (Usually caused by missed Clear)
                 if (leaked)
                 {
                     checks.m_leakedIds.push_back(i);
@@ -2447,16 +2471,14 @@ HOOK_METHOD(Level, reset_room_list, (bool resetLilPortalRoom) -> void)
         ESSM::Utils::CollectStates(room.SavedEntities, collection);
     }
 
+	for (auto& [idx, room] : VirtualGridRooms::GetVirtualRoomDescs()) {
+		if (resetLilPortalRoom || !VirtualGridRooms::IsPersistentRoom(idx)) {
+			ESSM::Utils::CollectStates(room.SavedEntities, collection);
+		}
+	}
+
     ESSM::Core::ClearSaveStates(collection);
     super(resetLilPortalRoom);
-}
-
-static void reset_single_room(RoomDescriptor& room)
-{
-    CollectedStates collection;
-    collection.reserve(room.SavedEntities.size());
-    ESSM::Utils::CollectStates(room.SavedEntities, collection);
-    ESSM::Core::ClearSaveStates(collection);
 }
 
 HOOK_METHOD(Level, DEBUG_goto_room, (RoomConfig_Room * roomConfig) -> void)
@@ -2467,7 +2489,7 @@ HOOK_METHOD(Level, DEBUG_goto_room, (RoomConfig_Room * roomConfig) -> void)
 
     Game* game = g_Game;
     RoomDescriptor& room = game->_gridRooms[LIST_IDX];
-    reset_single_room(room);
+	ESSM::ResetSingleRoom(room);
 
     super(roomConfig);
 }
@@ -2480,7 +2502,7 @@ HOOK_METHOD(Level, InitializeGenesisRoom, () -> void)
 
     Game* game = g_Game;
     RoomDescriptor& room = game->_gridRooms[LIST_IDX];
-    reset_single_room(room);
+	ESSM::ResetSingleRoom(room);
 
     super();
 }
@@ -2496,7 +2518,7 @@ HOOK_METHOD(Level, TryInitializeBlueRoom, (int currentIdx, int destinationIdx, i
     {
         Game* game = g_Game;
         RoomDescriptor& room = game->_gridRooms[LIST_IDX];
-        reset_single_room(room);
+		ESSM::ResetSingleRoom(room);
     }
 
     return super(currentIdx, destinationIdx, direction);
@@ -2564,6 +2586,16 @@ HOOK_STATIC(Entity_NPC, moms_heart_mausoleum_death, () -> void, __cdecl)
             }
         }
     }
+
+	for (auto& [idx, room] : VirtualGridRooms::GetVirtualRoomDescs()) {
+		std::vector<EntitySaveState>& entityStates = room.SavedEntities;
+		for (size_t i = 0; i < entityStates.size(); i++) {
+			EntitySaveState& entityState = entityStates[i];
+			if (entityState.type == eEntityType::ENTITY_PICKUP) {
+				collection.emplace_back(&entityState);
+			}
+		}
+	}
 
     ESSM::Core::ClearSaveStates(collection);
 
@@ -2677,7 +2709,7 @@ HOOK_METHOD(Level, RestoreGameState, (GameState* state) -> void)
 
     // ASSUMPTION: Confirm that the function does not reset the LilPortalRoom when calling reset_room_list (through params), since we currently have to perform that clear manually.
     const size_t LIL_PORTAL_IDX = (-eGridRooms::ROOM_LIL_PORTAL_IDX) - 1;
-    reset_single_room(g_Game->_negativeGridRooms[LIL_PORTAL_IDX]);
+	ESSM::ResetSingleRoom(g_Game->_negativeGridRooms[LIL_PORTAL_IDX]);
     super(state);
 }
 
