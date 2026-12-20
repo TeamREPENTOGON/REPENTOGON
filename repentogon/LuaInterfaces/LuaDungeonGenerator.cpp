@@ -76,11 +76,31 @@ RoomConfig_Room* DungeonGeneratorRoom::GetRoomConfig(uint32_t seed, uint32_t req
     }
 
     if (this->stage >= 0) {
-        return VirtualRoomSetManager::GetRandomRoom_IgnoreStageOverride(
+        RoomConfig_Room* room = VirtualRoomSetManager::GetRandomRoom_IgnoreStageOverride(
             seed, true, this->stage, this->type, this->shape,
-            this->minVariant, this->maxVariant, this->minDifficulty,
-            this->maxDifficulty, &required_doors, this->subtype, this->mode
+            this->minVariant, this->maxVariant, this->minDifficulty, this->maxDifficulty,
+			&required_doors, this->subtype, this->mode
         );
+		if (!room) {
+			if (this->type == ROOM_DEFAULT) {
+				// Analogue for a fallback the game does where it will use a 1~15 difficulty range
+				// for normal rooms if not enough of a more specific range is available.
+				room = VirtualRoomSetManager::GetRandomRoom_IgnoreStageOverride(
+					seed, true, this->stage, this->type, this->shape,
+					this->minVariant, this->maxVariant, 1, 15,
+					&required_doors, this->subtype, this->mode
+				);
+			} else if (this->stage != STB_SPECIAL_ROOMS) {
+				// Analogue for how the game uses GetRandomRoomFromOptionalStage for some
+				// special rooms to allow pulling from the stage's stb first, if possible.
+				room = g_Game->GetRoomConfig()->GetRandomRoom(
+					seed, true, STB_SPECIAL_ROOMS, this->type, this->shape,
+					this->minVariant, this->maxVariant, this->minDifficulty, this->maxDifficulty,
+					&required_doors, this->subtype, this->mode
+				);
+			}
+		}
+		return room;
     }
 
     return nullptr;
@@ -271,34 +291,28 @@ DungeonGeneratorRoom* DungeonGenerator::PlaceOffGridRoom(int off_grid_index, int
 	return generatorRoom;
 }
 
-DungeonGeneratorRoom* DungeonGenerator::TryPlaceDefaultStartingRoom(int doors, bool explicit_doors) {
-	uint32_t col = 6;
-	uint32_t row = 6;
-	XY coords(col, row);
+DungeonGeneratorRoom* DungeonGenerator::TryPlaceDefaultStartingRoom(int explicit_doors) {
+	RoomConfig_Room* config = nullptr;
 
-	if (doors == -1) {
-		doors = CalculateAutoDoors(this->level_generator._roomMap, coords, ROOMSHAPE_1x1);
+	auto* stage = StageManager::GetCurrentStage();
+	assert(stage);
+	if (stage) {
+		config = stage->GetStartingRoom();
+	}
+	assert(config);
+	if (!config) {
+		config = g_Game->GetRoomConfig()->GetRoomByStageTypeAndVariant(STB_SPECIAL_ROOMS, ROOM_DEFAULT, 2, -1);
 	}
 
-	unsigned int required_doors = 0;
+	int doors = config->Doors;
+	bool has_explicit_doors = false;
+	if (explicit_doors >= 0) {
+		doors &= explicit_doors;
+		has_explicit_doors = true;
+	}
+	XY coords(6, 6);
 
-	RoomConfig* room_config = g_Game->GetRoomConfig();
-	RoomConfig_Room* config = room_config->GetRandomRoom(
-		this->rng->Next(),
-		false,
-		STB_SPECIAL_ROOMS,
-		ROOM_DEFAULT,
-		ROOMSHAPE_1x1,
-		2,
-		2,
-		0,
-		10,
-		&required_doors,
-		0,
-		-1
-	);
-
-	return this->TryPlaceRoom(coords, doors, config, explicit_doors);
+	return this->TryPlaceRoom(coords, doors, config, has_explicit_doors);
 }
 
 void DungeonGenerator::InitializeDefaultOffGridRooms() {
@@ -623,7 +637,8 @@ void DungeonGenerator::SanitizeRoomDoors() {
 
 bool DungeonGenerator::ValidateFloor() {
     if (this->level_generator._roomMap[84] == -1) {
-        this->TryPlaceDefaultStartingRoom(15, false);
+		PrintGeneratorError("MC_PRE_GENERATE_DUNGEON: No starting room placed at index 84");
+		return false;
     }
 
     this->SanitizeRoomDoors();
@@ -779,118 +794,150 @@ bool DungeonGenerator::Generate() {
 
     this->InitializeDefaultOffGridRooms();
 
-    bool could_place_rooms = PlaceRoomsInFloor();
-    if (!could_place_rooms) {
+    if (!PlaceRoomsInFloor()) {
         PrintGeneratorError("MC_PRE_GENERATE_DUNGEON: Couldn't place the rooms in the level, clearing placed rooms...");
         Reset();
+		return false;
     }
-    else {
-        if (g_Game->IsGreedMode() || this->generation_type == GREED) {
-            g_Game->_greedModeWave = 0;
-            for (int i = 0; i < 12; i++) {
-                uint32_t seed = this->rng->Next();
-                if (seed == 0) seed = 1;
-                g_Game->_greedWaveSeed[i] = seed;
-            }
-        }
-        else if (this->level->IsAltPath()) {
-            if (((this->level->_stage == STAGE1_1 && (this->level->GetCurses() & 2) != 0) || this->level->_stage == STAGE1_2)) {
-                this->level->generate_mirror_world();
-            }
-            else if (((this->level->_stage == STAGE2_1 && (this->level->GetCurses() & 2) != 0) || this->level->_stage == STAGE2_2)) {
-                this->level->generate_mines_dungeon();
-            }
-        }
 
-        auto link_dimension_doors = [&](int dimension) {
-            std::unordered_set<RoomDescriptor*> seen;
-            for (int g = 0; g < 169; g++) {
-                RoomDescriptor* d = this->level->GetRoomByIdx(g, dimension);
-                if (d != nullptr && d->Data != nullptr && seen.insert(d).second) {
-                    for (int s = 0; s < NUM_DOOR_SLOTS; s++) {
-                        if ((d->AllowedDoors & (1 << s)) != 0) {
-                            DoorSourceTarget target = GetDoorSourceTarget(d->GridIndex, d->Data->Shape, s, false);
-                            if (target.IsValid()) {
-                                d->Doors[s] = target.GetTargetIdx();
-                            } else {
-                                d->Doors[s] = -1;
-                            }
+    if (g_Game->IsGreedMode() || this->generation_type == GREED) {
+        g_Game->_greedModeWave = 0;
+        for (int i = 0; i < 12; i++) {
+            uint32_t seed = this->rng->Next();
+            if (seed == 0) seed = 1;
+            g_Game->_greedWaveSeed[i] = seed;
+        }
+	} else if (this->level->HasMirrorDimension()) {
+		this->level->generate_mirror_world();
+	} else if (this->level->HasAbandonedMineshaft()) {
+		this->level->generate_mines_dungeon();
+	}
+
+    auto link_dimension_doors = [&](int dimension) {
+        std::unordered_set<RoomDescriptor*> seen;
+        for (int g = 0; g < 169; g++) {
+            RoomDescriptor* d = this->level->GetRoomByIdx(g, dimension);
+            if (d != nullptr && d->Data != nullptr && seen.insert(d).second) {
+                for (int s = 0; s < NUM_DOOR_SLOTS; s++) {
+                    if ((d->AllowedDoors & (1 << s)) != 0) {
+                        DoorSourceTarget target = GetDoorSourceTarget(d->GridIndex, d->Data->Shape, s, false);
+                        if (target.IsValid()) {
+                            d->Doors[s] = target.GetTargetIdx();
                         } else {
                             d->Doors[s] = -1;
                         }
+                    } else {
+                        d->Doors[s] = -1;
                     }
                 }
             }
-        };
+        }
+    };
 
-        link_dimension_doors(1);
-        link_dimension_doors(2);
+    link_dimension_doors(1);
+    link_dimension_doors(2);
 
-        g_Game->_gameStateFlags &= ~(1ULL << STATE_DONATION_SLOT_BLOWN);
-        g_Game->_gameStateFlags &= ~(1ULL << STATE_SHOPKEEPER_KILLED);
+    g_Game->_gameStateFlags &= ~(1ULL << STATE_DONATION_SLOT_BLOWN);
+    g_Game->_gameStateFlags &= ~(1ULL << STATE_SHOPKEEPER_KILLED);
 
-        g_Game->_donationModGreed = 0;
-    }
+    g_Game->_donationModGreed = 0;
 
-    return could_place_rooms;
+    return true;
 }
 
 #pragma endregion
 
-MOD_EXPORT DungeonGeneratorRoom* L_DungeonGenerator_PlaceRoom(DungeonGenerator* generator, int idx, RoomConfig_Room* room, int allowed_doors) {
+MOD_EXPORT DungeonGeneratorRoom* L_DungeonGenerator_PlaceRoom(DungeonGenerator* generator, int idx, RoomConfig_Room* room, int doors) {
 	bool explicit_doors = false;
 
 	XY coords = RoomIndexToCoords(idx);
-	if (allowed_doors < 0) {
-		allowed_doors = CalculateAutoDoors(generator->level_generator._roomMap, coords, room->Shape);
+	if (doors < 0) {
+		doors = CalculateAutoDoors(generator->level_generator._roomMap, coords, room->Shape);
 	} else {
 		explicit_doors = true;
 	}
 
-	return generator->TryPlaceRoom(coords, allowed_doors, room, explicit_doors);
+	return generator->TryPlaceRoom(coords, doors, room, explicit_doors);
 }
 
-MOD_EXPORT DungeonGeneratorRoom* L_DungeonGenerator_PlaceRandomRoom(DungeonGenerator* generator, int idx, int stage, int roomType, int roomShape, int minVariant, int maxVariant, int minDifficulty, int maxDifficulty, int allowed_doors, int subtype, int mode) {
-	if (stage == -1) {
+// Computes the appropriate default difficulty range used by the game for placing normal rooms.
+static std::pair<int, int> ComputeDefaultDifficultyRange() {
+	const bool isHard = g_Game->IsHardMode();
+	const int stage = g_Game->_stage;
+	const bool isEvenStage = stage % 2 == 0;
+	const bool hasLabyrinthCurse = g_Game->GetLevel()->GetCurses() & (1 << 1);
+
+	if (stage == STAGE7) {
+		return { 5, 15 };
+	}
+
+	if (hasLabyrinthCurse || stage >= STAGE4_3) {
+		if (isHard) {
+			return { 5, 15 };
+		}
+		return { 1, 10 };
+	}
+
+	if (isHard && isEvenStage) {
+		return { 10, 15 };
+	} else if (isHard || isEvenStage) {
+		return { 5, 10 };
+	}
+	return { 1, 5 };
+}
+
+MOD_EXPORT DungeonGeneratorRoom* L_DungeonGenerator_PlaceRandomRoom(DungeonGenerator* generator, int idx, int stage, int roomType, int roomShape, int minVariant, int maxVariant, int minDifficulty, int maxDifficulty, int doors, int subtype, int mode) {
+	if (stage < 0) {
 		stage = RoomConfig::GetStageID(generator->level->_stage, generator->level->_stageType, -1);
 		if (StageManager::GetCurrentOverride().IsOverridden(stage)) {
 			stage = StageManager::GetCurrentOverride().GetCustomStageID();
 		}
 	}
 
+	if (minDifficulty < 0 || maxDifficulty < 0) {
+		// Difficulty was not specified. Pick default based on other parameters.
+		if (roomType != ROOM_DEFAULT || mode == 1 || (mode == -1 && g_Game->IsGreedMode())) {
+			minDifficulty = 1;
+			maxDifficulty = 10;
+		} else if (subtype > 0 || maxVariant > -1) {
+			// Filter is more specific - disregard difficulty.
+			minDifficulty = 0;
+			maxDifficulty = 15;
+		} else {
+			auto [dmin, dmax] = ComputeDefaultDifficultyRange();
+			minDifficulty = dmin;
+			maxDifficulty = dmax;
+		}
+	}
+
 	bool explicit_doors = false;
 
 	XY coords = RoomIndexToCoords(idx);
-	if (allowed_doors < 0) {
-		allowed_doors = CalculateAutoDoors(generator->level_generator._roomMap, coords, roomShape);
+	if (doors < 0) {
+		doors = CalculateAutoDoors(generator->level_generator._roomMap, coords, roomShape);
 	} else {
 		explicit_doors = true;
 	}
 
-	return generator->TryPlaceRoom(coords, allowed_doors, stage, roomType, roomShape, minVariant, maxVariant, minDifficulty, maxDifficulty, subtype, mode, explicit_doors);
+	return generator->TryPlaceRoom(coords, doors, stage, roomType, roomShape, minVariant, maxVariant, minDifficulty, maxDifficulty, subtype, mode, explicit_doors);
 }
 
 MOD_EXPORT DungeonGeneratorRoom* L_DungeonGenerator_PlaceOffGridRoom(DungeonGenerator* generator, int idx, RoomConfig_Room* room) {
 	return generator->PlaceOffGridRoom(idx, room);
 }
 
+/*
 MOD_EXPORT DungeonGeneratorRoom* L_DungeonGenerator_PlaceRandomOffGridRoom(DungeonGenerator* generator, int idx, int stage, int roomType, int roomShape, int minVariant, int maxVariant, int minDifficulty, int maxDifficulty, int subType, int mode) {
 	return generator->PlaceOffGridRoom(idx, stage, roomType, roomShape, minVariant, maxVariant, minDifficulty, maxDifficulty, subType, mode);
 }
+*/
 
 MOD_EXPORT RNG* L_DungeonGenerator_GetRNG(DungeonGenerator* generator) {
 	return generator->rng;
 }
 
 MOD_EXPORT DungeonGeneratorRoom* L_DungeonGenerator_TryPlaceDefaultStartingRoom(DungeonGenerator* generator, int doors) {
-	bool explicit_doors = true;
-
-	if (doors < 0) {
-		doors = 15;
-		explicit_doors = false;
-	}
-
-	return generator->TryPlaceDefaultStartingRoom(doors, explicit_doors);
+	return generator->TryPlaceDefaultStartingRoom(doors);
 }
 
 MOD_EXPORT void L_DungeonGenerator_SetFinalBossRoom(DungeonGenerator* generator, DungeonGeneratorRoom* generator_room) {

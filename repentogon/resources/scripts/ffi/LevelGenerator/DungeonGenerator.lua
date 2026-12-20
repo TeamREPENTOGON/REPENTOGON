@@ -8,7 +8,6 @@ ffi.cdef [[
     struct DungeonGeneratorRoom* L_DungeonGenerator_PlaceRoom(struct DungeonGenerator*, int, struct RoomConfigRoom*, int);
     struct DungeonGeneratorRoom* L_DungeonGenerator_PlaceRandomRoom(struct DungeonGenerator*, int, int, int, int, int, int, int, int, int, int, int);
     struct DungeonGeneratorRoom* L_DungeonGenerator_PlaceOffGridRoom(struct DungeonGenerator*, int, struct RoomConfigRoom*);
-    struct DungeonGeneratorRoom* L_DungeonGenerator_PlaceRandomOffGridRoom(struct DungeonGenerator*, int, int, int, int, int, int, int, int, int, int);
     struct DungeonGeneratorRoom* L_DungeonGenerator_TryPlaceDefaultStartingRoom(struct DungeonGenerator*, int);
     void L_DungeonGenerator_SetFinalBossRoom(struct DungeonGenerator*, struct DungeonGeneratorRoom*);
     void L_DungeonGenerator_SetGreedGoldRoom(struct DungeonGenerator*, struct DungeonGeneratorRoom*);
@@ -27,61 +26,116 @@ local STB_UNUSED1 = 18
 local STB_ULTRA_GREED = 25
 local STB_THE_VOID = 26
 
+local function ExtractOption(tab, name, defaultValue)
+    local value = tab[name]
+    if value == nil then
+        return defaultValue
+    end
+    tab[name] = nil
+    if type(value) == "number" and value == math.floor(value) then
+        return value
+    end
+    error(string.format("bad option '%s' for 'PlaceRandomRoom' (integer expected, got %s)", name, type(value)), 3)
+end
+
 local DungeonGeneratorMT
 DungeonGeneratorMT = {
     __type = "DungeonGenerator",
-    PlaceRoom = function(self, idx, room, allowedDoors)
+    PlaceRoom = function(self, idx, room, doors)
         idx = ffichecks.checkinteger(1, idx)
         if idx < 0 or idx > 168 then
             ffichecks.argerror(1, string.format("invalid grid index %d", idx))
         end
         ffichecks.checkcdata(2, room, "RoomConfigRoom")
-        allowedDoors = ffichecks.optinteger(allowedDoors, -1)
-        return repentogon.L_DungeonGenerator_PlaceRoom(self, idx, room, allowedDoors)
+        doors = ffichecks.optinteger(doors, -1)
+        local result = repentogon.L_DungeonGenerator_PlaceRoom(self, idx, room, doors)
+        return result
     end,
-    PlaceRandomRoom = function(self, idx, stage, roomType, roomShape, minVariant, maxVariant, minDifficulty, maxDifficulty, doors, subType, mode)
-        idx = ffichecks.checkinteger(1, idx)
-        if idx < 0 or idx > 168 then
-            ffichecks.argerror(1, string.format("invalid grid index %d", idx))
-        end
-        stage = ffichecks.optinteger(stage, -1)
-        if stage < -1 or (stage >= STB_UNUSED1 and stage <= STB_ULTRA_GREED) or stage == STB_THE_VOID or stage >= RoomConfig.GetNumStages() then
-            ffichecks.argerror(2, string.format("invalid StbType %d", stage))
-        end
-        roomType = ffichecks.optinteger(roomType, RoomType.ROOM_DEFAULT)
-        if roomType < 1 or roomType > 29 then
-            ffichecks.argerror(3, string.format("invalid RoomType %d", roomType))
-        end
-        roomShape = ffichecks.optinteger(roomShape, RoomShape.ROOMSHAPE_1x1)
-        if roomShape < 1 or roomShape > 13 then
-            ffichecks.argerror(4, string.format("invalid RoomShape %d", roomShape))
-        end
-        minVariant = math.max(ffichecks.optnumber(minVariant, 0), 0)
-        maxVariant = ffichecks.optinteger(maxVariant, -1)
-        if maxVariant < minVariant and maxVariant >= 0 then
-            ffichecks.argerror(6, string.format("maxVariant is lower than minVariant (min = %d, max = %d)", minVariant, maxVariant))
-        elseif maxVariant < 0 then
-            maxVariant = -1
-        end
-        minDifficulty = math.max(ffichecks.optnumber(minDifficulty, 0), 0)
-        maxDifficulty = ffichecks.optinteger(maxDifficulty, 10)
-        if maxDifficulty < minDifficulty then
-            ffichecks.argerror(8, string.format("maxDifficulty is lower than minDifficulty (min = %d, max = %d)", minDifficulty, maxDifficulty))
-        end
-        doors = ffichecks.optnumber(doors, -1)
-        if doors < -1 then
-            ffichecks.argerror(9, string.format("invalid door mask %d", doors))
-        end
-        subType = ffichecks.optinteger(subType, -1)
-        if subType < -1 then
-            ffichecks.argerror(10, string.format("invalid subtype %d", subType))
-        end
-        mode = ffichecks.optinteger(mode, -1)
-        if mode < -1 or mode > 1 then
-            ffichecks.argerror(11, string.format("invalid mode %d", mode))
+    -- PlaceRandomRoom(int GridIndex, table Options)
+    -- PlaceRandomRoom(int Row, int Column, table Options)
+    PlaceRandomRoom = function(self, a, b, c)
+        local idx, opt, optidx
+        if type(b) == "number" then
+            local row = ffichecks.checkinteger(1, a)
+            if row < 0 or row > 12 then
+                ffichecks.argerror(1, string.format("invalid row %d", row))
+            end
+            local col = ffichecks.checkinteger(2, b)
+            if col < 0 or col > 12 then
+                ffichecks.argerror(2, string.format("invalid column %d", col))
+            end
+            idx = row * 13 + col
+            opt = c
+            optidx = 3
+        else
+            idx = ffichecks.checkinteger(1, a)
+            if idx < 0 or idx > 168 then
+                ffichecks.argerror(1, string.format("invalid grid index %d", idx))
+            end
+            opt = b
+            optidx = 2
         end
 
-        return repentogon.L_DungeonGenerator_PlaceRandomRoom(self, idx, stage, roomType, roomShape, minVariant, maxVariant, minDifficulty, maxDifficulty, doors, subType, mode)
+        opt = opt or {}
+        ffichecks.checktable(optidx, opt)
+
+        local stage = ExtractOption(opt, "Stage", -1)
+        if stage < -1 or (stage >= STB_UNUSED1 and stage <= STB_ULTRA_GREED) or stage == STB_THE_VOID or stage >= RoomConfig.GetNumStages() then
+            ffichecks.argerror(optidx, string.format("invalid Stage %d", stage))
+        end
+
+        local roomType = ExtractOption(opt, "Type", RoomType.ROOM_DEFAULT)
+        if roomType < RoomType.ROOM_DEFAULT or roomType >= RoomType.NUM_ROOMTYPES then
+            ffichecks.argerror(optidx, string.format("invalid RoomType %d", roomType))
+        end
+
+        local roomShape = ExtractOption(opt, "Shape", RoomShape.ROOMSHAPE_1x1)
+        if roomShape < RoomShape.ROOMSHAPE_1x1 or roomShape >= RoomShape.NUM_ROOMSHAPES then
+            ffichecks.argerror(optidx, string.format("invalid RoomShape %d", roomShape))
+        end
+
+        local minVariant = ExtractOption(opt, "MinVariant", 0)
+        local maxVariant = ExtractOption(opt, "MaxVariant", -1)
+        if minVariant < 0 or maxVariant < -1 or (maxVariant > -1 and maxVariant < minVariant) then
+            ffichecks.argerror(optidx, string.format("invalid MinVariant~MaxVariant range (%d~%d)", minVariant, maxVariant))
+        end
+
+        local minDifficulty = ExtractOption(opt, "MinDifficulty", nil)
+        local maxDifficulty = ExtractOption(opt, "MaxDifficulty", nil)
+        if not minDifficulty and not maxDifficulty then
+            minDifficulty = -1
+            maxDifficulty = -1
+        elseif not minDifficulty or not maxDifficulty then
+            ffichecks.argerror(optidx, "MaxDifficulty and MinDifficulty must both be specified, if either are.")
+        else
+            CheckInteger_PlaceRandomRoom(minDifficulty, "MinDifficulty")
+            CheckInteger_PlaceRandomRoom(maxDifficulty, "MaxDifficulty")
+            if maxDifficulty < minDifficulty or minDifficulty < 0 or maxDifficulty < 0 then
+                ffichecks.argerror(optidx, string.format("invalid MinDifficulty~MaxDifficulty range (%d~%d)", minDifficulty, maxDifficulty))
+            end
+        end
+
+        local doors = ExtractOption(opt, "Doors", -1)
+        if doors < -1 then
+            ffichecks.argerror(optidx, string.format("invalid Doors value %d", doors))
+        end
+
+        local subType = ExtractOption(opt, "SubType", 0)
+        if subType < -1 then
+            ffichecks.argerror(optidx, string.format("invalid SubType %d", subType))
+        end
+
+        local mode = ExtractOption(opt, "Mode", -1)
+        if mode < -1 or mode > 1 then
+            ffichecks.argerror(optidx, string.format("invalid Mode %d", mode))
+        end
+
+        for k, v in pairs(opt) do
+            ffichecks.argerror(optidx, string.format("unrecognized option '%s'", tostring(k)))
+        end
+
+        local result = repentogon.L_DungeonGenerator_PlaceRandomRoom(self, idx, stage, roomType, roomShape, minVariant, maxVariant, minDifficulty, maxDifficulty, doors, subType, mode)
+        return result
     end,
     PlaceOffGridRoom = function(self, idx, room)
         idx = ffichecks.checkinteger(1, idx)
@@ -89,81 +143,42 @@ DungeonGeneratorMT = {
             ffichecks.argerror(1, string.format("invalid off-grid index %d", idx))
         end
         ffichecks.checkcdata(2, room, "RoomConfigRoom")
-        return repentogon.L_DungeonGenerator_PlaceOffGridRoom(self, idx, room)
-    end,
-    PlaceRandomOffGridRoom = function(self, idx, stage, roomType, roomShape, minVariant, maxVariant, minDifficulty, maxDifficulty, subtype, mode)
-        idx = ffichecks.checkinteger(1, idx)
-        if idx < -GridRooms.NUM_OFF_GRID_ROOMS or idx >=0 then
-            ffichecks.argerror(1, string.format("invalid off-grid index %d", idx))
-        end
-        stage = ffichecks.checkinteger(2, stage)
-        if stage < 0 or (stage >= STB_UNUSED1 and stage <= STB_ULTRA_GREED) or stage == STB_THE_VOID or stage >= RoomConfig.GetNumStages() then
-            ffichecks.argerror(2, string.format("invalid StbType %d", stage))
-        end
-        roomType = ffichecks.checkinteger(3, roomType)
-        if roomType < 1 or roomType > 29 then
-            ffichecks.argerror(3, string.format("invalid RoomType %d", roomType))
-        end
-        roomShape = ffichecks.optinteger(roomShape, RoomShape.ROOMSHAPE_1x1)
-        if roomShape < 1 or roomShape > 13 then
-            ffichecks.argerror(4, string.format("invalid RoomShape %d", roomShape))
-        end
-        minVariant = math.max(ffichecks.optnumber(minVariant, 0), 0)
-        maxVariant = ffichecks.optinteger(maxVariant, -1)
-        if maxVariant < minVariant and maxVariant >= 0 then
-            ffichecks.argerror(6, string.format("maxVariant is lower than minVariant (min = %d, max = %d)", minVariant, maxVariant))
-        elseif maxVariant < 0 then
-            maxVariant = -1
-        end
-        minDifficulty = math.max(ffichecks.optnumber(minDifficulty, 0), 0)
-        maxDifficulty = ffichecks.optinteger(maxDifficulty, 10)
-        if maxDifficulty < minDifficulty then
-            ffichecks.argerror(8, string.format("maxDifficulty is lower than minDifficulty (min = %d, max = %d)", minDifficulty, maxDifficulty))
-        end
-        subType = ffichecks.optinteger(subType, -1)
-        if subType < -1 then
-            ffichecks.argerror(10, string.format("invalid subtype %d", subType))
-        end
-        mode = ffichecks.optinteger(mode, -1)
-        if mode < -1 or mode > 1 then
-            ffichecks.argerror(11, string.format("invalid mode %d", mode))
-        end
-
-        return repentogon.L_DungeonGenerator_PlaceRandomOffGridRoom(self, idx, stage, roomType, roomShape, minVariant, maxVariant, minDifficulty, maxDifficulty, subType, mode)
+        local result = repentogon.L_DungeonGenerator_PlaceOffGridRoom(self, idx, room)
+        return result
     end,
     TryPlaceDefaultStartingRoom = function(self, doors)
         doors = ffichecks.optinteger(doors, -1)
-        return repentogon.L_DungeonGenerator_TryPlaceDefaultStartingRoom(self, doors)
+        local result = repentogon.L_DungeonGenerator_TryPlaceDefaultStartingRoom(self, doors) return result
     end,
     SetFinalBossRoom = function(self, generatorRoom)
         ffichecks.checkcdata(1, generatorRoom, "DungeonGeneratorRoom")
-        return repentogon.L_DungeonGenerator_SetFinalBossRoom(self, generatorRoom)
+        repentogon.L_DungeonGenerator_SetFinalBossRoom(self, generatorRoom)
     end,
     SetGreedGoldRoom = function(self, generatorRoom)
         ffichecks.checkcdata(1, generatorRoom, "DungeonGeneratorRoom")
-        return repentogon.L_DungeonGenerator_SetGreedGoldRoom(self, generatorRoom)
+        repentogon.L_DungeonGenerator_SetGreedGoldRoom(self, generatorRoom)
     end,
     BlockIndex = function(self, idx)
         idx = ffichecks.checkinteger(2, idx)
         if idx < 0 or idx > 168 then
             ffichecks.argerror(1, string.format("invalid grid index %d", idx))
         end
-        return repentogon.L_DungeonGenerator_BlockIndex(self, idx)
+        repentogon.L_DungeonGenerator_BlockIndex(self, idx)
     end,
     Validate = function(self)
-        return repentogon.L_DungeonGenerator_Validate(self)
+        local result = repentogon.L_DungeonGenerator_Validate(self) return result
     end,
     Reset = function(self)
-        return repentogon.L_DungeonGenerator_Reset(self)
+        repentogon.L_DungeonGenerator_Reset(self)
     end,
     InitializeDefaultOffGridRooms = function(self)
-        return repentogon.L_DungeonGenerator_InitializeDefaultOffGridRooms(self)
+        repentogon.L_DungeonGenerator_InitializeDefaultOffGridRooms(self)
     end,
     GetRNG = function(self)
-        return repentogon.L_DungeonGenerator_GetRNG(self);
+        local result = repentogon.L_DungeonGenerator_GetRNG(self) return result
     end,
     GetLevelGeneratorParams = function(self)
-        return repentogon.L_DungeonGenerator_GetLevelGeneratorParams(self);
+        local result = repentogon.L_DungeonGenerator_GetLevelGeneratorParams(self) return result
     end,
 }
 

@@ -67,7 +67,7 @@ struct DungeonGenerator {
 
 	DungeonGeneratorRoom* PlaceOffGridRoom(int off_grid_index, int stage, int type, int shape, int minVariant, int maxVariant, int minDifficulty, int maxDifficulty, int subtype, int mode);
 
-	DungeonGeneratorRoom* TryPlaceDefaultStartingRoom(int doors = 15, bool explicit_doors = false);
+	DungeonGeneratorRoom* TryPlaceDefaultStartingRoom(int explicit_doors);
 
 	void InitializeDefaultOffGridRooms();
 
