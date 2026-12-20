@@ -112,6 +112,7 @@ Added:
 * Added EntityConfigBoss class.
 * Added EntityConfigBossAlt class.
 * Added MinimapIcon class.
+* Added various options under Console->Tools->Game Options->Vanilla Features that allow individual Repentance+ changes to be disabled.
 /newline/
 Modified:
 * ModCallbacks:
