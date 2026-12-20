@@ -319,7 +319,7 @@ static void ASMPatchLevelGeneratorPlaceTreasureRooms() {
 	void* placeAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::LevelGenerator_PlaceRooms_PlaceTreasureRooms);
 	void* skipAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::LevelGenerator_PlaceRooms_SkipTreasureRooms);
 
-	printf("[REPENTOGON] Patching LevelGenerator::place_rooms for treasure rooms @ %p\n", patchAddr);
+	printf("[REPENTOGON] Patching Level::place_rooms for treasure rooms @ %p\n", patchAddr);
 
 	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
 	ASMPatch patch;
@@ -365,7 +365,7 @@ static void ASMPatchLevelGeneratorPlaceShops() {
 	void* placeAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::LevelGenerator_PlaceRooms_PlaceShops);
 	void* skipAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::LevelGenerator_PlaceRooms_SkipShops);
 
-	printf("[REPENTOGON] Patching LevelGenerator::place_rooms for shops @ %p\n", patchAddr);
+	printf("[REPENTOGON] Patching Level::place_rooms for shops @ %p\n", patchAddr);
 
 	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
 	ASMPatch patch;
@@ -402,7 +402,7 @@ static void ASMPatchLevelGeneratorPlaceGeneralSpecialRooms() {
 	void* skipAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::LevelGenerator_PlaceRooms_SkipBedrooms);
 
 	{
-		printf("[REPENTOGON] Patching LevelGenerator::place_rooms for general special rooms @ %p\n", generalAddr);
+		printf("[REPENTOGON] Patching Level::place_rooms for general special rooms @ %p\n", generalAddr);
 		ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
 		ASMPatch patch;
 		patch.PreserveRegisters(savedRegisters)
@@ -414,7 +414,7 @@ static void ASMPatchLevelGeneratorPlaceGeneralSpecialRooms() {
 		sASMPatcher.PatchAt(generalAddr, &patch);
 	}
 	{
-		printf("[REPENTOGON] Patching LevelGenerator::place_rooms for bedrooms @ %p\n", generalAddr);
+		printf("[REPENTOGON] Patching Level::place_rooms for bedrooms @ %p\n", generalAddr);
 		ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
 		ASMPatch patch;
 		patch.PreserveRegisters(savedRegisters)
@@ -484,7 +484,7 @@ static void ASMPatchLevelGeneratorPlaceHighPrioritySpecialRooms() {
 	void* patchAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::LevelGenerator_PlaceRooms_PlaceHighPrioritySpecialRooms);
 	void* failAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::LevelGenerator_PlaceRooms_Fail);
 
-	printf("[REPENTOGON] Patching LevelGenerator::place_rooms for special rooms @ %p\n", patchAddr);
+	printf("[REPENTOGON] Patching Level::place_rooms for special rooms @ %p\n", patchAddr);
 
 	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
 	ASMPatch patch;
@@ -501,7 +501,7 @@ static void ASMPatchLevelGeneratorPlaceHighPrioritySpecialRooms() {
 static void ASMPatchLevelGeneratorPlaceLowPrioritySpecialRooms() {
 	void* patchAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::LevelGenerator_PlaceRooms_PlaceLowPrioritySpecialRooms);
 
-	printf("[REPENTOGON] Patching LevelGenerator::place_rooms for special rooms @ %p\n", patchAddr);
+	printf("[REPENTOGON] Patching Level::place_rooms for special rooms @ %p\n", patchAddr);
 
 	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
 	ASMPatch patch;
@@ -539,6 +539,30 @@ static void ASMPatchLevelGeneratorMaxMakeNewDeadEndAttempts() {
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+static RoomConfig_Room* __stdcall GetCustomStageStartingRoom() {
+	if (auto* customStage = StageManager::GetCurrentCustomStage()) {
+		return customStage->GetStartingRoom();
+	}
+	return nullptr;
+}
+static void ASMPatchLevelGeneratorGetStartingRoom() {
+	void* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::LevelGenerator_PlaceRooms_PreStartingRoom);
+	void* customAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::LevelGenerator_PlaceRooms_PostStartingRoom);
+
+	printf("[REPENTOGON] Patching Level::place_rooms for the starting room @ %p\n", addr);
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS & ~ASMPatch::SavedRegisters::Registers::EAX, true);
+	ASMPatch patch;
+	patch.PreserveRegisters(savedRegisters)
+		.AddInternalCall(GetCustomStageStartingRoom)
+		.RestoreRegisters(savedRegisters)
+		.AddBytes("\x85\xC0")  // test eax, eax
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNZ, customAddr)
+		.AddBytes(ByteBuffer().AddAny((char*)addr, 0x6))  // Restore overwritten bytes
+		.AddRelativeJump((char*)addr + 0x6);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 void ApplyLevelGenPatches() {
 	ASMPatchLevelGeneratorPlaceTreasureRooms();
 	ASMPatchLevelGeneratorPlaceShops();
@@ -546,6 +570,7 @@ void ApplyLevelGenPatches() {
 	ASMPatchLevelGeneratorPlaceHighPrioritySpecialRooms();
 	ASMPatchLevelGeneratorPlaceLowPrioritySpecialRooms();
 	ASMPatchLevelGeneratorMaxMakeNewDeadEndAttempts();
+	ASMPatchLevelGeneratorGetStartingRoom();
 }
 
 LevelGeneratorParams::LevelGeneratorParams(int numLoops, int numDeadEnds, bool isCustomGen) {

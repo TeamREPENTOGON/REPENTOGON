@@ -371,6 +371,15 @@ public:
 		return _roomFilter;
 	}
 
+	RoomConfig_Room* GetStartingRoom() const {
+		if (_stageId == STB_CHEST || _stageId == STB_DARK_ROOM) {
+			if (RoomConfig_Room* room = g_Game->GetRoomConfig()->GetRoomByStageTypeAndVariant(_stageId, ROOM_DEFAULT, 0, -1)) {
+				return room;
+			}
+		}
+		return g_Game->GetRoomConfig()->GetRoomByStageTypeAndVariant(STB_SPECIAL_ROOMS, ROOM_DEFAULT, 2, -1);
+	}
+
 protected:
 	int _stageType = -1;
 	int _levelStage = -1;
