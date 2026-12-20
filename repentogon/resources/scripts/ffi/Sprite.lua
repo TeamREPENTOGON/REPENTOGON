@@ -58,7 +58,7 @@ void L_Sprite_RenderLayer(struct Sprite*, int, struct Vector*, struct Vector*, s
 bool L_Sprite_ReplaceSpritesheet(struct Sprite*, int, const char*);
 void L_Sprite_Reset(struct Sprite*);
 bool L_Sprite_SetAnimation(struct Sprite*, const char*, bool);
-bool L_Sprite_SetCustomShader(struct Sprite*, const char*, bool);
+bool L_Sprite_SetCustomShader(struct Sprite*, const char*, bool, int*);
 void L_Sprite_SetFrame(struct Sprite*, int);
 void L_Sprite_SetFrameWithAnim(struct Sprite*, const char*, int);
 bool L_Sprite_SetOverlayAnimation(struct Sprite*, const char*, bool);
@@ -346,15 +346,19 @@ SpriteMT = {
         reset = ffichecks.optboolean(reset, true)
         local result = repentogon.L_Sprite_SetAnimation(self, name, reset) return result
     end,
-    SetCustomChampionShader = function(self, path)
+    SetCustomChampionShader = function(self, path, cycleDuration)
         path = ffichecks.checkstring(1, path)
-        if not repentogon.L_Sprite_SetCustomShader(self, path, true) then 
+        cycleDuration = cycleDuration ~= nil and ffichecks.checkinteger(2, cycleDuration) or cycleDuration
+        cycleDuration = cycleDuration ~= nil and ffi.new("int[1]", cycleDuration) or nil
+        if not repentogon.L_Sprite_SetCustomShader(self, path, true, cycleDuration) then 
             error("Failed to load shader: " .. path)
         end
     end,
-    SetCustomShader = function(self, path)
+    SetCustomShader = function(self, path, cycleDuration)
         path = ffichecks.checkstring(1, path)
-        if not repentogon.L_Sprite_SetCustomShader(self, path, false) then 
+        cycleDuration = cycleDuration ~= nil and ffichecks.checkinteger(2, cycleDuration) or cycleDuration
+        cycleDuration = cycleDuration ~= nil and ffi.new("int[1]", cycleDuration) or nil
+        if not repentogon.L_Sprite_SetCustomShader(self, path, false, cycleDuration) then 
             error("Failed to load shader: " .. path)
         end
     end,

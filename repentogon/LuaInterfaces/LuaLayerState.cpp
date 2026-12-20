@@ -15,8 +15,8 @@ extern "C" {
 		return HasCustomShader(layer, path, champion);
 	}
 
-	__declspec(dllexport) bool L_LayerState_SetCustomShader(LayerState* layer, const char* path, bool champion) {
-		return SetCustomShader(layer, path, champion);
+	__declspec(dllexport) bool L_LayerState_SetCustomShader(LayerState* layer, const char* path, bool champion, int* cycleDuration) {
+		return SetCustomShader(layer, path, champion, cycleDuration ? std::optional<int>(*cycleDuration) : std::nullopt);
 	}
 
 	__declspec(dllexport) void L_LayerState_SetSpritesheet(LayerState* layer, KAGE_SmartPointer_ImageBase* image) {

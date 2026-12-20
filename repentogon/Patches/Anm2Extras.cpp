@@ -15,10 +15,22 @@
 #include "../ShaderLoader.h"
 
 namespace {
+    struct SpriteShader {
+        KAGE_Graphics_Shader* shader = nullptr;
+        int cycleDuration = 0;
+
+        SpriteShader(KAGE_Graphics_Shader* shader) : shader(shader), cycleDuration(0) {}
+        SpriteShader(KAGE_Graphics_Shader* shader, std::optional<int> cycleDuration) : shader(shader), cycleDuration(cycleDuration.value_or(0)) {}
+        bool IsProgressShader() { return this->cycleDuration > 0; }
+    };
+
 	struct CustomShader {
 		std::string path;  // Relative path starting from `.../resources/`, without the file extensions, ie `shaders/myshader`
-		KAGE_Graphics_Shader* shader;
+		SpriteShader shader;
+
+        CustomShader(const std::string& path, KAGE_Graphics_Shader* shader, std::optional<int> cycleDuration) : path(path), shader(shader, cycleDuration) {}
 	};
+
 }
 
 //shitass workaround for crashing pause menu anm2
@@ -44,14 +56,9 @@ struct Anm2LayerExtras {
 	std::optional<CustomShader> custom_shader;
 	std::optional<CustomShader> custom_champion_shader;
 
-	void SetCustomShader(KAGE_Graphics_Shader* shader, const std::string& input_path, const bool champion) {
-		CustomShader customShader = { NormalizeShaderPath(input_path), shader };
-		if (champion) {
-			custom_champion_shader = customShader;
-		}
-		else {
-			custom_shader = customShader;
-		}
+	void SetCustomShader(KAGE_Graphics_Shader* shader, const std::string& input_path, const bool champion, std::optional<int> cycleDuration) {
+        std::optional<CustomShader>& shaderData = champion ? custom_champion_shader : custom_shader;
+        shaderData = CustomShader(NormalizeShaderPath(input_path), shader, cycleDuration);
 	}
 	const std::optional<CustomShader>& GetCustomShader(const bool champion) {
 		return champion ? custom_champion_shader : custom_shader;
@@ -132,20 +139,20 @@ Anm2LayerExtras* GetLayerExtras(LayerState* layer) {
 
 // Returns the custom shader that this layer should use, if any.
 // Prefer layer-specific shader, if none check the ANM2 instead.
-KAGE_Graphics_Shader* GetCustomShaderForLayer(LayerState* layer, const bool champion) {
+const SpriteShader* GetCustomShaderForLayer(LayerState* layer, const bool champion) {
 	Anm2LayerExtras* layer_extras = GetLayerExtras(layer);
 	if (layer_extras) {
 		const std::optional<CustomShader>& customShader = layer_extras->GetCustomShader(champion);
-		if (customShader && customShader->shader->_initialized) {
-			return customShader->shader;
+		if (customShader && customShader->shader.shader->_initialized) {
+			return &customShader->shader;
 		}
 	}
 
 	Anm2LayerExtras* default_extras = GetDefaultLayerExtras(layer);
 	if (default_extras) {
 		const std::optional<CustomShader>& customShader = default_extras->GetCustomShader(champion);
-		if (customShader && customShader->shader->_initialized) {
-			return customShader->shader;
+		if (customShader && customShader->shader.shader->_initialized) {
+			return &customShader->shader;
 		}
 	}
 
@@ -167,22 +174,22 @@ KAGE_Graphics_Shader* GetCustomShader(const std::string& input_path, const bool 
 	return shader.unwrap();
 }
 
-bool SetCustomShader(ANM2* anm2, const std::string& path, const bool champion) {
+bool SetCustomShader(ANM2* anm2, const std::string& path, const bool champion, std::optional<int> cycleDuration) {
 	KAGE_Graphics_Shader* shader = GetCustomShader(path, champion);
 	if (shader) {
-		anm2_extras[anm2].default_layer_extras.SetCustomShader(shader, path, champion);
+		anm2_extras[anm2].default_layer_extras.SetCustomShader(shader, path, champion, cycleDuration);
 		return true;
 	}
 	return false;
 }
 
-bool SetCustomShader(LayerState* layer, const std::string& path, const bool champion) {
+bool SetCustomShader(LayerState* layer, const std::string& path, const bool champion, std::optional<int> cycleDuration) {
 	ANM2* anm2 = layer->_animation;
 	if (!anm2) return false;
 
 	KAGE_Graphics_Shader* shader = GetCustomShader(path, champion);
 	if (shader) {
-		anm2_extras[anm2].layer_extras[layer->GetLayerID()].SetCustomShader(shader, path, champion);
+		anm2_extras[anm2].layer_extras[layer->GetLayerID()].SetCustomShader(shader, path, champion, cycleDuration);
 		return true;
 	}
 	return false;
@@ -234,15 +241,22 @@ bool HasCustomShader(LayerState* layer, const std::string& path, const bool cham
 	return false;
 }
 
-static KAGE_Graphics_Shader* get_color_offset_shader(LayerState* layerState, const bool champion)
+static SpriteShader get_color_offset_shader(LayerState* layerState, const bool champion)
 {
-	KAGE_Graphics_Shader* shader = GetCustomShaderForLayer(layerState, champion);
+	const SpriteShader* shader = GetCustomShaderForLayer(layerState, champion);
 	if (shader) {
 		// Use the custom shader.
-		return shader;
+		return *shader;
 	}
 	// Use the normal shader.
-	return __ptr_g_AllShaders[champion ? SHADER_COLOR_OFFSET_CHAMPION : SHADER_COLOR_OFFSET];
+    return SpriteShader(__ptr_g_AllShaders[champion ? SHADER_COLOR_OFFSET_CHAMPION : SHADER_COLOR_OFFSET]);
+}
+
+static float get_progress_value(int rate, uint32_t flags)
+{
+    bool affectedByPause = (flags & (uint32_t)eAnimationFlag::IGNORE_GAME_TIME) == 0;
+    int time = affectedByPause ? g_Game->_frameCount : (g_Manager->_framecount / 2);
+    return (float)(time % rate) / rate;
 }
 
 static void RenderFrameEx(AnimationLayer& layer, const Vector& position, int frameIndex, const Vector& topLeftClamp, const Vector& bottomRightClamp, ANM2& anm2)
@@ -299,9 +313,13 @@ static void RenderFrameEx(AnimationLayer& layer, const Vector& position, int fra
 	if ((flags & (uint32_t)eAnimationFlag::USE_CHAMPION_SHADER) != 0) // use champion shader
 	{
 		constexpr bool IS_CHAMPION = true;
-		KAGE_Graphics_Shader* shader = get_color_offset_shader(&state, IS_CHAMPION);
+        SpriteShader shader = get_color_offset_shader(&state, IS_CHAMPION);
+        if (shader.IsProgressShader())
+        {
+            color._colorize[3] = get_progress_value(shader.cycleDuration, flags);
+        }
 
-		float* vertexBuffer = ImageUtils::SubmitQuadForShader(*image, *shader, colorOffsetChampionRenderData, sourceQuad, destQuad, ImageUtils::QuadColor(kColor));
+		float* vertexBuffer = ImageUtils::SubmitQuadForShader(*image, *shader.shader, colorOffsetChampionRenderData, sourceQuad, destQuad, ImageUtils::QuadColor(kColor));
 		if (vertexBuffer)
 		{
 			ShaderUtils::ColorOffsetChampion::FillVertices(vertexBuffer, *image, color, anm2._championColor);
@@ -311,11 +329,7 @@ static void RenderFrameEx(AnimationLayer& layer, const Vector& position, int fra
 	{
 		size_t shaderType = (flags & (uint32_t)eAnimationFlag::USE_DOGMA_SHADER) ? ShaderType::SHADER_COLOR_OFFSET_DOGMA : ShaderType::SHADER_COLOR_OFFSET_GOLD;
 		KAGE_Graphics_Shader* shader = __ptr_g_AllShaders[shaderType];
-
-		bool affectedByPause = (flags & (uint32_t)eAnimationFlag::IGNORE_GAME_TIME) == 0;
-		int time = affectedByPause ? g_Game->_frameCount : (g_Manager->_framecount / 2);
-		float progression = (float)(time % 256) / 256;
-		color._colorize[3] = progression;
+        color._colorize[3] = get_progress_value(256, flags);
 
 		float* vertexBuffer = ImageUtils::SubmitQuadForShader(*image, *shader, colorOffsetRenderData, sourceQuad, destQuad, ImageUtils::QuadColor(kColor));
 		if (vertexBuffer)
@@ -330,9 +344,13 @@ static void RenderFrameEx(AnimationLayer& layer, const Vector& position, int fra
 	else // use color offset shader
 	{
 		constexpr bool IS_CHAMPION = false;
-		KAGE_Graphics_Shader* shader = get_color_offset_shader(&state, IS_CHAMPION);
+		SpriteShader shader = get_color_offset_shader(&state, IS_CHAMPION);
+        if (shader.IsProgressShader())
+        {
+            color._colorize[3] = get_progress_value(shader.cycleDuration, flags);
+        }
 
-		float* vertexBuffer = ImageUtils::SubmitQuadForShader(*image, *shader, colorOffsetRenderData, sourceQuad, destQuad, ImageUtils::QuadColor(kColor));
+		float* vertexBuffer = ImageUtils::SubmitQuadForShader(*image, *shader.shader, colorOffsetRenderData, sourceQuad, destQuad, ImageUtils::QuadColor(kColor));
 		if (vertexBuffer)
 		{
 			ShaderUtils::ColorOffset::FillVertices(vertexBuffer, *image, color);

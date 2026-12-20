@@ -35,7 +35,7 @@ typedef struct LayerState* LayerStatePtr;
 void L_LayerState_ClearCustomShader(struct LayerState*, bool);
 bool L_LayerState_HasCustomShader(struct LayerState*, bool);
 bool L_LayerState_HasCustomShaderWithPath(struct LayerState*, const char*, bool);
-bool L_LayerState_SetCustomShader(struct LayerState*, const char*, bool);
+bool L_LayerState_SetCustomShader(struct LayerState*, const char*, bool, int*);
 void L_LayerState_SetSpritesheet(struct LayerState*, struct Image*);
 ]]
 
@@ -131,15 +131,19 @@ LayerStateMT = {
         ffichecks.checkcdata(1, offset, "Vector")
         ffi.setprivate(self, "CropOffset", offset)
     end,
-    SetCustomChampionShader = function(self, path)
+    SetCustomChampionShader = function(self, path, cycleDuration)
         path = ffichecks.checkstring(1, path)
-        if not repentogon.L_LayerState_SetCustomShader(self, path, true) then 
+        cycleDuration = cycleDuration ~= nil and ffichecks.checkinteger(2, cycleDuration) or cycleDuration
+        cycleDuration = cycleDuration ~= nil and ffi.new("int[1]", cycleDuration) or nil
+        if not repentogon.L_LayerState_SetCustomShader(self, path, true, cycleDuration) then 
             error("Failed to load shader: " .. path)
         end
     end,
-    SetCustomShader = function(self, path)
+    SetCustomShader = function(self, path, cycleDuration)
         path = ffichecks.checkstring(1, path)
-        if not repentogon.L_LayerState_SetCustomShader(self, path, false) then 
+        cycleDuration = cycleDuration ~= nil and ffichecks.checkinteger(2, cycleDuration) or cycleDuration
+        cycleDuration = cycleDuration ~= nil and ffi.new("int[1]", cycleDuration) or nil
+        if not repentogon.L_LayerState_SetCustomShader(self, path, false, cycleDuration) then 
             error("Failed to load shader: " .. path)
         end
     end,

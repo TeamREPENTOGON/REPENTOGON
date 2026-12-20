@@ -119,8 +119,8 @@ extern "C" {
 		return sprite->SetAnimation(animation, reset);
 	}
 
-	__declspec(dllexport) bool L_Sprite_SetCustomShader(ANM2* sprite, const char* path, bool champion) {
-		return SetCustomShader(sprite, path, champion);
+	__declspec(dllexport) bool L_Sprite_SetCustomShader(ANM2* sprite, const char* path, bool champion, int* cycleDuration) {
+		return SetCustomShader(sprite, path, champion, cycleDuration ? std::optional<int>(*cycleDuration) : std::nullopt);
 	}
 	
 	__declspec(dllexport) void L_Sprite_SetFrameWithAnim(ANM2* sprite, const char* animation, int frame) {
