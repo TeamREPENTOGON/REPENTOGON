@@ -574,6 +574,8 @@ GameStateFlag.STATE_GABRIEL_KILLED = 51
 GameStateFlag.STATE_MOTHER_HEART_DOOR_OPENED = 52
 GameStateFlag.NUM_STATE_FLAGS = 53
 
+DamageFlag.ENCHANTED_NOTCHED_AXE = 1 << 33
+
 AddHealthType = {
 	NONE	=	0,
 	RED		=	1<<0,
