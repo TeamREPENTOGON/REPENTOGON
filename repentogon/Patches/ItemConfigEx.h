@@ -45,6 +45,7 @@ const std::set<std::string>& GetKnownCustomCaches();
 class ItemEx {
 public:
 	virtual void Parse(const ItemConfig_Item& item, const XMLAttributes& xml);
+	virtual void PostLoadSounds(const ItemConfig_Item& item, const XMLAttributes& xml);
 
 	inline void AddCustomTag(const std::string& tag) {
 		customTags_.insert(tag);
@@ -97,6 +98,10 @@ public:
 		return customChanceRevive_;
 	}
 
+    inline const std::optional<uint32_t>& GetPickupSound() const {
+        return pickupSound_;
+    }
+
 	virtual ItemConfig_Item* GetItemConfigItem() const = 0;
 
 private:
@@ -138,6 +143,7 @@ protected:
 	bool customReviveEffect_ = false;  // Grants a revive when the corresponding TemporaryEffect is applied.
 	bool customReviveHidden_ = false;  // Revive is not counted on the HUD.
 	bool customChanceRevive_ = false;  // Adds a "?" to the hud when held.
+    std::optional<uint32_t> pickupSound_;
 
 	std::set<std::string> customTags_;
 	std::set<std::string> customCache_;

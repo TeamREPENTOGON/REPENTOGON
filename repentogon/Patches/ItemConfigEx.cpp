@@ -325,6 +325,30 @@ void ItemEx::RefreshStats() {
 	}
 }
 
+static void ParseSoundAttribute(const XMLAttributes& xml, const char* attr, std::optional<uint32_t>& out)
+{
+    out = std::nullopt;
+
+    auto attribute = xml.find(attr);
+    if (attribute == xml.end())
+    {
+        return;
+    }
+
+    if (auto intValue = REPENTOGON::StringToNumber<uint32_t>(attribute->second); intValue)
+    {
+        uint32_t id = *intValue;
+        if (0 <= id && id < 915)
+            out = id;
+
+        return;
+    }
+
+    if (auto it = XMLStuff.SoundData->byname.find(attribute->second); it != XMLStuff.SoundData->byname.end()) {
+        out = it->second;
+    }
+}
+
 void ItemEx::Parse(const ItemConfig_Item& item, const XMLAttributes& xml) {
 	id_ = item.id;
 
@@ -371,6 +395,10 @@ void ItemEx::Parse(const ItemConfig_Item& item, const XMLAttributes& xml) {
 	}
 
 	RefreshStats();
+}
+
+void ItemEx::PostLoadSounds(const ItemConfig_Item& item, const XMLAttributes& xml) {
+    ParseSoundAttribute(xml, "pickupsound", pickupSound_);
 }
 
 void CollectibleEx::Parse(const ItemConfig_Item& item, const XMLAttributes& xml) {
@@ -438,6 +466,22 @@ void PostLoadItems(const std::string& modid) {
 }
 
 void PostLoadSounds(const std::string& modid) {
+    for (const int id : XMLStuff.ItemData->bymod[modid]) {
+        const ItemConfig_Item* item = g_Manager->GetItemConfig()->GetCollectible(id);
+        const XMLAttributes* xml = XMLStuff.ItemData->GetNodeOrNullById(id);
+        if (item && xml) {
+            s_Collectibles[id].PostLoadSounds(*item, *xml);
+        }
+    }
+
+    for (const int id : XMLStuff.TrinketData->bymod[modid]) {
+        const ItemConfig_Item* item = g_Manager->GetItemConfig()->GetTrinket(id);
+        const XMLAttributes* xml = XMLStuff.TrinketData->GetNodeOrNullById(id);
+        if (item && xml) {
+            s_Trinkets[id].PostLoadSounds(*item, *xml);
+        }
+    }
+
 	// Parsing announcer lines here because sounds.xml is loaded AFTER pocketitems.xml
 	for (const int id : XMLStuff.CardData->bymod[modid]) {
 		ItemConfig_Card* card = g_Manager->GetItemConfig()->GetCard(id);

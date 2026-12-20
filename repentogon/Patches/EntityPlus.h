@@ -65,6 +65,8 @@ class EntityTearPlus : public EntityPlus {
 class EntityPickupPlus : public EntityPlus {
 public:
 	std::optional<bool> canRerollOverride = std::nullopt;
+    
+    static std::optional<uint32_t> GetCustomPickupSound(const Entity_Pickup& pickup);
 };
 
 // Attributes for EntityLaser.

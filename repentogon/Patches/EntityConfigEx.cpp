@@ -85,6 +85,30 @@ void ParseOverrideBooleanAttribute(const XMLAttributes& xml, const char* attr, s
 	}
 }
 
+static void ParseSoundAttribute(const XMLAttributes& xml, const char* attr, std::optional<uint32_t>& out)
+{
+    out = std::nullopt;
+
+    auto attribute = xml.find(attr);
+    if (attribute == xml.end())
+    {
+        return;
+    }
+
+    if (auto intValue = REPENTOGON::StringToNumber<uint32_t>(attribute->second); intValue)
+    {
+        uint32_t id = *intValue;
+        if (0 <= id && id < 915)
+            out = id;
+
+        return;
+    }
+
+    if (auto it = XMLStuff.SoundData->byname.find(attribute->second); it != XMLStuff.SoundData->byname.end()) {
+        out = it->second;
+    }
+}
+
 void EntityEx::Parse(const EntityConfig_Entity& entity, const XMLAttributes& xml) {
 	if (xml.count("customtags")) {
 		XMLData::ParseTagsString(xml.at("customtags"), customTags_);
@@ -112,6 +136,10 @@ void EntityEx::Parse(const EntityConfig_Entity& entity, const XMLAttributes& xml
 	ParseOverrideBooleanAttribute(xml, "boomerang", pickupBoomerangOverride_);
 	ParseOverrideBooleanAttribute(xml, "isactiveenemy", isActiveEnemyOverride_);
 	ParseOverrideBooleanAttribute(xml, "nosplit", noSplitOverride_);
+}
+
+void EntityEx::PostLoadSounds(const EntityConfig_Entity& entity, const XMLAttributes& xml) {
+    ParseSoundAttribute(xml, "pickupsound", pickupSound_);
 }
 
 void PlayerEx::Parse(const EntityConfig_Player& player, const XMLAttributes& xml) {
@@ -165,6 +193,19 @@ void PlayerEx::Parse(const EntityConfig_Player& player, const XMLAttributes& xml
 	forceFlying_ = xml.count("flying") && xml.at("flying") == "true";
 }
 
+static void PostLoadSounds(const std::string& modid)
+{
+    for (const auto& key : XMLStuff.EntityData->bymod[modid]) {
+        const auto [type, variant, subtype] = key;
+        if (auto xml = XMLStuff.EntityData->nodes.find(key); xml != XMLStuff.EntityData->nodes.end()) {
+            EntityConfig_Entity* entity = g_Manager->GetEntityConfig()->GetEntity(type, variant, subtype);
+            if (entity && entity->id == type && entity->variant == variant && entity->subtype == subtype && s_Entities.count(key)) {
+                s_Entities[key].PostLoadSounds(*entity, xml->second);
+            }
+        }
+    }
+}
+
 
 HOOK_METHOD_PRIORITY(EntityConfig, Load, -1, (char* xmlpath, ModEntry* mod)->void) {
 	super(xmlpath, mod);
@@ -180,6 +221,8 @@ HOOK_METHOD_PRIORITY(EntityConfig, Load, -1, (char* xmlpath, ModEntry* mod)->voi
 	}
 }
 
+
+
 HOOK_METHOD_PRIORITY(EntityConfig, LoadPlayers, -1, (char* xmlpath, ModEntry* modentry)->void) {
 	super(xmlpath, modentry);
 
@@ -194,6 +237,11 @@ HOOK_METHOD_PRIORITY(EntityConfig, LoadPlayers, -1, (char* xmlpath, ModEntry* mo
 			s_Players[id].Parse(*player, *xml);
 		}
 	}
+}
+
+HOOK_METHOD_PRIORITY(SoundEffects, LoadConfig, -1, (char* xmlpath, bool ismod)->void) {
+    super(xmlpath, ismod);
+    PostLoadSounds(GetXMLDataLastModId());
 }
 
 // Load custom edenhair.xml

@@ -9,6 +9,8 @@
 #include "ASMDefinition.h"
 #include "Log.h"
 #include "../Utils/StringUtils.h"
+#include "EntityConfigEx.h"
+#include "ItemConfigEx.h"
 
 // ----------------------------------------------------------------------------------------------------
 // -- EntityPlusHolder
@@ -175,9 +177,44 @@ HOOK_METHOD(Entity, GetWaterClipInfo, (WaterClipInfo* out) -> WaterClipInfo*) {
 	return out;
 }
 
-
 // ----------------------------------------------------------------------------------------------------
-// -- EntityPickupPlus::canRerollOverride
+// -- EntityPickupPlus
+
+std::optional<uint32_t> EntityPickupPlus::GetCustomPickupSound(const Entity_Pickup& pickup)
+{
+    switch (pickup._variant)
+    {
+        case PICKUP_COLLECTIBLE:
+        {
+            auto* itemEx = ItemConfigEx::GetCollectibleEx(pickup._subtype);
+            if (itemEx)
+            {
+                auto& itemSound = itemEx->GetPickupSound();
+                if (itemSound.has_value())
+                {
+                    return itemSound;
+                }
+            }
+        }
+		break;
+        case PICKUP_TRINKET:
+        {
+            auto* itemEx = ItemConfigEx::GetTrinketEx(pickup._subtype);
+            if (itemEx)
+            {
+                auto& itemSound = itemEx->GetPickupSound();
+                if (itemSound.has_value())
+                {
+                    return itemSound;
+                }
+            }
+        }
+		break;
+    }
+
+    auto* ex = EntityConfigEx::GetEntityEx(pickup._entityConfig);
+    return ex->GetPickupSound();
+}
 
 HOOK_METHOD(Entity_Pickup, CanReroll, ()->bool) {
 	if (this->_dead) {
@@ -188,6 +225,18 @@ HOOK_METHOD(Entity_Pickup, CanReroll, ()->bool) {
 		return *entityPlus->canRerollOverride;
 	}
 	return super();
+}
+
+HOOK_METHOD(Entity_Pickup, PlayPickupSound, () -> void)
+{
+    auto customSound = EntityPickupPlus::GetCustomPickupSound(*this);
+    if (customSound)
+    {
+        g_Manager->PlaySound(*customSound, 1.0, 2, false, 1.0);
+        return;
+    }
+
+    super();
 }
 
 

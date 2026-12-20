@@ -66,6 +66,10 @@ Added:
     - Added optional cycleDuration to SetCustomShader and SetCustomChampionShader
 * LayerState
     - Added optional cycleDuration to SetCustomShader and SetCustomChampionShader
+* New entities2.xml attributes:
+    - "pickupsound" (pickups)
+* New items.xml attributes:
+    - "pickupsound"
 * Added SaveStateManager class to automatically manage modded save data for the current run.
 * Added support for Custom Bosses in bossportraits.xml
 * Added EntityConfigBoss class.

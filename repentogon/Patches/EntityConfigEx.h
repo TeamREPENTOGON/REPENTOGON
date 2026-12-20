@@ -21,6 +21,7 @@ namespace EntityConfigEx {
 class EntityEx {
 public:
 	void Parse(const EntityConfig_Entity& entity, const XMLAttributes& xml);
+	void PostLoadSounds(const EntityConfig_Entity& entity, const XMLAttributes& xml);
 
 	inline void AddCustomTag(const std::string& tag) {
 		customTags_.insert(tag);
@@ -42,7 +43,10 @@ public:
 	inline int GetCoinValue() {
 		return coinValue_;
 	}
-
+    
+    inline const std::optional<uint32_t>& GetPickupSound() {
+        return pickupSound_;
+    }
 	inline const std::optional<bool>& GetPickupMeleeCollideOverride() {
 		return pickupMeleeCollideOverride_;
 	}
@@ -60,10 +64,11 @@ private:
 	std::set<std::string> customTags_;
 	std::vector<int> bagOfCraftingPickups_;
 	int coinValue_ = 0;
-
+    std::optional<uint32_t> pickupSound_;
+    
 	// "Override" type attributes.
 	// When nullopt (not specified in xml) we should fall back to whatever the game's default beheaviour would be.
-
+    
 	std::optional<bool> pickupMeleeCollideOverride_;
 	std::optional<bool> pickupBoomerangOverride_;
 	std::optional<bool> isActiveEnemyOverride_;
