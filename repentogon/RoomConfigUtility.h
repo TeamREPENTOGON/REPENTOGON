@@ -2,6 +2,7 @@
 
 #include "IsaacRepentance.h"
 #include "LogUtility.h"
+#include "Utils/Array.h"
 
 #include "document.h" // rapidjson
 #include <string>
@@ -88,4 +89,6 @@ namespace RoomConfigUtility
 	rapidjson::Value SerializeRoom(const RoomConfig_Room& room, rapidjson::Document::AllocatorType& allocator);
 	rapidjson::Value SerializeRoomSpawn(const RoomSpawn& roomSpawn, rapidjson::Document::AllocatorType& allocator);
 	rapidjson::Value SerializeRoomSpawnEntry(const RoomEntry& spawnEntry, rapidjson::Document::AllocatorType& allocator);
+
+    RoomConfig_Room* PickRandomRoom(REPENTOGON::Array<RoomConfig_Room*> rooms, uint32_t seed, bool reduceWeight, std::bitset<8> doors);
 }

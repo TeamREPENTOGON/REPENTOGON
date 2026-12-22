@@ -60,6 +60,16 @@ public:
     constexpr size_t size_bytes() const { return m_size * sizeof(T); }
     constexpr bool empty() const { return m_size == 0; }
 
+    constexpr T* begin() const noexcept { return m_ptr; }
+    constexpr T* end() const noexcept { return m_ptr + m_size; }
+    constexpr const T* cbegin() const noexcept { return m_ptr; }
+    constexpr const T* cend() const noexcept { return m_ptr + m_size; }
+
+    constexpr std::reverse_iterator<T*> rbegin() const noexcept { return std::reverse_iterator<T*>(end()); }
+    constexpr std::reverse_iterator<T*> rend() const noexcept { return std::reverse_iterator<T*>(begin()); }
+    constexpr std::reverse_iterator<const T*> crbegin() const noexcept { return std::reverse_iterator<const T*>(cend()); }
+    constexpr std::reverse_iterator<const T*> crend() const noexcept { return std::reverse_iterator<const T*>(cbegin()); }
+
     constexpr T& operator[](size_t i) const noexcept
     {
         assert(i < m_size);
