@@ -29,8 +29,8 @@ ffi.cdef [[
     void L_RoomConfigStage_SetMusic(struct RoomConfigStage*, int);
     const char* L_RoomConfigStage_GetXMLName(struct RoomConfigStage*);
     void L_RoomConfigStage_SetXMLName(struct RoomConfigStage*, const char*);
-    struct RoomConfigSet* L_RoomConfigStage_LoadVanillaRoomSet(struct RoomConfigStage*, int);
-    struct RoomConfigSet* L_RoomConfigStage_GetVanillaRoomSet(struct RoomConfigStage*, int);
+    struct RoomSet* L_RoomConfigStage_LoadVanillaRoomSet(struct RoomConfigStage*, int);
+    struct RoomSet* L_RoomConfigStage_GetVanillaRoomSet(struct RoomConfigStage*, int);
 ]]
 
 local repentogon = ffidll

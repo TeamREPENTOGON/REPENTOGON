@@ -248,7 +248,7 @@ ffi.cdef [[
     void L_EntityPlayer_UseCard(struct EntityPlayer*, int, unsigned int);
     void L_EntityPlayer_UsePill(struct EntityPlayer*, int, int, unsigned int);
     void L_EntityPlayer_TriggerBookOfVirtues(struct EntityPlayer*, int, int);
-    void L_EntityPlayer_TriggerDevilDealTaken(struct EntityPlayer*, struct Entity_Pickup*, int);
+    void L_EntityPlayer_TriggerDevilDealTaken(struct EntityPlayer*, struct EntityPickup*, int);
     void L_EntityPlayer_SwapActiveItems(struct EntityPlayer*);
     void L_EntityPlayer_ResetItemState(struct EntityPlayer*);
     bool L_EntityPlayer_HasTimedItem(struct EntityPlayer*);

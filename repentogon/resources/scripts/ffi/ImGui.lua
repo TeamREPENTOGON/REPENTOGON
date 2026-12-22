@@ -382,13 +382,26 @@ ImGui = {
     end,
     CreateMenu = function(id, text)
         id = ffichecks.checkstring(1, id)
-        if not repentogon.L_ImGui_CreateMenu(id, ffichecks.checkstring(2, text)) then
+        if id == "" then
+            ffichecks.argerror(1, "ElementId string must be non-empty!")
+        end
+        text = ffichecks.checkstring(2, text)
+        if text == "" then
+            ffichecks.argerror(2, "Label string must be non-empty!")
+        end
+        if not repentogon.L_ImGui_CreateMenu(id, text) then
             error(string.format("Error while adding new Menu '%s'", id), 2)
         end
     end,
     CreateWindow = function(id, title, parentId)
         id = ffichecks.checkstring(1, id)
+        if id == "" then
+            ffichecks.argerror(1, "ElementId string must be non-empty!")
+        end
         title = ffichecks.checkstring(2, title)
+        if title == "" then
+            ffichecks.argerror(2, "Title string must be non-empty!")
+        end
         if not repentogon.L_ImGui_CreateWindow(id, title, ffichecks.optstring(parentId, nil)) then
             error(string.format("Error while adding new Window '%s'", id), 2)
         end
