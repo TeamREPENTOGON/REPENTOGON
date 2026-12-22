@@ -119,7 +119,6 @@ ffi.reentrant(repentogon.L_EntityNPC_UpdatePickupGhosts)
 
 local helpers = Entity.Helpers
 local Getter = helpers.Getter
-local VectorGetter = helpers.VectorGetter
 local VectorSetter = helpers.VectorSetter
 local CopyStruct = helpers.CopyStruct
 local EntityGetter = helpers.EntityGetter
@@ -170,8 +169,8 @@ local getters = {
         return copy
     end,
     Scale = Getter("Scale"),
-    V1 = VectorGetter("V1"),
-    V2 = VectorGetter("V2"),
+    V1 = Getter("V1"),
+    V2 = Getter("V2"),
 }
 
 local setters = {
