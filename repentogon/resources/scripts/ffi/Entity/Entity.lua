@@ -953,7 +953,7 @@ function Entity.Inherit(typeName, ownMethods, ownGetters, ownSetters, parent)
     local parentSetters = parent and parent.__propset or setters
     local classGetters = ownGetters == getters and getters or setmetatable(ownGetters or {}, { __index = parentGetters })
     local classSetters = ownSetters == setters and setters or setmetatable(ownSetters or {}, { __index = parentSetters })
-    local class = setmetatable(ownMethods or {}, { __index = parent or methods })
+    local class = ownMethods == methods and methods or setmetatable(ownMethods or {}, { __index = parent or methods })
 
     class.__type = typeName
     class.__index = function(self, key)
@@ -975,7 +975,7 @@ function Entity.Inherit(typeName, ownMethods, ownGetters, ownSetters, parent)
     return class
 end
 
-local EntityMT = Entity.Inherit("Entity", nil, getters, setters)
+local EntityMT = Entity.Inherit("Entity", methods, getters, setters)
 local EntityT = ffi.metatype("struct Entity", EntityMT)
 
 ffichecks.pointertoentity = function(pointer)
