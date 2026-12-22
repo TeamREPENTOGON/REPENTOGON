@@ -13,6 +13,7 @@ local debug_getinfo = debug.getinfo
 collectgarbage("setpause", 110)
 collectgarbage("setstepmul", 200)
 jit.opt.start('maxtrace=20000', 'maxmcode=32768')
+local jit_flush = jit.flush
 local builtinIpairs = ipairs
 local string_find, string_gmatch, string_gsub, string_match = string.find, string.gmatch, string.gsub, string.match
 local table_move = table.move
@@ -1527,6 +1528,12 @@ function _UnloadMod(mod)
 
 	RemoveAllCallbacksForMod(mod)
 	ModManager.detail.UnloadMod(mod)
+
+	-- We need to manually flush the JIT cache when unloading a mod (luamod can do this).
+	-- Otherwise, the JIT traces never get removed until the next (rare) natural flush, and the memory leaks until then.
+	if not Isaac.IsShuttingDown() then
+		jit_flush()
+	end
 end
 
 -- Runs a single callback function and checks the results.
