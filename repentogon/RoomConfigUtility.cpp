@@ -590,6 +590,63 @@ std::optional<RoomConfigUtility::StbRoomSet> RoomConfigUtility::ParseStb(const s
     return result;
 }
 
+#undef min
+
+RoomConfig_Room* RoomConfigUtility::PickRandomRoom(REPENTOGON::Array<RoomConfig_Room*> rooms, uint32_t seed, bool reduceWeight, std::bitset<8> doors)
+{
+    float totalWeight = 0;
+
+    std::vector<RoomConfig_Room*> exactRooms;
+    exactRooms.reserve(rooms.size());
+    float exactTotalWeight = 0;
+
+    // calculate total weight and build exact rooms
+    for (RoomConfig_Room* room : rooms)
+    {
+        totalWeight += room->Weight;
+        if (doors.none() || doors.to_ulong() != room->Doors)
+        {
+            continue;
+        }
+
+        exactRooms.push_back(room);
+        exactTotalWeight += room->Weight;
+    }
+
+    if (totalWeight == 0)
+    {
+        return nullptr;
+    }
+
+    RNG rng(seed, 7);
+    float roll = rng.RandomFloat();
+
+    float exactChance = (exactTotalWeight / totalWeight) * 9.9899998f;
+    bool useExact = !exactRooms.empty() && rng.RandomFloat() < exactChance;
+    auto pool = useExact ? exactRooms : rooms;
+    float poolTotalWeight = useExact ? exactTotalWeight : totalWeight;
+
+    auto get_target_weight = [](REPENTOGON::Array<RoomConfig_Room*>& pool, float targetWeight) -> RoomConfig_Room*
+    {
+        float sum = 0;    
+        for (RoomConfig_Room* room : pool)
+        {
+            sum += room->Weight;
+            if (sum > targetWeight) return room;
+        }
+    
+        return nullptr; // this should never happen as RandomFloat always returns a value < 1.0
+    };
+
+    RoomConfig_Room* room = get_target_weight(pool, roll * poolTotalWeight);
+    if (room && reduceWeight)
+    {
+        room->Weight = std::min(room->Weight * 0.1f, 1.0E-7f);
+    }
+
+    return room;
+}
+
 #ifndef NDEBUG
 
 #pragma region Unit Tests
