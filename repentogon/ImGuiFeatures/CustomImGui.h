@@ -6,6 +6,7 @@
 #include <list>
 #include <sstream>
 #include <string>
+#include <vector>
 #include "MultiViewportEnhanced.h"
 
 #include "LuaCore.h"
@@ -215,6 +216,15 @@ struct ColorData : Data {
     }
 };
 
+inline std::vector<int> releasedCallbackRefs;
+
+inline void ReleaseCallbackRef(int callbackRef)
+{
+    if (callbackRef != 0) {
+        releasedCallbackRefs.push_back(callbackRef);
+    }
+}
+
 struct Element {
     std::string id;
     std::string name;
@@ -263,8 +273,20 @@ struct Element {
 
     void RemoveCallback(int type)
     {
-        if (callbacks.count(static_cast<IMGUI_CALLBACK>(type))) {
-            callbacks.erase(static_cast<IMGUI_CALLBACK>(type));
+        auto callback = callbacks.find(static_cast<IMGUI_CALLBACK>(type));
+        if (callback != callbacks.end()) {
+            ReleaseCallbackRef(callback->second);
+            callbacks.erase(callback);
+        }
+    }
+
+    void ReleaseAllCallbacks()
+    {
+        for (const auto& [callbackType, callbackRef] : callbacks) {
+            ReleaseCallbackRef(callbackRef);
+        }
+        for (Element& child : *children) {
+            child.ReleaseAllCallbacks();
         }
     }
 
@@ -382,9 +404,26 @@ struct CustomImGui {
 
     void Reset()
     {
+        for (Element& menu : *menuElements) {
+            menu.ReleaseAllCallbacks();
+        }
+        for (Element& window : *windows) {
+            window.ReleaseAllCallbacks();
+        }
         enabled = false;
         menuElements->clear();
         windows->clear();
+    }
+
+    void FreeReleasedCallbacks()
+    {
+        if (releasedCallbackRefs.empty() || !g_LuaEngine || !g_LuaEngine->_state) {
+            return;
+        }
+        for (int callbackRef : releasedCallbackRefs) {
+            luaL_unref(g_LuaEngine->_state, LUA_REGISTRYINDEX, callbackRef);
+        }
+        releasedCallbackRefs.clear();
     }
 
     bool AddElement(const char* parentId, const char* id, const char* text, int type) IM_FMTARGS(2)
@@ -419,6 +458,7 @@ struct CustomImGui {
                 std::list<Element>* siblings = daddy->children;
                 for (auto elem = siblings->begin(); elem != siblings->end(); ++elem) {
                   if (elem->id.compare(elementId) == 0) {
+                        elem->ReleaseAllCallbacks();
                         siblings->erase(elem);
                         return true;
                     }
@@ -439,6 +479,7 @@ struct CustomImGui {
     {
         for (auto it = menuElements->begin(); it != menuElements->end(); ) {
             if (it->id.compare(menuId) == 0) {
+                it->ReleaseAllCallbacks();
                 it = menuElements->erase(it); //since, apparently, there can be multiple menus with the same id...
             }
             else {
@@ -467,6 +508,7 @@ struct CustomImGui {
     {
         for (auto window = windows->begin(); window != windows->end(); ++window) {
             if (window->id.compare(windowId) == 0) {
+                window->ReleaseAllCallbacks();
                 windows->erase(window);
                 return;
             }
@@ -476,8 +518,10 @@ struct CustomImGui {
     bool AddCallback(const char* parentId, int type, int callbackID) IM_FMTARGS(2)
     {
         Element* parent = GetElementById(parentId);
-        if (parent == NULL)
+        if (parent == NULL) {
+            ReleaseCallbackRef(callbackID);
             return false;
+        }
 
         parent->AddCallback(type, callbackID);
         return true;
