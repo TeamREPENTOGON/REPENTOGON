@@ -52,16 +52,21 @@ static void LoadCustomContentAnm2(ModEntry* mod, std::string filename, ANM2* out
 	}
 }
 
-HOOK_METHOD(RoomConfig, LoadCurses, (char* xmlPath, bool isMod) -> void) {
-	if (isMod && capturedModEntry) {
-		if (ModEntryEx* ex = CustomModManager::GetInstance().GetEx(capturedModEntry)) {
-			LoadCustomContentAnm2(capturedModEntry, "gfx/mapitemicons.anm2", &ex->_customMapItemIcons);
-			LoadCustomContentAnm2(capturedModEntry, "gfx/minimap_icons.anm2", &ex->_customMinimapIcons);
-			LoadCustomContentAnm2(capturedModEntry, "gfx/stageicons.anm2", &ex->_customStageIcons);
+HOOK_METHOD(ModManager, ListMods, () -> void) {
+	int n = 0;
+	n++;
+
+	super();
+
+	for (ModEntry* mod : g_Manager->GetModManager()->_mods) {
+		if (mod && mod->_enabled) {
+			if (ModEntryEx* ex = CustomModManager::GetInstance().GetEx(mod)) {
+				LoadCustomContentAnm2(mod, "gfx/mapitemicons.anm2", &ex->_customMapItemIcons);
+				LoadCustomContentAnm2(mod, "gfx/minimap_icons.anm2", &ex->_customMinimapIcons);
+				LoadCustomContentAnm2(mod, "gfx/stageicons.anm2", &ex->_customStageIcons);
+			}
 		}
 	}
-	
-	super(xmlPath, isMod);
 }
 
 void __stdcall RegisterCurseSprite(uint32_t curseId, bool isMod) {
