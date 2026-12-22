@@ -12,9 +12,11 @@ extern NotificationHandler notificationHandler;
 
 extern bool menuShown;
 
-static bool PrepareElement(const char* id, const char* parentId) {
-	if (!customImGui.ElementExists(parentId))
+static bool PrepareElement(const char* id, const char* parentId, int callbackRef = 0) {
+	if (!customImGui.ElementExists(parentId)) {
+		ReleaseCallbackRef(callbackRef);
 		return false;
+	}
 	if (customImGui.ElementExists(id))
 		customImGui.RemoveElement(id);
 	return true;
@@ -213,7 +215,7 @@ MOD_EXPORT bool L_ImGui_SetColorValues(const char* id, const float* values, int 
 }
 
 MOD_EXPORT bool L_ImGui_AddButton(const char* parentId, const char* id, const char* text, int callbackRef, bool isSmall) {
-	if (!PrepareElement(id, parentId))
+	if (!PrepareElement(id, parentId, callbackRef))
 		return false;
 	CreateElement(parentId, id, text, isSmall ? IMGUI_ELEMENT::SmallButton : IMGUI_ELEMENT::Button);
 	if (callbackRef != 0) {
@@ -235,7 +237,7 @@ MOD_EXPORT bool L_ImGui_AddInputInteger(const char* parentId, const char* id, co
 	data.step = (float)step;
 	data.stepFast = (float)stepFast;
 
-	if (!PrepareElement(id, parentId))
+	if (!PrepareElement(id, parentId, callbackRef))
 		return false;
 	CreateElement(parentId, id, text, IMGUI_ELEMENT::InputInt)->AddData(data);
 	SetEditedCallback(id, callbackRef);
@@ -248,7 +250,7 @@ MOD_EXPORT bool L_ImGui_AddInputFloat(const char* parentId, const char* id, cons
 	data.step = step;
 	data.stepFast = stepFast;
 
-	if (!PrepareElement(id, parentId))
+	if (!PrepareElement(id, parentId, callbackRef))
 		return false;
 	CreateElement(parentId, id, text, IMGUI_ELEMENT::InputFloat)->AddData(data);
 	SetEditedCallback(id, callbackRef);
@@ -263,7 +265,7 @@ MOD_EXPORT bool L_ImGui_AddDragInteger(const char* parentId, const char* id, con
 	data.maxVal = (float)maxVal;
 	data.formatting = formatting;
 
-	if (!PrepareElement(id, parentId))
+	if (!PrepareElement(id, parentId, callbackRef))
 		return false;
 	CreateElement(parentId, id, text, IMGUI_ELEMENT::DragInt)->AddData(data);
 	SetEditedCallback(id, callbackRef);
@@ -278,7 +280,7 @@ MOD_EXPORT bool L_ImGui_AddDragFloat(const char* parentId, const char* id, const
 	data.maxVal = maxVal;
 	data.formatting = formatting;
 
-	if (!PrepareElement(id, parentId))
+	if (!PrepareElement(id, parentId, callbackRef))
 		return false;
 	CreateElement(parentId, id, text, IMGUI_ELEMENT::DragFloat)->AddData(data);
 	SetEditedCallback(id, callbackRef);
@@ -292,7 +294,7 @@ MOD_EXPORT bool L_ImGui_AddSliderInteger(const char* parentId, const char* id, c
 	data.maxVal = (float)maxVal;
 	data.formatting = formatting;
 
-	if (!PrepareElement(id, parentId))
+	if (!PrepareElement(id, parentId, callbackRef))
 		return false;
 	CreateElement(parentId, id, text, IMGUI_ELEMENT::SliderInt)->AddData(data);
 	SetEditedCallback(id, callbackRef);
@@ -306,7 +308,7 @@ MOD_EXPORT bool L_ImGui_AddSliderFloat(const char* parentId, const char* id, con
 	data.maxVal = maxVal;
 	data.formatting = formatting;
 
-	if (!PrepareElement(id, parentId))
+	if (!PrepareElement(id, parentId, callbackRef))
 		return false;
 	CreateElement(parentId, id, text, IMGUI_ELEMENT::SliderFloat)->AddData(data);
 	SetEditedCallback(id, callbackRef);
@@ -322,7 +324,7 @@ MOD_EXPORT bool L_ImGui_AddInputColor(const char* parentId, const char* id, cons
 	data.a = a;
 	data.init();
 
-	if (!PrepareElement(id, parentId))
+	if (!PrepareElement(id, parentId, callbackRef))
 		return false;
 	CreateElement(parentId, id, text, IMGUI_ELEMENT::ColorEdit)->AddData(data);
 	SetEditedCallback(id, callbackRef);
@@ -333,7 +335,7 @@ MOD_EXPORT bool L_ImGui_AddCheckbox(const char* parentId, const char* id, const 
 	ElementData data = ElementData();
 	data.checked = checked;
 
-	if (!PrepareElement(id, parentId))
+	if (!PrepareElement(id, parentId, callbackRef))
 		return false;
 	CreateElement(parentId, id, text, IMGUI_ELEMENT::Checkbox)->AddData(data);
 	SetEditedCallback(id, callbackRef);
@@ -348,7 +350,7 @@ MOD_EXPORT bool L_ImGui_AddRadioButtons(const char* parentId, const char* id, in
 		data.values->push_back(values[i]);
 	}
 
-	if (!PrepareElement(id, parentId))
+	if (!PrepareElement(id, parentId, callbackRef))
 		return false;
 	CreateElement(parentId, id, "", IMGUI_ELEMENT::RadioButton)->AddData(data);
 	SetEditedCallback(id, callbackRef);
@@ -380,7 +382,7 @@ MOD_EXPORT bool L_ImGui_AddCombobox(const char* parentId, const char* id, const 
 		data.values->push_back(values[i]);
 	}
 
-	if (!PrepareElement(id, parentId))
+	if (!PrepareElement(id, parentId, callbackRef))
 		return false;
 	CreateElement(parentId, id, text, IMGUI_ELEMENT::Combobox)->AddData(data);
 	SetEditedCallback(id, callbackRef);
@@ -392,7 +394,7 @@ MOD_EXPORT bool L_ImGui_AddInputText(const char* parentId, const char* id, const
 	data.inputText = inputText;
 	data.hintText = hintText;
 
-	if (!PrepareElement(id, parentId))
+	if (!PrepareElement(id, parentId, callbackRef))
 		return false;
 	CreateElement(parentId, id, text, IMGUI_ELEMENT::InputText)->AddData(data);
 	SetEditedCallback(id, callbackRef);
@@ -404,7 +406,7 @@ MOD_EXPORT bool L_ImGui_AddInputTextMultiline(const char* parentId, const char* 
 	data.inputText = inputText;
 	data.lineCount = lineCount;
 
-	if (!PrepareElement(id, parentId))
+	if (!PrepareElement(id, parentId, callbackRef))
 		return false;
 	CreateElement(parentId, id, text, IMGUI_ELEMENT::InputTextMultiline)->AddData(data);
 	SetEditedCallback(id, callbackRef);
@@ -415,7 +417,7 @@ static bool AddInputBinding(const char* parentId, const char* id, const char* te
 	ElementData data = ElementData();
 	data.currentIntVal = defaultVal;
 
-	if (!PrepareElement(id, parentId))
+	if (!PrepareElement(id, parentId, callbackRef))
 		return false;
 	CreateElement(parentId, id, text, type)->AddData(data);
 	SetEditedCallback(id, callbackRef);

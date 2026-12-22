@@ -559,6 +559,8 @@ void __stdcall RunImGui(HDC hdc) {
 		return;
 	}
 
+	customImGui.FreeReleasedCallbacks();
+
 	static std::map<int, ImFont*> fonts;
 
 	static float unifont_global_scale = 1;
