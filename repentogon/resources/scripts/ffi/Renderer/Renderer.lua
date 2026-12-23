@@ -27,6 +27,25 @@ local function CheckProcedural(image)
     end
 end
 
+local collectgarbage = collectgarbage
+local owedGCStepKB = 0
+
+-- Patch another edge case from us stopping the game's forced GC stepping.
+-- Now that we've increased image refcounts, another problem is apparent- we can run out of RAM if there's too many large images.
+-- The GC can't see the image size, so it doesn't know to free the large image, hilarity ensues.
+-- Instead, for each CreateImage call, we manually tell the GC to free an equivalent amount of memory. So don't go loading 512MB images! :triumph:
+local function PayForTexture(image)
+    if not collectgarbage("isrunning") then return end
+
+    local bytes = repentogon.L_Image_GetPaddedWidth(image) * repentogon.L_Image_GetPaddedHeight(image) * 4
+    owedGCStepKB = owedGCStepKB + collectgarbage("count") * bytes / (512 * 1024 * 1024)
+    if owedGCStepKB >= 64 then
+        local step = math.floor(owedGCStepKB)
+        owedGCStepKB = 0
+        collectgarbage("step", step)
+    end
+end
+
 local function RenderErrorHandler(err)
     if type(err) ~= "string" and type(err) ~= "number" then
         return nil
@@ -48,6 +67,7 @@ Renderer = {
         if not repentogon.L_Renderer_CreateImage(width, height, name, image) then
             error("Unable to create Image", 2)
         end
+        PayForTexture(image)
         return image
     end,
     GetClipPaneNormal = function()
