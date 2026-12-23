@@ -12,13 +12,13 @@ tags:
     
     ???+ example "Example Code"
         ```lua
-        local shapeone = DebugRenderer.Get(1,true)
+        local shapeone = DebugRenderer.Get(1, true)
         ```
 
         
 ## Functions
 
 ### Get () {: aria-label='Functions' }
-#### [Shape](renderer/Shape.md) Get ( int Index, boolean Unknown) {: .copyable aria-label='Functions' }
+#### [Shape](renderer/Shape.md) Get (int Index, boolean Clear) {: .copyable aria-label='Functions' }
 
 ___
