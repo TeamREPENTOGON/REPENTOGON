@@ -1253,7 +1253,8 @@ inline void XML::InheritAttributes(rapidxml::xml_node<char>* node, XMLAttributes
 
 inline const char* XML::SetValueCopy(rapidxml::xml_document<char>& doc, rapidxml::xml_attribute<char>* attribute, std::string_view value)
 {
-	char* copy = doc.allocate_string(value.data(), value.size());
+	char* copy = doc.allocate_string(value.data(), value.size() + 1);
+	copy[value.size()] = '\0';
 	attribute->value(copy, value.size());
 	return copy;
 }
