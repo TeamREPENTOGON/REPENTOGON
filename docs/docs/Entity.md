@@ -132,7 +132,7 @@ Note that this is NOT the same as the player's invincibility frames (`EntityPlay
 
 ___
 ### GetDebugShape () {: aria-label='Functions' }
-#### [Shape](renderer/Shape.md) GetDebugShape ( boolean Unknown ) {: .copyable aria-label='Functions' }
+#### [Shape](renderer/Shape.md) GetDebugShape ( boolean Clear ) {: .copyable aria-label='Functions' }
 
 ___
 ### GetEntityConfigEntity () {: aria-label='Functions' }
