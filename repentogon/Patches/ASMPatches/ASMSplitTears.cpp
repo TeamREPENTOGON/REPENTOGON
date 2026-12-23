@@ -130,6 +130,10 @@ void __stdcall PostFireSplitTearCallbackTrampoline(Entity_Tear* tear, Entity* so
 }
 
 Entity_Tear* FireSplitTear(Entity* sourceEntity, const Vector pos, const Vector vel, const float damageMult, const float sizeMult, const int variant, const CustomSplitTearType splitType) {
+	if (!RunPreFireSplitTearCallback(sourceEntity, splitType)) {
+		return nullptr;
+	}
+
 	float damage = 3.5f;
 	float scale = 1.0f;
 	BitSet128 flags;

@@ -158,7 +158,11 @@ local methods = {
     IsMultidimensionalTouched = Getter("MultidimensionalTouched"),
     IsPrismTouched = Getter("PrismTouched"),
     MakeMultidimensionalCopy = function(self)
-        local result = repentogon.L_EntityTear_MakeMultidimensionalCopy(self) return result
+        local result = repentogon.L_EntityTear_MakeMultidimensionalCopy(self)
+        if result == nil then
+            return nil
+        end
+        return result
     end,
     RemoveFromHitList = function(self, entity)
         repentogon.L_EntityTear_RemoveFromHitList(self, ffichecks.checkentity(1, entity))
