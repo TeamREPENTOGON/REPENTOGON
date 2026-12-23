@@ -247,6 +247,8 @@ struct Element {
 
     bool isActive = false; // active = clicked
 
+    bool removed = false; 
+
     Element(const char* elemId, const char* elemName, int elemType)
     {
         if (elemId[0] == '\0') {
@@ -280,13 +282,15 @@ struct Element {
         }
     }
 
-    void ReleaseAllCallbacks()
+    void MarkRemoved()
     {
+        removed = true;
         for (const auto& [callbackType, callbackRef] : callbacks) {
             ReleaseCallbackRef(callbackRef);
         }
+        callbacks.clear();
         for (Element& child : *children) {
-            child.ReleaseAllCallbacks();
+            child.MarkRemoved();
         }
     }
 
@@ -395,6 +399,30 @@ struct CustomImGui {
     std::list<Element>* menuElements;
     std::list<Element>* windows;
 
+    bool isDrawing = false;
+    bool hasRemovedElements = false;
+
+    struct DrawScope {
+        CustomImGui& owner;
+
+        DrawScope(CustomImGui& customImGui)
+            : owner(customImGui)
+        {
+            owner.isDrawing = true;
+        }
+        ~DrawScope()
+        {
+            owner.isDrawing = false;
+            if (owner.hasRemovedElements) {
+                owner.hasRemovedElements = false;
+                EraseRemovedElements(owner.menuElements);
+                EraseRemovedElements(owner.windows);
+            }
+        }
+        DrawScope(const DrawScope&) = delete;
+        DrawScope& operator=(const DrawScope&) = delete;
+    };
+
     CustomImGui()
     {
         enabled = false;
@@ -404,15 +432,30 @@ struct CustomImGui {
 
     void Reset()
     {
-        for (Element& menu : *menuElements) {
-            menu.ReleaseAllCallbacks();
-        }
-        for (Element& window : *windows) {
-            window.ReleaseAllCallbacks();
-        }
         enabled = false;
-        menuElements->clear();
-        windows->clear();
+        for (std::list<Element>* list : { menuElements, windows }) {
+            for (auto element = list->begin(); element != list->end();) {
+                element = RemoveFromList(list, element);
+            }
+        }
+    }
+
+    std::list<Element>::iterator RemoveFromList(std::list<Element>* list, std::list<Element>::iterator element)
+    {
+        element->MarkRemoved();
+        if (isDrawing) {
+            hasRemovedElements = true;
+            return std::next(element);
+        }
+        return list->erase(element);
+    }
+
+    static void EraseRemovedElements(std::list<Element>* list)
+    {
+        list->remove_if([](const Element& element) { return element.removed; });
+        for (Element& element : *list) {
+            EraseRemovedElements(element.children);
+        }
     }
 
     void FreeReleasedCallbacks()
@@ -457,9 +500,8 @@ struct CustomImGui {
             if ((daddy != NULL) && (daddy->children != NULL) && (!daddy->children->empty())) {
                 std::list<Element>* siblings = daddy->children;
                 for (auto elem = siblings->begin(); elem != siblings->end(); ++elem) {
-                  if (elem->id.compare(elementId) == 0) {
-                        elem->ReleaseAllCallbacks();
-                        siblings->erase(elem);
+                  if (!elem->removed && elem->id.compare(elementId) == 0) {
+                        RemoveFromList(siblings, elem);
                         return true;
                     }
                 }
@@ -479,8 +521,7 @@ struct CustomImGui {
     {
         for (auto it = menuElements->begin(); it != menuElements->end(); ) {
             if (it->id.compare(menuId) == 0) {
-                it->ReleaseAllCallbacks();
-                it = menuElements->erase(it); //since, apparently, there can be multiple menus with the same id...
+                it = RemoveFromList(menuElements, it); //since, apparently, there can be multiple menus with the same id...
             }
             else {
                 ++it;
@@ -507,9 +548,8 @@ struct CustomImGui {
     void RemoveWindow(const char* windowId) IM_FMTARGS(2)
     {
         for (auto window = windows->begin(); window != windows->end(); ++window) {
-            if (window->id.compare(windowId) == 0) {
-                window->ReleaseAllCallbacks();
-                windows->erase(window);
+            if (!window->removed && window->id.compare(windowId) == 0) {
+                RemoveFromList(windows, window);
                 return;
             }
         }
@@ -699,19 +739,24 @@ struct CustomImGui {
         ImGui::OpenPopup(popupId);
     }
 
+    void RunCallbackOfType(Element* element, const IMGUI_CALLBACK callbackType)
+    {
+        auto callback = element->callbacks.find(callbackType);
+        if (callback != element->callbacks.end()) {
+            RunCallback(element, callback->second, callbackType);
+        }
+    }
+
     void RunPreRenderCallbacks(Element* element) IM_FMTARGS(2)
     {
-        for (auto callback = element->callbacks.begin(); callback != element->callbacks.end(); ++callback) {
-            if (callback->first == IMGUI_CALLBACK::Render) {
-                RunCallback(element, callback->second, callback->first);
-            }
-        }
+        RunCallbackOfType(element, IMGUI_CALLBACK::Render);
     }
 
     void RunCallbacks(Element* element) IM_FMTARGS(2)
     {
-        for (auto callback = element->callbacks.begin(); callback != element->callbacks.end(); ++callback) {
-            switch (callback->first) {
+        for (auto callback = element->callbacks.begin(); callback != element->callbacks.end();) {
+            const IMGUI_CALLBACK callbackType = callback->first;
+            switch (callbackType) {
             case IMGUI_CALLBACK::Clicked:
                 if (ImGui::IsItemClicked()) {
                     element->data.clickCounter++;
@@ -772,6 +817,7 @@ struct CustomImGui {
             default:
                 break;
             }
+            callback = element->callbacks.upper_bound(callbackType);
         }
     }
 
@@ -818,6 +864,9 @@ struct CustomImGui {
     Element* GetElementByList(const char* id, std::list<Element>* list)
     {
         for (auto element = list->begin(); element != list->end(); ++element) {
+            if (element->removed) {
+                continue;
+            }
             if (element->id.compare(id) == 0 && !(element->id.compare(IGNORE_ID) == 0)) {
                 return &(*element);
             }
@@ -893,6 +942,7 @@ struct CustomImGui {
 
     void DrawMenu()
     {
+        DrawScope drawScope(*this);
         std::list<Element> overflowElements {};
         DrawElements(menuElements, &overflowElements);
 
@@ -911,7 +961,12 @@ struct CustomImGui {
 
     void DrawWindows(bool isImGuiActive)
     {
-        for (auto window = windows->begin(); window != windows->end(); ++window) {
+        DrawScope drawScope(*this);
+        std::size_t remaining = windows->size();
+        for (auto window = windows->begin(); remaining > 0; ++window, --remaining) {
+            if (window->removed) {
+                continue;
+            }
             ImGui::PushID(window->GetHash());
             ImGui::SetNextWindowSize(ImVec2(300, 100), ImGuiCond_FirstUseEver);
             HandleElementColors(window->GetElementData(), true);
@@ -980,7 +1035,11 @@ struct CustomImGui {
 
     void DrawElements(std::list<Element>* elements, std::list<Element>* overflowElements)
     {
-        for (auto element = elements->begin(); element != elements->end(); ++element) {
+        std::size_t remaining = elements->size();
+        for (auto element = elements->begin(); remaining > 0; ++element, --remaining) {
+            if (element->removed) {
+                continue;
+            }
             const char* name = element->name.c_str();
 
             RunPreRenderCallbacks(&(*element));
@@ -1188,11 +1247,7 @@ struct CustomImGui {
                     data->inputText = ImGui::GetKeyName(newButton);
                     data->currentIntVal = static_cast<int>(newButton);
                     // workaround: manually trigger Edited events
-                    for (auto callback = element->callbacks.begin(); callback != element->callbacks.end(); ++callback) {
-                        if (callback->first == IMGUI_CALLBACK::Edited) {
-                            RunCallback(&(*element), callback->second, callback->first);
-                        }
-                    }
+                    RunCallbackOfType(&(*element), IMGUI_CALLBACK::Edited);
                 }
                 ImGui::SameLine();
                 StringInputText(name, &data->inputText, ImGuiInputTextFlags_ReadOnly, NULL, NULL);
