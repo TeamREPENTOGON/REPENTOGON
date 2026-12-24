@@ -104,6 +104,7 @@ ffi.cdef [[
     bool L_Room_IsChampionBossSeed(struct Room*);
     bool L_Room_IsCurrentRoomLastBoss();
     bool L_Room_IsValidGridIndex(struct Room*, int, bool);
+    bool L_Room_IsValidRailType(int);
     bool L_Room_IsMirrorWorld();
     bool L_Room_IsPersistentRoomEntity(struct Room*, int, int);
     bool L_Room_IsPositionInRoom(struct Room*, struct Vector*, float);
@@ -785,8 +786,11 @@ RoomMT = {
         gridIndex = ffichecks.checkinteger(1, gridIndex)
         railVariant = ffichecks.checkinteger(2, railVariant)
 
-        if not repentogon.L_Room_IsValidGridIndex(self, gridIndex, false) or gridIndex < 0 or gridIndex >= self:GetGridSize() then
+        if gridIndex < 0 or gridIndex >= self:GetGridSize() then
             ffichecks.argerror(1, string.format("Invalid grid index %d", gridIndex))
+        end
+        if not repentogon.L_Room_IsValidRailType(railVariant) then
+            ffichecks.argerror(2, string.format("Invalid rail type %d", railVariant))
         end
 
         repentogon.L_Room_SetRailType(self, gridIndex, railVariant)
