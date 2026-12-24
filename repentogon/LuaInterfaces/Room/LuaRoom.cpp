@@ -237,6 +237,10 @@ extern "C" {
 		return room->IsValidGridIndex(gridIndex, includeWalls);
 	}
 
+	__declspec(dllexport) bool L_Room_IsValidRailType(int railVariant) {
+		return Room::IsValidRailType(railVariant);
+	}
+
 	__declspec(dllexport) void L_Room_PlayMusic(Room* room) {
 		room->PlayMusic();
 	}

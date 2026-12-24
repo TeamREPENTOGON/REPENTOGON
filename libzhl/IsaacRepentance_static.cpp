@@ -171,9 +171,9 @@ bool RoomConfig_Room::IsValidGridIndex(int index, bool includeWalls) const {
 	case ROOMSHAPE_IIV:
 		if (includeWalls) {
 		  return index % 15 >= 4 && index % 15 <= 10 && 
-			index >= 4 && index <= 230;
+			index >= 4 && index <= 235;
 		} else {
-		  return index % 15 <= 5 && index % 15 <= 9 && 
+		  return index % 15 >= 5 && index % 15 <= 9 && 
 			index >= 20 && index <= 219;
 		}
 
@@ -404,7 +404,7 @@ bool RoomConfig_Room::IsValidGridIndex(int index, bool includeWalls) const {
 	case ROOMSHAPE_LBR:
 		if (includeWalls) {
 			if (index >= 252) {
-				return index <= 447 && index % 27 <= 14;
+				return index <= 447 && index % 28 <= 14;
 			}
 			else if (index >= 0) {
 				return index <= 251;
