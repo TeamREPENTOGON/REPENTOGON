@@ -891,6 +891,28 @@ static void fix_camo_undies_mouse_shooting()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+static bool __stdcall asm_camo_undies_can_shoot_input_uncloak()
+{
+	return g_Game->GetCurrentRoom()->GetFrameCount() >= 4;
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.21) where skipping a boss cutscene with a controller disabled Camo Undies.
+// Cutscenes are skipped with the shoot button on a controller, so the fix is just to ignore inputs for a few frames. Naive but functional.
+static void fix_camo_undies_cutscene_skip()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_Update_CamoUndiesShootInputs);
+	char* checkResult = addr + 0x5C; // test al, al
+	ZHL::Log("[REPENTOGON] Patching Camo Undies cutscene skip at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddInternalCall(asm_camo_undies_can_shoot_input_uncloak)
+		.AddBytes("\x84\xC0") // test al, al
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, checkResult)
+		.AddBytes(ByteBuffer().AddAny(addr, 0x8)) // push 0; push dword ptr [edi + 0x160c]
+		.AddRelativeJump(addr + 0x8);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 static void __fastcall asm_eye_of_the_occult_mouse_direction(Entity_Player* player, Vector* direction)
 {
 	player->GetMouseShootingDirection(direction, false);
@@ -2071,6 +2093,7 @@ void ASMFixes()
 	fix_suplex_mega_mush();
 	fix_suplex_fireplace_grab();
 	fix_camo_undies_mouse_shooting();
+	fix_camo_undies_cutscene_skip();
 	fix_eye_of_the_occult_mouse_direction();
 	fix_dark_esau_birthright_damage();
 	fix_camillo_jr_offscreen_fire();
