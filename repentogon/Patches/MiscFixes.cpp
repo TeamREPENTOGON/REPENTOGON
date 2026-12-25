@@ -388,6 +388,15 @@ HOOK_METHOD(Entity_Pickup, UpdateCollectibleCycle, () -> void) {
 	this->_wait = wait;
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where the white fireplace could be extinguished after using Pause.
+// Before, the fire just discarded damage in Update, which doesn't fire when Pause is active.
+HOOK_METHOD(Entity_NPC, TakeDamage, (float damage, unsigned long long damageFlags, EntityRef* source, int damageCountdown) -> bool) {
+	if (this->_type == ENTITY_FIREPLACE && this->_variant == 4) {
+		return false;
+	}
+	return super(damage, damageFlags, source, damageCountdown);
+}
+
 // The game will attempt to update a mod's metadata.xml if it is missing a name/directory/version, or if it is missing entirely.
 // However, for workshop mods, because WriteMetadata uses the "_directory" value, which at this point in time has not been appended
 // with the workshop ID, the game will create a new folder for "modname" instead of "modname_123456" and write the metadata there,
