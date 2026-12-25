@@ -1596,6 +1596,29 @@ static void fix_champion_double_eternal_fly()
 		flyAddr + 0x6, flyAddr + 0x6 + *(int8_t*)(flyAddr + 0x5));
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Suplexing Gurdy Jr. could cause them to get stuck in a corner of the room.
+// The dash velocity is scaled by 4 / (distance to target), which backfires if Gurdy Jr. is right on top of its target.
+// Instead, uses a scale of 0 when the distance is 0.001 or less.
+static const float s_gurdyJrDashMinDistance = 0.001f;
+
+static void fix_gurdy_jr_suplex_dash()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_AiGurdyJr_DashSpeedDivide);
+	ZHL::Log("[REPENTOGON] Patching Gurdy Jr. dash speed at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddBytes("\x0F\x2F\x05").AddBytes(ByteBuffer().AddPointer((void*)&s_gurdyJrDashMinDistance)) // comiss xmm0, dword ptr [s_gurdyJrDashMinDistance]
+		.AddBytes("\x77\x05") // ja divide
+		.AddBytes("\x0F\x57\xC9") // xorps xmm1, xmm1
+		.AddBytes("\xEB\x04") // jmp restore
+		// divide:
+		.AddBytes(ByteBuffer().AddAny(addr, 0x4)) // divss xmm1, xmm0
+		// restore:
+		.AddBytes(ByteBuffer().AddAny(addr + 0x4, 0x2)) // push 0
+		.AddRelativeJump(addr + 0x6);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -1906,6 +1929,7 @@ void ASMFixes()
 	fix_mr_me_dead_pickup_grab();
 	fix_greedier_wave_champion();
 	fix_champion_double_eternal_fly();
+	fix_gurdy_jr_suplex_dash();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
