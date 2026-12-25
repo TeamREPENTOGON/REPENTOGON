@@ -1687,6 +1687,42 @@ static void fix_pin_segments_status_damage()
 	patch_pin_segment_status_damage(burnAddr);
 }
 
+static bool __stdcall asm_anyone_has_bursting_sack()
+{
+	return g_Game->_playerManager.FirstCollectibleOwner(COLLECTIBLE_BURSTING_SACK, nullptr, false) != nullptr;
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Wall Creep and co. still attacked players who have Bursting Sack.
+static void patch_wall_creep_attack(void* sigAddr, ASMPatcher::CondJumps skipCondition)
+{
+	char* addr = (char*)sigAddr;
+	void* skipAttack = addr + 0x6 + *(int32_t*)(addr + 0x2);
+
+	ASMPatch::SavedRegisters savedRegisters((ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS | ASMPatch::SavedRegisters::Registers::XMM_REGISTERS) & ~ASMPatch::SavedRegisters::Registers::EAX, true);
+	ASMPatch patch;
+	patch.AddConditionalRelativeJump(skipCondition, skipAttack)
+		.PreserveRegisters(savedRegisters)
+		.AddInternalCall(asm_anyone_has_bursting_sack)
+		.RestoreRegisters(savedRegisters)
+		.AddBytes("\x84\xC0") // test al, al
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, skipAttack)
+		.AddBytes("\x33\xC0") // xor eax, eax
+		.AddRelativeJump(addr + 0x6);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+static void fix_wall_creeps_ignore_bursting_sack()
+{
+	void* creepAttackAddr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_AiWallCreep_TheThingCreepAttack);
+	void* thingAttackAddr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_AiWallCreep_TheThingStartAttack);
+	void* attackAddr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_AiWallCreep_StartAttack);
+	ZHL::Log("[REPENTOGON] Patching wall spider attacks at %p, %p and %p\n", creepAttackAddr, thingAttackAddr, attackAddr);
+
+	patch_wall_creep_attack(creepAttackAddr, ASMPatcher::CondJumps::JLE);
+	patch_wall_creep_attack(thingAttackAddr, ASMPatcher::CondJumps::JNE);
+	patch_wall_creep_attack(attackAddr, ASMPatcher::CondJumps::JNE);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2000,6 +2036,7 @@ void ASMFixes()
 	fix_gurdy_jr_suplex_dash();
 	fix_beast_surface_telefrag();
 	fix_pin_segments_status_damage();
+	fix_wall_creeps_ignore_bursting_sack();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
