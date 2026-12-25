@@ -1750,6 +1750,38 @@ static void fix_friendly_purple_champion_pull()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+static bool __stdcall asm_blank_card_use_card(Entity_Player* player, int card, unsigned int useFlags, int activeSlot)
+{
+	const bool checkRemoval = card == CARD_QUESTIONMARK && (useFlags & USE_OWNED) && activeSlot == 0
+		&& player->_activeDesc[0]._item == COLLECTIBLE_BLANK_CARD;
+	const int secondaryItem = player->_activeDesc[1]._item;
+
+	player->UseCard(card, USE_MIMIC | USE_NOANNOUNCER);
+
+	return checkRemoval && (player->_activeDesc[0]._item != COLLECTIBLE_BLANK_CARD || player->_activeDesc[1]._item != secondaryItem);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.21) where using Blank Card with ? Card depleted the charge of the other active item held with Schoolbag.
+// ? Card destroys the Blank Card, so the other active was already in the primary slot by the time the slot got discharged.
+// 1.9.7.21 never discharges for this combo. I deviated from Nicalis's fix a bit, and only skip it if the Blank Card is really gone, since MC_PRE_USE_CARD can cancel the ? Card.
+static void fix_blank_card_question_card_discharge()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_UseActiveItem_BlankCardUseCard);
+	ZHL::Log("[REPENTOGON] Patching Blank Card + ? Card discharge at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddBytes("\xFF\xB5\x04\xFA\xFF\xFF") // push dword ptr [ebp - 0x5fc]
+		.AddBytes("\xFF\xB5\x08\xFA\xFF\xFF") // push dword ptr [ebp - 0x5f8]
+		.Push(ASMPatch::Registers::EDI) // card
+		.Push(ASMPatch::Registers::ESI) // player
+		.AddInternalCall(asm_blank_card_use_card) // replaces player->UseCard(card, USE_MIMIC | USE_NOANNOUNCER)
+		.AddBytes("\x84\xC0") // test al, al
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, addr + 0xD)
+		.AddBytes("\xC6\x85\x1C\xFA\xFF\xFF").AddZeroes(1) // mov byte ptr [ebp - 0x5e4], 0
+		.AddRelativeJump(addr + 0xD);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2065,6 +2097,7 @@ void ASMFixes()
 	fix_pin_segments_status_damage();
 	fix_wall_creeps_ignore_bursting_sack();
 	fix_friendly_purple_champion_pull();
+	fix_blank_card_question_card_discharge();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
