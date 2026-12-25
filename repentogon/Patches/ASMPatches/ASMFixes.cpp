@@ -1463,10 +1463,10 @@ static uint32_t greed_wave_next_seed(uint32_t seed)
 	return seed;
 }
 
-static bool greed_wave_can_be_champion(unsigned int type, unsigned int variant, unsigned int subtype)
+static bool greed_wave_can_be_champion(unsigned int type, unsigned int variant, unsigned int subtype, bool allowBoss)
 {
 	EntityConfig_Entity* config = g_Manager->GetEntityConfig()->GetEntity(type, variant, subtype);
-	return config && config->canBeChampion;
+	return config && config->canBeChampion && (allowBoss || !config->isBoss);
 }
 
 static void __stdcall asm_greedier_wave_champion(Room* room, uint32_t seed)
@@ -1488,7 +1488,7 @@ static void __stdcall asm_greedier_wave_champion(Room* room, uint32_t seed)
 		if (type == ENTITY_EFFECT && variant == 203)
 		{
 			Entity_Effect* indicator = (Entity_Effect*)entity;
-			if (greed_wave_can_be_champion(indicator->_indicatorSpawnType, indicator->_indicatorSpawnVariant, indicator->_indicatorSpawnSubtype))
+			if (greed_wave_can_be_champion(indicator->_indicatorSpawnType, indicator->_indicatorSpawnVariant, indicator->_indicatorSpawnSubtype, false))
 				candidates.push_back(entity);
 			continue;
 		}
@@ -1505,7 +1505,7 @@ static void __stdcall asm_greedier_wave_champion(Room* room, uint32_t seed)
 			continue;
 
 		Entity_NPC* npc = entity->ToNPC();
-		if (!npc || !greed_wave_can_be_champion(npc->_type, npc->_variant, npc->_subtype))
+		if (!npc || !greed_wave_can_be_champion(npc->_type, npc->_variant, npc->_subtype, true))
 			continue;
 
 		candidates.push_back(entity);
@@ -1568,6 +1568,32 @@ static void fix_greedier_wave_champion()
 		.RestoreRegisters(savedRegisters)
 		.AddRelativeJump(indicatorAddr + 0x7);
 	sASMPatcher.PatchAt(indicatorAddr, &indicatorPatch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.21) where enemies turned into a light white champion right after spawning got two eternal flies.
+static void patch_champion_eternal_fly_spawn(void* addr, const ByteBuffer& initCheck, void* spawnFly, void* skipFly)
+{
+	ASMPatch patch;
+	patch.AddBytes(initCheck)
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, skipFly)
+		.AddBytes("\x83\xBF").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity_NPC, _state), false)).AddBytes("\x01") // cmp dword ptr [edi + _state], 1 // edi = npc
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, spawnFly)
+		.AddBytes("\x83\xBF").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity_NPC, _appearFrame), false)).AddZeroes(1) // cmp dword ptr [edi + _appearFrame], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, skipFly)
+		.AddRelativeJump(spawnFly);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+static void fix_champion_double_eternal_fly()
+{
+	char* tinyFlyAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_MakeChampion_TinyEternalFlySpawn);
+	char* flyAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_MakeChampion_EternalFlySpawn);
+	ZHL::Log("[REPENTOGON] Patching champion eternal fly spawns at %p and %p\n", tinyFlyAddr, flyAddr);
+
+	patch_champion_eternal_fly_spawn(tinyFlyAddr, ByteBuffer().AddAny(tinyFlyAddr, 0x5), // mov cl, byte ptr [ebp + 0x10]; test cl, cl
+		tinyFlyAddr + 0xB, tinyFlyAddr + 0xB + *(int32_t*)(tinyFlyAddr + 0x7));
+	patch_champion_eternal_fly_spawn(flyAddr, ByteBuffer().AddAny(flyAddr, 0x4), // cmp byte ptr [ebp + 0x10], 0
+		flyAddr + 0x6, flyAddr + 0x6 + *(int8_t*)(flyAddr + 0x5));
 }
 
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
@@ -1879,6 +1905,7 @@ void ASMFixes()
 	fix_glowing_hourglass_dads_note_softlock();
 	fix_mr_me_dead_pickup_grab();
 	fix_greedier_wave_champion();
+	fix_champion_double_eternal_fly();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
