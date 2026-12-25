@@ -1723,6 +1723,33 @@ static void fix_wall_creeps_ignore_bursting_sack()
 	patch_wall_creep_attack(attackAddr, ASMPatcher::CondJumps::JNE);
 }
 
+static bool __fastcall asm_purple_champion_can_pull(Entity_NPC* npc, Entity* target)
+{
+	if (npc->_flags & (FLAG_CHARM | FLAG_FRIENDLY)) {
+		return target->_type == ENTITY_PROJECTILE || target->IsEnemy();
+	}
+	return target->_type == ENTITY_PLAYER || target->_type == ENTITY_TEAR;
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.21) where charmed and friendly purple champions still pulled players and their tears.
+// Instead, they pull enemies and projectiles.
+static void fix_friendly_purple_champion_pull()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_Update_PurpleChampionPullCheck);
+	char* pull = addr + 0x1C;
+	char* skip = pull + *(int32_t*)(addr + 0x18);
+	ZHL::Log("[REPENTOGON] Patching purple champion pull targets at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddBytes("\x8B\xCF") // mov ecx, edi
+		.AddBytes("\x8B\xD6") // mov edx, esi
+		.AddInternalCall(asm_purple_champion_can_pull)
+		.AddBytes("\x84\xC0") // test al, al
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, pull)
+		.AddRelativeJump(skip);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2037,6 +2064,7 @@ void ASMFixes()
 	fix_beast_surface_telefrag();
 	fix_pin_segments_status_damage();
 	fix_wall_creeps_ignore_bursting_sack();
+	fix_friendly_purple_champion_pull();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
