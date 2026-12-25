@@ -1657,6 +1657,36 @@ static void fix_beast_surface_telefrag()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where every segment of Pin and co. took poison and burn damage separately.
+// 1.9.7.21 makes it so only the main parent entity takes the damage.
+static void patch_pin_segment_status_damage(void* sigAddr)
+{
+	char* addr = (char*)sigAddr;
+	void* tickDamage = addr + 0x6;
+	void* skipDamage = addr + 0x6 + *(int32_t*)(addr + 0x2);
+
+	ASMPatch patch;
+	patch.AddConditionalRelativeJump(ASMPatcher::CondJumps::JE, skipDamage)
+		.AddBytes("\x83\xBF").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity, _type), false)).AddBytes("\x3E") // cmp dword ptr [edi + _type], 62 (ENTITY_PIN)
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, tickDamage)
+		.AddBytes("\x83\xBF").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity, _variant), false)).AddBytes("\x02") // cmp dword ptr [edi + _variant], 2
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JA, tickDamage)
+		.AddBytes("\x83\xBF").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity, _parent), false)).AddZeroes(1) // cmp dword ptr [edi + _parent], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, skipDamage)
+		.AddRelativeJump(tickDamage);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+static void fix_pin_segments_status_damage()
+{
+	void* poisonAddr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Entity_Update_PoisonDamageTick);
+	void* burnAddr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Entity_Update_BurnDamageTick);
+	ZHL::Log("[REPENTOGON] Patching Pin segments poison/burn damage at %p and %p\n", poisonAddr, burnAddr);
+
+	patch_pin_segment_status_damage(poisonAddr);
+	patch_pin_segment_status_damage(burnAddr);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -1969,6 +1999,7 @@ void ASMFixes()
 	fix_champion_double_eternal_fly();
 	fix_gurdy_jr_suplex_dash();
 	fix_beast_surface_telefrag();
+	fix_pin_segments_status_damage();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
