@@ -476,7 +476,6 @@ void PatchAngelicPrismTears() {
 enum class PreSplitOverwriteKind {
 	CopyBytes,
 	Rel32Call,
-	TestRel32Jz,
 	CmpRel8Jnc,
 };
 
@@ -549,12 +548,6 @@ static void PatchPreSplitTearSite(const PreSplitSite& site) {
 		patch.AddInternalCall(callTarget);
 		break;
 	}
-	case PreSplitOverwriteKind::TestRel32Jz: {
-		patch.AddBytes(ByteBuffer().AddAny(addr, site.prefixLen));
-		void* jzTarget = addr + site.overwriteLen + *(int32_t*)(addr + site.prefixLen + 2);
-		patch.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, jzTarget);
-		break;
-	}
 	case PreSplitOverwriteKind::CmpRel8Jnc: {
 		patch.AddBytes(ByteBuffer().AddAny(addr, site.prefixLen));
 		void* jncTarget = addr + site.overwriteLen + *(int8_t*)(addr + site.prefixLen + 1);
@@ -574,7 +567,7 @@ static void PatchPreFireSplitTearSites() {
 		{ "tear cricket's body", &AsmDefinitions::PreSplitTears_CricketsBody, &AsmDefinitions::SplitTears_CricketsBody, 0x9, 0, SPLIT_QUAD, ASMPatch::Registers::EDI, 0, 6, 0, PreSplitOverwriteKind::CopyBytes, false },
 		{ "tear absorb", &AsmDefinitions::PreSplitTears_Absorb, &AsmDefinitions::SplitTears_Absorb, 0x0, 6, SPLIT_ABSORB, ASMPatch::Registers::EDI, 0, 6, 0, PreSplitOverwriteKind::CopyBytes, false },
 		{ "tear spore", &AsmDefinitions::PreSplitTears_Spore, &AsmDefinitions::SplitTears_Spore, 0x9, 0, SPLIT_SPORE, ASMPatch::Registers::EDI, 0, 5, 0, PreSplitOverwriteKind::Rel32Call, true },
-		{ "tear haemolacria", &AsmDefinitions::PreSplitTears_Haemo, &AsmDefinitions::SplitTears_Haemo, 0x7, 0, SPLIT_BURST, ASMPatch::Registers::EDI, 0, 8, 2, PreSplitOverwriteKind::TestRel32Jz, false },
+		{ "tear haemolacria", &AsmDefinitions::PreSplitTears_Haemo, &AsmDefinitions::SplitTears_Haemo, 0x7, 0, SPLIT_BURST, ASMPatch::Registers::EDI, 0, 5, 0, PreSplitOverwriteKind::Rel32Call, false },
 		{ "tear parasite", &AsmDefinitions::PreSplitTears_Parasite, &AsmDefinitions::SplitTears_Parasite, 0x7, 0, SPLIT_PARASITE, ASMPatch::Registers::EDI, 0, 8, 0, PreSplitOverwriteKind::CopyBytes, false },
 		{ "tear compound fracture", &AsmDefinitions::PreSplitTears_Bone, &AsmDefinitions::SplitTears_Bone, 0x7, 0, SPLIT_BONE, ASMPatch::Registers::EDI, 0, 8, 0, PreSplitOverwriteKind::CopyBytes, false },
 		{ "tear ludo sticky", &AsmDefinitions::PreSplitTears_LudoSticky, &AsmDefinitions::SplitTears_LudoSticky, 0x29, 0, SPLIT_STICKY, ASMPatch::Registers::ESI, 0, 5, 0, PreSplitOverwriteKind::Rel32Call, false },
