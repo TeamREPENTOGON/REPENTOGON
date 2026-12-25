@@ -6,6 +6,8 @@
 #include "../EntityPlus.h"
 #include "rapidxml.hpp"
 
+#include <cfloat>
+#include <cmath>
 #include <cstddef>
 #include <algorithm>
 #include <vector>
@@ -1619,6 +1621,42 @@ static void fix_gurdy_jr_suplex_dash()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+static bool __fastcall asm_beast_surface_side_to_avoid(Entity_NPC* beast)
+{
+	Room* room = g_Game->_room;
+	const float leftX = room->_topLeftPos.x + 120.0f;
+	const float rightX = room->_bottomRightPos.x - 120.0f;
+
+	float leftDistance = FLT_MAX;
+	float rightDistance = FLT_MAX;
+	for (Entity_Player* player : g_Game->_playerManager._playerList) {
+		if (player->_dead)
+			continue;
+		leftDistance = std::min(leftDistance, std::abs(player->_pos.x - leftX));
+		rightDistance = std::min(rightDistance, std::abs(player->_pos.x - rightX));
+	}
+
+	if (leftDistance == rightDistance)
+		return beast->_sprite._flipX;
+
+	return leftDistance < rightDistance;
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.21) where The Beast could surface from the lava right on top of a player.
+// The Beast always surfaced on the opposite side from last time, regardless of where the players were.
+// Instead, surfaces on whichever side is the furthest from its nearest living player.
+static void fix_beast_surface_telefrag()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_AiTheBeast_TransitionSurfaceSide);
+	ZHL::Log("[REPENTOGON] Patching The Beast surface side at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddBytes("\x8B\xCF") // mov ecx, edi
+		.AddInternalCall(asm_beast_surface_side_to_avoid) // replaces mov al, byte ptr [edi + _flipX]
+		.AddRelativeJump(addr + 0x6);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -1930,6 +1968,7 @@ void ASMFixes()
 	fix_greedier_wave_champion();
 	fix_champion_double_eternal_fly();
 	fix_gurdy_jr_suplex_dash();
+	fix_beast_surface_telefrag();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
