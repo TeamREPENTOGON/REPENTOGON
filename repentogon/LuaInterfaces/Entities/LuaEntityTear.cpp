@@ -31,6 +31,9 @@ MOD_EXPORT void L_EntityTear_SetDeadEyeIntensity(Entity_Tear* tear, float intens
 }
 
 MOD_EXPORT Entity_Tear* L_EntityTear_MakeMultidimensionalCopy(Entity_Tear* tear) {
+	if (!SplitTears::RunPreFireSplitTearCallback(tear, SplitTears::SPLIT_MULTIDIMENSIONAL)) {
+		return nullptr;
+	}
 	return tear->MakeMultidimensionalCopy(nullptr);
 }
 

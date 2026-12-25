@@ -30,6 +30,8 @@ LUALIB_API int Lua_FireSplitTear(lua_State* L);
 
 Entity_Tear* FireSplitTear(Entity* sourceEntity, const Vector pos, const Vector vel, const float damageMult, const float sizeMult, const int variant, const CustomSplitTearType splitType);
 
+bool RunPreFireSplitTearCallback(Entity* sourceEntity, const CustomSplitTearType& splitType);
+
 void ASMPatchesForSplitTearCallback();
 
 }  // namespace SplitTears

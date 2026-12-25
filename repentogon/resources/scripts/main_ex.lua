@@ -776,6 +776,7 @@ local boolCallbacks = {
 	ModCallbacks.MC_PRE_PLAYER_GIVE_BIRTH_CAMBION,
 	ModCallbacks.MC_PRE_PLAYER_GIVE_BIRTH_IMMACULATE,
 	ModCallbacks.MC_PRE_UPDATE,
+	ModCallbacks.MC_PRE_FIRE_SPLIT_TEAR,
 }
 
 for _, callback in ipairs(boolCallbacks) do
@@ -2652,6 +2653,7 @@ local CustomRunCallbackLogic = {
 	[ModCallbacks.MC_PRE_TRIGGER_WEAPON_FIRED] = RunPreTriggerWeaponFiredCallback,
 	[ModCallbacks.MC_PRE_GENERATE_DUNGEON] = RunPreGenerateDungeonCallback,
 	[ModCallbacks.MC_LEVEL_GENERATOR_PARAMS] = RunNoReturnCallback,
+	[ModCallbacks.MC_PRE_FIRE_SPLIT_TEAR] = RunFalseBreakCallbackLogic,
 }
 
 for _, callback in ipairs({

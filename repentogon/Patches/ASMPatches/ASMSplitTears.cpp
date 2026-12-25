@@ -14,6 +14,65 @@
 
 namespace SplitTears {
 
+// MC_PRE_FIRE_SPLIT_TEAR
+bool RunPreFireSplitTearCallback(Entity* sourceEntity, const CustomSplitTearType& splitType) {
+	const int callbackid = 1499;
+	if (!CallbackState.test(callbackid - 1000) || !sourceEntity) {
+		return true;
+	}
+
+	const uint32_t sourceType = *sourceEntity->GetType();
+	const lua::LuaClassInterface* sourceClass = nullptr;
+	if (sourceType == 2) {
+		sourceClass = &LuaEntityTear::Interface;
+	} else if (sourceType == 7) {
+		sourceClass = &LuaEntityLaser::Interface;
+	} else if (sourceType == 8) {
+		sourceClass = &LuaEntityKnife::Interface;
+	} else {
+		return true;
+	}
+
+	SplitTearType splitTypeEnum = SPLIT_GENERIC;
+	std::string customSplitTypeStr = "";
+
+	if (std::holds_alternative<SplitTearType>(splitType)) {
+		splitTypeEnum = std::get<SplitTearType>(splitType);
+	} else if (std::holds_alternative<std::string>(splitType)) {
+		customSplitTypeStr = std::get<std::string>(splitType);
+	}
+
+	lua_State* L = g_LuaEngine->_state;
+	lua::LuaStackProtector protector(L);
+
+	lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
+
+	lua::LuaCaller luaCaller = lua::LuaCaller(L);
+	luaCaller.push(callbackid);
+	if (!customSplitTypeStr.empty()) {
+		luaCaller.push(customSplitTypeStr.c_str());
+	} else {
+		luaCaller.push((int)splitTypeEnum);
+	}
+	luaCaller.pushClassPtr(*sourceClass, sourceEntity);
+	if (!customSplitTypeStr.empty()) {
+		luaCaller.push(customSplitTypeStr.c_str());
+	} else {
+		luaCaller.push((int)splitTypeEnum);
+	}
+
+	lua::LuaResults result = luaCaller.call(1);
+	if (!result && lua_isboolean(L, -1) && !lua_toboolean(L, -1)) {
+		return false;
+	}
+
+	return true;
+}
+
+bool __stdcall PreFireSplitTearCallbackTrampoline(Entity* source, const SplitTearType splitType) {
+	return RunPreFireSplitTearCallback(source, splitType);
+}
+
 // MC_POST_FIRE_SPLIT_TEAR
 void RunPostFireSplitTearCallback(Entity_Tear* tear, Entity* sourceEntity, const CustomSplitTearType splitType) {
 	const uint32_t sourceType = *sourceEntity->GetType();
@@ -71,6 +130,10 @@ void __stdcall PostFireSplitTearCallbackTrampoline(Entity_Tear* tear, Entity* so
 }
 
 Entity_Tear* FireSplitTear(Entity* sourceEntity, const Vector pos, const Vector vel, const float damageMult, const float sizeMult, const int variant, const CustomSplitTearType splitType) {
+	if (!RunPreFireSplitTearCallback(sourceEntity, splitType)) {
+		return nullptr;
+	}
+
 	float damage = 3.5f;
 	float scale = 1.0f;
 	BitSet128 flags;
@@ -410,7 +473,124 @@ void PatchAngelicPrismTears() {
 	sASMPatcher.PatchAt(postAddr, &postPatch);
 }
 
+enum class PreSplitOverwriteKind {
+	CopyBytes,
+	Rel32Call,
+	CmpRel8Jnc,
+};
+
+struct PreSplitSite {
+	const char* desc;
+	const char* hookDef;
+	const char* skipDef;
+	int skipOffset;
+	size_t skipDisplacedLen;
+	SplitTearType splitType;
+	ASMPatch::Registers sourceReg;
+	int sourceEbpOffset;
+	size_t overwriteLen;
+	size_t prefixLen;
+	PreSplitOverwriteKind kind;
+	bool fixupSporeEsi;
+};
+
+static void PatchPreSplitTearSite(const PreSplitSite& site) {
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(site.hookDef);
+	char* skipBase = (char*)sASMDefinitionHolder->GetDefinition(site.skipDef) + site.skipOffset;
+	char* skipAddr = skipBase + site.skipDisplacedLen;
+
+	printf("[REPENTOGON] Patching pre-split tear (%s) at %p -> skip %p\n", site.desc, addr, skipAddr);
+
+	ASMPatch::SavedRegisters gpRegs(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch::SavedRegisters xmmRegs(ASMPatch::SavedRegisters::Registers::XMM_REGISTERS, true);
+	ASMPatch patch;
+
+	patch.PreserveRegisters(gpRegs)
+		.PreserveRegisters(xmmRegs)
+		.Push(site.splitType);
+
+	if (site.sourceReg == ASMPatch::Registers::EBP) {
+		patch.Push(ASMPatch::Registers::EBP, site.sourceEbpOffset);
+	} else {
+		patch.Push(site.sourceReg);
+	}
+
+	// Restore XMMs before TEST AL, AL because XMM restore emits ADD ESP, 16 (clobbers EFLAGS),
+	// whereas GP restore is pure POP instructions and preserves ZF
+	patch.AddInternalCall(PreFireSplitTearCallbackTrampoline)
+		.RestoreRegisters(xmmRegs)
+		.AddBytes("\x84\xC0")  // TEST AL, AL
+		.RestoreRegisters(gpRegs);
+
+	if (site.fixupSporeEsi || site.skipDisplacedLen > 0) {
+		uint8_t stubLen = (site.fixupSporeEsi ? 2 : 0) + (uint8_t)site.skipDisplacedLen + 5;
+		patch.AddBytes("\x75").AddBytes(ByteBuffer().AddAny(&stubLen, 1));  // JNZ +stubLen
+		if (site.fixupSporeEsi) {
+			patch.AddBytes("\x8B\xF7");  // MOV ESI, EDI (resume code restores EDI from ESI)
+		}
+		if (site.skipDisplacedLen > 0) {
+			patch.AddBytes(ByteBuffer().AddAny(skipBase, site.skipDisplacedLen));
+		}
+		patch.AddRelativeJump(skipAddr);
+	} else {
+		patch.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, skipAddr);
+	}
+
+	switch (site.kind) {
+	case PreSplitOverwriteKind::CopyBytes:
+		patch.AddBytes(ByteBuffer().AddAny(addr, site.overwriteLen));
+		break;
+	case PreSplitOverwriteKind::Rel32Call: {
+		if (site.prefixLen > 0) {
+			patch.AddBytes(ByteBuffer().AddAny(addr, site.prefixLen));
+		}
+		void* callTarget = addr + site.prefixLen + 5 + *(int32_t*)(addr + site.prefixLen + 1);
+		patch.AddInternalCall(callTarget);
+		break;
+	}
+	case PreSplitOverwriteKind::CmpRel8Jnc: {
+		patch.AddBytes(ByteBuffer().AddAny(addr, site.prefixLen));
+		void* jncTarget = addr + site.overwriteLen + *(int8_t*)(addr + site.prefixLen + 1);
+		patch.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNC, jncTarget);
+		break;
+	}
+	}
+
+	patch.AddRelativeJump(addr + site.overwriteLen);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+static void PatchPreFireSplitTearSites() {
+	const int laserStickyOffset = *(int8_t*)((char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::SplitTears_LaserStickyLaserOffset) + 0x2);
+
+	const PreSplitSite sites[] = {
+		{ "tear cricket's body", &AsmDefinitions::PreSplitTears_CricketsBody, &AsmDefinitions::SplitTears_CricketsBody, 0x9, 0, SPLIT_QUAD, ASMPatch::Registers::EDI, 0, 6, 0, PreSplitOverwriteKind::CopyBytes, false },
+		{ "tear absorb", &AsmDefinitions::PreSplitTears_Absorb, &AsmDefinitions::SplitTears_Absorb, 0x0, 6, SPLIT_ABSORB, ASMPatch::Registers::EDI, 0, 6, 0, PreSplitOverwriteKind::CopyBytes, false },
+		{ "tear spore", &AsmDefinitions::PreSplitTears_Spore, &AsmDefinitions::SplitTears_Spore, 0x9, 0, SPLIT_SPORE, ASMPatch::Registers::EDI, 0, 5, 0, PreSplitOverwriteKind::Rel32Call, true },
+		{ "tear haemolacria", &AsmDefinitions::PreSplitTears_Haemo, &AsmDefinitions::SplitTears_Haemo, 0x7, 0, SPLIT_BURST, ASMPatch::Registers::EDI, 0, 5, 0, PreSplitOverwriteKind::Rel32Call, false },
+		{ "tear parasite", &AsmDefinitions::PreSplitTears_Parasite, &AsmDefinitions::SplitTears_Parasite, 0x7, 0, SPLIT_PARASITE, ASMPatch::Registers::EDI, 0, 8, 0, PreSplitOverwriteKind::CopyBytes, false },
+		{ "tear compound fracture", &AsmDefinitions::PreSplitTears_Bone, &AsmDefinitions::SplitTears_Bone, 0x7, 0, SPLIT_BONE, ASMPatch::Registers::EDI, 0, 8, 0, PreSplitOverwriteKind::CopyBytes, false },
+		{ "tear ludo sticky", &AsmDefinitions::PreSplitTears_LudoSticky, &AsmDefinitions::SplitTears_LudoSticky, 0x29, 0, SPLIT_STICKY, ASMPatch::Registers::ESI, 0, 5, 0, PreSplitOverwriteKind::Rel32Call, false },
+		{ "laser cricket's body", &AsmDefinitions::PreSplitTears_LaserCricketsBody, &AsmDefinitions::SplitTears_LaserCricketsBody, 0x7, 0, SPLIT_QUAD, ASMPatch::Registers::EDI, 0, 5, 3, PreSplitOverwriteKind::CmpRel8Jnc, false },
+		{ "laser sticky", &AsmDefinitions::PreSplitTears_LaserSticky, &AsmDefinitions::SplitTears_LaserSticky, 0x31, 0, SPLIT_STICKY, ASMPatch::Registers::EBP, laserStickyOffset, 5, 0, PreSplitOverwriteKind::Rel32Call, false },
+		{ "laser pop", &AsmDefinitions::PreSplitTears_LaserPop, &AsmDefinitions::SplitTears_LaserPop, 0x0, 6, SPLIT_POP, ASMPatch::Registers::EDI, 0, 5, 0, PreSplitOverwriteKind::Rel32Call, false },
+		{ "knife compound fracture", &AsmDefinitions::PreSplitTears_KnifeBone, &AsmDefinitions::SplitTears_KnifeBone, 0x7, 0, SPLIT_BONE, ASMPatch::Registers::EDI, 0, 5, 0, PreSplitOverwriteKind::Rel32Call, false },
+		{ "knife haemolacria", &AsmDefinitions::PreSplitTears_KnifeHaemo, &AsmDefinitions::PreSplitTears_KnifeHaemoSkip, 0x0, 0, SPLIT_BURST, ASMPatch::Registers::EDI, 0, 5, 0, PreSplitOverwriteKind::Rel32Call, false },
+		{ "knife cricket's body", &AsmDefinitions::PreSplitTears_KnifeCricketsBody, &AsmDefinitions::SplitTears_KnifeCricketsBody, 0x8, 0, SPLIT_QUAD, ASMPatch::Registers::EDI, 0, 8, 0, PreSplitOverwriteKind::CopyBytes, false },
+		{ "knife parasite", &AsmDefinitions::PreSplitTears_KnifeParasite, &AsmDefinitions::SplitTears_KnifeParasite, 0x8, 0, SPLIT_PARASITE, ASMPatch::Registers::EDI, 0, 5, 0, PreSplitOverwriteKind::CopyBytes, false },
+		{ "knife sticky", &AsmDefinitions::PreSplitTears_KnifeSticky, &AsmDefinitions::SplitTears_KnifeSticky, 0x22, 0, SPLIT_STICKY, ASMPatch::Registers::EDI, 0, 5, 0, PreSplitOverwriteKind::Rel32Call, false },
+		{ "knife sword beam", &AsmDefinitions::PreSplitTears_SwordBeam, &AsmDefinitions::SplitTears_SwordBeam, 0x7, 0, SPLIT_SWORD_BEAM, ASMPatch::Registers::EDI, 0, 5, 0, PreSplitOverwriteKind::Rel32Call, false },
+		{ "angelic prism", &AsmDefinitions::PreSplitTears_AngelicPrism, &AsmDefinitions::SplitTears_AngelicPrism, 0x7, 0, SPLIT_ANGELIC_PRISM, ASMPatch::Registers::ESI, 0, 7, 0, PreSplitOverwriteKind::CopyBytes, false },
+		{ "multidimensional baby", &AsmDefinitions::PreSplitTears_Multidimensional, &AsmDefinitions::PreSplitTears_MultidimensionalSkip, 0x0, 0, SPLIT_MULTIDIMENSIONAL, ASMPatch::Registers::ESI, 0, 7, 2, PreSplitOverwriteKind::Rel32Call, false },
+	};
+
+	for (const PreSplitSite& site : sites) {
+		PatchPreSplitTearSite(site);
+	}
+}
+
 void ASMPatchesForSplitTearCallback() {
+	PatchPreFireSplitTearSites();
 	PatchCricketsBodySplitTears();
 	PatchAbsorbSplitTears();
 	PatchSporeSplitTears();
