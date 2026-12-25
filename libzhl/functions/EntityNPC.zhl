@@ -170,6 +170,7 @@ struct Entity_NPC depends (Vector, NPCAI_Pathfinder, ColorMod, Entity_Projectile
 	int _stateFrame : 0x410;
 	NPCAI_Pathfinder _pathfinder : 0x414;
 	int _state : 0xb64;
+	int _appearFrame : 0xb70;
 	int _projectileCooldown : 0xba0;
 	int _projectileDelay : 0xba4;
 	Vector _v1 : 0xbb0;
