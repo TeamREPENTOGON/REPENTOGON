@@ -2047,6 +2047,20 @@ static void fix_tainted_jacob_coop_ghost_revive()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Magdalene with Birthright would lose hearts beyond 12 when leaving the Mother's Shadow sequence.
+static void fix_magdalene_birthright_curse_mist_heart_limit()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_GetHeartLimit_MagdaleneBirthright);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::GetHeartLimit Magdalene Birthright check at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddBytes("\x0F\xB6\x87").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity_Player, _hasCurseMistEffect), false)) // movzx eax, byte ptr [edi + _hasCurseMistEffect] // edi = player
+		.Push(ASMPatch::Registers::EAX)
+		.AddBytes(ByteBuffer().AddAny(addr + 0x2, 0x5)) // push COLLECTIBLE_BIRTHRIGHT
+		.AddRelativeJump(addr + 0x7);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2374,6 +2388,7 @@ void ASMFixes()
 	fix_gold_pill_phd_identification();
 	fix_daddy_long_legs_orphaned_legs();
 	fix_tainted_jacob_coop_ghost_revive();
+	fix_magdalene_birthright_curse_mist_heart_limit();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
