@@ -2001,6 +2001,35 @@ static void fix_gold_pill_phd_identification()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+static bool __fastcall asm_try_remove_orphaned_daddy_long_legs_leg(Entity_NPC* npc)
+{
+	if (npc->_i1 == 0) {
+		return false;
+	}
+	Entity* spawner = npc->_spawnerEntity.GetReference();
+	if (spawner && !spawner->_dead) {
+		return false;
+	}
+	npc->Remove();
+	return true;
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Daddy Long Legs' legs didn't die when the boss died.
+static void fix_daddy_long_legs_orphaned_legs()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_AiDaddyLongLegs_StateCheck);
+	ZHL::Log("[REPENTOGON] Patching Daddy Long Legs AI at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddBytes("\x8B\xCF") // mov ecx, edi // npc
+		.AddInternalCall(asm_try_remove_orphaned_daddy_long_legs_leg)
+		.AddBytes("\x84\xC0") // test al, al
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, addr + 0x2C)
+		.AddBytes(ByteBuffer().AddAny(addr, 0x6)) // mov eax, dword ptr [edi + _state]
+		.AddRelativeJump(addr + 0x6);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2326,6 +2355,7 @@ void ASMFixes()
 	fix_super_bum_heart_rewards();
 	fix_detached_head_player_color();
 	fix_gold_pill_phd_identification();
+	fix_daddy_long_legs_orphaned_legs();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
