@@ -466,6 +466,16 @@ HOOK_METHOD(Entity_NPC, TakeDamage, (float damage, unsigned long long damageFlag
 	return super(damage, damageFlags, source, damageCountdown);
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Ultra Greed's slot machine sounds kept looping if he was removed mid-spin.
+HOOK_METHOD(Entity_NPC, ClearReferences, () -> void) {
+	if (this->_type == ENTITY_ULTRA_GREED) {
+		g_Manager->_sfxManager.Stop(440); // SOUND_ULTRA_GREED_SPINNING
+		g_Manager->_sfxManager.Stop(436); // SOUND_ULTRA_GREED_SLOT_SPIN_LOOP
+		g_Manager->_sfxManager.Stop(439); // SOUND_ULTRA_GREED_SLOT_WIN_LOOP
+	}
+	super();
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.21) where Mom's Knife + Tiny Planet kept its enlarged hitbox after changing rooms mid-throw.
 static void ResetThrownKnifeSize(Entity_Knife* knife) {
 	if (knife->_isFlying) {
