@@ -515,6 +515,15 @@ HOOK_METHOD(ItemConfig, LoadCostumes, (char* xmlpath, ModEntry* modentry) -> voi
 	}
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Wyrm Baby's sprite failed to load.
+HOOK_METHOD(EntityConfig, LoadBabies, (char* xmlpath) -> void) {
+	super(xmlpath);
+	EntityConfig_Baby* wyrm = this->GetBaby(549);
+	if (wyrm && wyrm->gfx == "gfx/Characters/Player2/549_Baby_Wyrm.png") {
+		wyrm->gfx = "gfx/Characters/Player2/549_baby_gunwyrm.png";
+	}
+}
+
 // The game will attempt to update a mod's metadata.xml if it is missing a name/directory/version, or if it is missing entirely.
 // However, for workshop mods, because WriteMetadata uses the "_directory" value, which at this point in time has not been appended
 // with the workshop ID, the game will create a new folder for "modname" instead of "modname_123456" and write the metadata there,
