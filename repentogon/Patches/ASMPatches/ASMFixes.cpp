@@ -1804,6 +1804,22 @@ static void fix_blank_card_question_card_discharge()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Mom's Knife + Tractor Beam + Conjoined threw one of the diagonal knives straight ahead.
+// Tractor Beam (and Marked) keep updating the knives' aim while they're out, which also reset the angle offset they were thrown with.
+static void fix_knife_tractor_beam_conjoined_angle()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::WeaponKnife_Fire_ResetRotationOffset);
+	ZHL::Log("[REPENTOGON] Patching Mom's Knife + Tractor Beam + Conjoined angle at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddBytes("\x8B\x45\xE0") // mov eax, dword ptr [ebp - 0x20]
+		.AddBytes("\x80\xB8").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity_Knife, _isFlying), false)).AddZeroes(1) // cmp byte ptr [eax + _isFlying], 0
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, addr + 0xB)
+		.AddBytes(ByteBuffer().AddAny(addr, 0xB))
+		.AddRelativeJump(addr + 0xB);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2121,6 +2137,7 @@ void ASMFixes()
 	fix_wall_creeps_ignore_bursting_sack();
 	fix_friendly_purple_champion_pull();
 	fix_blank_card_question_card_discharge();
+	fix_knife_tractor_beam_conjoined_angle();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
