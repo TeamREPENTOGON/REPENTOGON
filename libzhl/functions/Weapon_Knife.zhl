@@ -1,4 +1,4 @@
-struct Weapon_Knife : public Weapon { {{
+struct Weapon_Knife depends (EntityPtr) : public Weapon { {{
 
 }}
     __vtable {
@@ -17,11 +17,17 @@ struct Weapon_Knife : public Weapon { {{
 		skip; // GetChargeBarAmount?
 		skip; // GetFocusEntity
 		skip; // GetMainEntity
-		skip; // TriggerNewRoom
+
+		override
+		"558bec83ec085356ba04000000":
+		void TriggerNewRoom();
+
 		skip; // GetMarkedTargetVariant
 		skip; // SupportsTractorBeam
 		skip; // CanTriggerCursedEyeTeleport
 		skip; // CanTriggerKidneyStone
 		skip; // CanOverrideForgottenThrow
     };
+
+	EntityPtr _knives[4] : 0x44;
 } : 0x54;

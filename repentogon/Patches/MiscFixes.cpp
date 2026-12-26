@@ -397,6 +397,28 @@ HOOK_METHOD(Entity_NPC, TakeDamage, (float damage, unsigned long long damageFlag
 	return super(damage, damageFlags, source, damageCountdown);
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Mom's Knife + Tiny Planet kept its enlarged hitbox after changing rooms mid-throw.
+static void ResetThrownKnifeSize(Entity_Knife* knife) {
+	if (knife->_isFlying) {
+		const EntityConfig_Entity* config = knife->_entityConfig;
+		knife->SetSize(config->collisionRadius, config->collisionRadiusMulti, -1);
+	}
+}
+
+HOOK_METHOD(Entity_Knife, Reset, () -> void) {
+	ResetThrownKnifeSize(this);
+	super();
+}
+
+HOOK_METHOD(Weapon_Knife, TriggerNewRoom, () -> void) {
+	for (EntityPtr& ptr : this->_knives) {
+		if (Entity* knife = ptr.GetReference()) {
+			ResetThrownKnifeSize((Entity_Knife*)knife);
+		}
+	}
+	super();
+}
+
 // The game will attempt to update a mod's metadata.xml if it is missing a name/directory/version, or if it is missing entirely.
 // However, for workshop mods, because WriteMetadata uses the "_directory" value, which at this point in time has not been appended
 // with the workshop ID, the game will create a new folder for "modname" instead of "modname_123456" and write the metadata there,

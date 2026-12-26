@@ -20,6 +20,7 @@ struct Entity_Knife depends (BitSet128) : public Entity {
 	BitSet128 _tearFlags : 0x410;
 	float _knifeDistance : 0x444;
 	float _knifeVelocity : 0x448;
+	bool _isFlying : 0x464;
 	bool _isSwinging : 0x465;
 	float _pathOffset : 0x4c4;
 	float _pathFollowSpeed : 0x4c8;
