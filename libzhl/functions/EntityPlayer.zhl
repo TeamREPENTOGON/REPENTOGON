@@ -892,6 +892,9 @@ __thiscall void Entity_Player::SetMinDamageCooldown(int cooldown);
 "80b9????????0074??83b9????????007f??b001c332c0c3????????????????a1":
 __thiscall bool Entity_Player::AreControlsEnabled();
 
+"568bf15780be????????0075??8b86":
+__thiscall bool Entity_Player::HasInvisibility();
+
 "558bec6aff68????????64a1????????5083ec18535657a1????????33c5508d45??64a3????????8bd98b0d":
 __thiscall void Entity_Player::AnimateCollectible(int collectible, const char* animName, const char* spriteAnimName);
 
@@ -1088,6 +1091,7 @@ struct Entity_Player depends (QueueItemData, Vector, ANM2, ColorMod, KColor, Pla
     LIBZHL_API void TriggerDevilDealTaken(Entity_Pickup* pickup, int paidPrice);
     }}
 
+	int _controlsCooldown : 0x414;
 	ANM2 _bodySprite : 0x41c;
 	ANM2 _bloodGushSprite : 0xee4;
 	ANM2 _heldSprite : 0xff8;
@@ -1242,6 +1246,7 @@ struct Entity_Player depends (QueueItemData, Vector, ANM2, ColorMod, KColor, Pla
 	EntityPtr _darkEsau : 0x1f9c;
 	bool _hasCurseMistEffect : 0x2010;
 	ConsumableData _consumablesBackup : 0x2014;
+	uint32_t _trinketsIDBackup[2] : 0x2054;
 	uint8_t _wildCardItemType : 0x2064;
 	int _wildCardItem : 0x2068;
 	bool _isCoopGhost : 0x207d;

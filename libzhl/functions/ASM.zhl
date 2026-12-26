@@ -111,6 +111,8 @@ asm EntityPlayer_UseActiveItem_BlankCardUseCard "6880010000578bcee8????????83ff3
 asm WeaponKnife_Fire_ResetRotationOffset "8b45??f30f1188";
 asm EntityPlayer_TriggerTrinketAdded_KidsDrawing "576a00e8????????e9";
 asm EntityPlayer_TriggerTrinketRemoved_KidsDrawing "516a008bcee8????????e9";
+asm EntityPlayer_EvaluateItems_HasFoundSoul "e8????????84c074??8b8d????????68b4000000";
+asm EntityPlayer_EvaluateItems_StrawmanNum "689b0200008bcf";
 asm EntityNPC_AiSatan_StompPhaseHealthCheck "f30f1087????????f30f5c47??0f2fd0";
 asm EntityNPC_Morph_SetTypeVariant "897e??8956??894e";
 asm EntityPlayer_UseMomsBracelet_DeskullHost "6a30c746??63000000";
