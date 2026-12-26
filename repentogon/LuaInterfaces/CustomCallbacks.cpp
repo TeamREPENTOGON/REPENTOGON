@@ -75,6 +75,11 @@ void CustomCallbacks::TriggerCollectibleAdded(Entity_Player& player, int collect
 		}
 	}
 
+	// Fixes a vanilla bug (fixed in 1.9.7.21) where Mom's Box did not increase how much Kid's Drawing counts towards the Guppy transformation.
+	if (collectibleID == COLLECTIBLE_MOMS_BOX && player.GetCollectibleNum(COLLECTIBLE_MOMS_BOX, false) == 1 && player.HasTrinket(TRINKET_KIDS_DRAWING, false)) {
+		player.IncrementPlayerFormCounter(0, 1);  // PLAYERFORM_GUPPY
+	}
+
     const int callbackid = 1053;
     if (CallbackState.test(callbackid - 1000)) {
         lua_State* L = g_LuaEngine->_state;
@@ -3229,6 +3234,11 @@ HOOK_METHOD(Entity_Player, TriggerCollectibleRemoved, (int collectibleID) -> voi
 	}
 
     super(collectibleID);
+
+	// Kid's Drawing no longer gets the extra Guppy count from Mom's Box (see TriggerCollectibleAdded).
+	if (collectibleID == COLLECTIBLE_MOMS_BOX && !this->HasCollectible(COLLECTIBLE_MOMS_BOX, false) && this->HasTrinket(TRINKET_KIDS_DRAWING, false)) {
+		this->IncrementPlayerFormCounter(0, -1);  // PLAYERFORM_GUPPY
+	}
 
     const int callbackid = 1095;
     if (CallbackState.test(callbackid - 1000)) {

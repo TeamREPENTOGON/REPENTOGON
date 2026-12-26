@@ -1820,6 +1820,35 @@ static void fix_knife_tractor_beam_conjoined_angle()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+static void __stdcall asm_kids_drawing_guppy_counter(Entity_Player* player, int amount)
+{
+	if (player->HasCollectible(COLLECTIBLE_MOMS_BOX, false))
+		amount += amount > 0 ? 1 : -1;
+	player->IncrementPlayerFormCounter(0, amount);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Mom's Box did not increase how much Kid's Drawing counts towards the Guppy transformation.
+static void fix_kids_drawing_moms_box_guppy_counter()
+{
+	char* addedAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_TriggerTrinketAdded_KidsDrawing);
+	char* removedAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_TriggerTrinketRemoved_KidsDrawing);
+	ZHL::Log("[REPENTOGON] Patching Kid's Drawing + Mom's Box Guppy counter at %p and %p\n", addedAddr, removedAddr);
+
+	ASMPatch addedPatch;
+	addedPatch.Push(ASMPatch::Registers::EDI)
+		.Push(ASMPatch::Registers::ESI) // player
+		.AddInternalCall(asm_kids_drawing_guppy_counter)
+		.AddRelativeJump(addedAddr + 0x8);
+	sASMPatcher.PatchAt(addedAddr, &addedPatch);
+
+	ASMPatch removedPatch;
+	removedPatch.Push(ASMPatch::Registers::ECX)
+		.Push(ASMPatch::Registers::ESI) // player
+		.AddInternalCall(asm_kids_drawing_guppy_counter)
+		.AddRelativeJump(removedAddr + 0xA);
+	sASMPatcher.PatchAt(removedAddr, &removedPatch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2138,6 +2167,7 @@ void ASMFixes()
 	fix_friendly_purple_champion_pull();
 	fix_blank_card_question_card_discharge();
 	fix_knife_tractor_beam_conjoined_angle();
+	fix_kids_drawing_moms_box_guppy_counter();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
