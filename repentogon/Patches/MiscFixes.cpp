@@ -302,6 +302,67 @@ static void RespawnAbyssLocusts(Entity_Player* player, EntityPlayerPlus* playerP
 	playerPlus->curseMistSavedLocusts.clear();
 }
 
+// Fixes vanilla bugs (fixed in 1.9.7.21) where Strawman lost all of his items, and a dying Found Soul came back alive, after the Mom chase.
+static bool IsHiddenByCurseMist(Entity_Player* player) {
+	if (!player->_hasCurseMistEffect || !player->GetParent()) {
+		return false;
+	}
+	return player->_temporaryeffects.HasCollectibleEffect(COLLECTIBLE_STRAW_MAN) || (player->_variant == 1 && player->_babySkin == 59);  // BabySubType.BABY_FOUND_SOUL
+}
+
+static void HideCurseMistPlayer(Entity_Player* player) {
+	player->_visible = false;
+	player->_flags |= FLAG_NO_TARGET;
+	player->_entityCollisionClass = 0;  // ENTCOLL_NONE
+	player->_entityGridCollisionClass = 0;  // GRIDCOLL_NONE
+	player->_controlsCooldown = std::max(player->_controlsCooldown, 2);
+	Entity* owner = player->GetParent();
+	player->_pos = owner->_pos;
+	player->_velocity = owner->_velocity;
+}
+
+static void RevealCurseMistPlayer(Entity_Player* player) {
+	player->_visible = true;
+	player->_flags &= ~(unsigned long long)FLAG_NO_TARGET;
+	player->_entityCollisionClass = 4;  // ENTCOLL_ALL
+	player->_entityGridCollisionClass = player->_canFly ? 3 : 5;  // GRIDCOLL_WALLS : GRIDCOLL_GROUND
+}
+
+HOOK_METHOD(Entity_Player, Update, () -> void) {
+	super();
+	if (IsHiddenByCurseMist(this)) {
+		HideCurseMistPlayer(this);
+	}
+}
+
+HOOK_METHOD(Room, PreRender, () -> void) {
+	for (Entity_Player* player : g_Game->_playerManager._playerList) {
+		if (player && IsHiddenByCurseMist(player)) {
+			player->_visible = false;
+		}
+	}
+	super();
+}
+
+HOOK_METHOD_PRIORITY(Entity_Player, TakeDamage, -9999, (float damage, unsigned long long damageFlags, EntityRef* source, int damageCountdown) -> bool) {
+	if (IsHiddenByCurseMist(this)) {
+		return false;
+	}
+	return super(damage, damageFlags, source, damageCountdown);
+}
+
+HOOK_METHOD(Entity_Player, HasInvisibility, () -> bool) {
+	return IsHiddenByCurseMist(this) || super();
+}
+
+HOOK_METHOD(Entity_NPC, GetPlayerTarget, () -> Entity*) {
+	Entity* target = this->_target.GetReference();
+	if (target && target->_type == ENTITY_PLAYER && IsHiddenByCurseMist((Entity_Player*)target)) {
+		this->_target.SetReference(nullptr);
+	}
+	return super();
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.13) where Keeper lost his Birthright effect after the Mom chase.
 HOOK_METHOD(Entity_Player, AddCurseMistEffect, () -> void) {
 	const bool wasActive = this->_hasCurseMistEffect;
@@ -322,7 +383,15 @@ HOOK_METHOD(Entity_Player, AddCurseMistEffect, () -> void) {
 }
 HOOK_METHOD(Entity_Player, RemoveCurseMistEffect, () -> void) {
 	const bool wasActive = this->_hasCurseMistEffect;
+	const bool wasHidden = IsHiddenByCurseMist(this);
+	if (wasActive) {
+		this->_trinketsID[0] = this->_trinketsIDBackup[0];
+		this->_trinketsID[1] = this->_trinketsIDBackup[1];
+	}
 	super();
+	if (wasHidden && !this->_hasCurseMistEffect) {
+		RevealCurseMistPlayer(this);
+	}
 	if (wasActive && !this->_hasCurseMistEffect) {
 		if (EntityPlayerPlus* playerPlus = GetEntityPlayerPlus(this)) {
 			RestoreBumboProgress(this, playerPlus);

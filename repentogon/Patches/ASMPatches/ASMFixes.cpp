@@ -1849,6 +1849,48 @@ static void fix_kids_drawing_moms_box_guppy_counter()
 	sASMPatcher.PatchAt(removedAddr, &removedPatch);
 }
 
+static bool __fastcall asm_evaluate_items_has_found_soul(Entity_Player* player, void*, uint32_t trinket, bool ignoreModifiers)
+{
+	const bool hasCurseMist = player->_hasCurseMistEffect;
+	player->_hasCurseMistEffect = false;
+	bool hasTrinket = player->HasTrinket(trinket, ignoreModifiers);
+	if (!hasTrinket && hasCurseMist)
+	{
+		std::swap(player->_trinketsID, player->_trinketsIDBackup);
+		hasTrinket = player->HasTrinket(trinket, ignoreModifiers);
+		std::swap(player->_trinketsID, player->_trinketsIDBackup);
+	}
+	player->_hasCurseMistEffect = hasCurseMist;
+	return hasTrinket;
+}
+
+static int __fastcall asm_evaluate_items_strawman_num(Entity_Player* player, void*, int collectible, bool ignoreModifiers)
+{
+	const bool hasCurseMist = player->_hasCurseMistEffect;
+	player->_hasCurseMistEffect = false;
+	const int count = player->GetCollectibleNum(collectible, ignoreModifiers);
+	player->_hasCurseMistEffect = hasCurseMist;
+	return count;
+}
+
+// Fixes vanilla bugs (fixed in 1.9.7.21) where Strawman lost all of his items, and a dying Found Soul came back alive, after the Mom chase.
+static void fix_curse_mist_child_players()
+{
+	char* foundSoulAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_EvaluateItems_HasFoundSoul);
+	char* strawmanAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_EvaluateItems_StrawmanNum);
+	ZHL::Log("[REPENTOGON] Patching Found Soul and Strawman curse mist checks at %p and %p\n", foundSoulAddr, strawmanAddr);
+
+	ASMPatch foundSoulPatch;
+	foundSoulPatch.AddInternalCall(asm_evaluate_items_has_found_soul)
+		.AddRelativeJump(foundSoulAddr + 0x5);
+	sASMPatcher.PatchAt(foundSoulAddr, &foundSoulPatch);
+
+	ASMPatch strawmanPatch;
+	strawmanPatch.AddInternalCall(asm_evaluate_items_strawman_num)
+		.AddRelativeJump(strawmanAddr + 0x12);
+	sASMPatcher.PatchAt(strawmanAddr + 0xD, &strawmanPatch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2168,6 +2210,7 @@ void ASMFixes()
 	fix_blank_card_question_card_discharge();
 	fix_knife_tractor_beam_conjoined_angle();
 	fix_kids_drawing_moms_box_guppy_counter();
+	fix_curse_mist_child_players();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
