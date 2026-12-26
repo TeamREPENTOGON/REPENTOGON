@@ -119,6 +119,10 @@ asm EntityFamiliar_ai_bumfriend_HeartRewardBlueSpiderEnd "8b4d??64890d????????59
 asm EntityFamiliar_ai_bumfriend_HeartRewardSpiderEnd "8b4d??64890d????????595f5e5b8be55dc383f9010f85";
 asm EntityFamiliar_ai_bumfriend_HeartRewardPillEnd "8b4d??64890d????????595f5e5b8be55dc383f902";
 asm EntityFamiliar_ai_bumfriend_HeartRewardCardEnd "8b4d??64890d????????595f5e5b8be55dc3f30f101d";
+asm EntityFamiliar_Render_GuillotineSetPlayerColor "8b01ff50??8b8f????????56";
+asm EntityFamiliar_Render_GuillotineRestorePlayerColor "8b016aff52ff50??e9";
+asm EntityFamiliar_Render_DetachedHeadSetPlayerColor "8b01ff50??8b87????????56";
+asm EntityFamiliar_Render_DetachedHeadRestorePlayerColor "8b01ff50??8d9f";
 asm EntityNPC_AiSatan_StompPhaseHealthCheck "f30f1087????????f30f5c47??0f2fd0";
 asm EntityNPC_Morph_SetTypeVariant "897e??8956??894e";
 asm EntityPlayer_UseMomsBracelet_DeskullHost "6a30c746??63000000";

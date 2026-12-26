@@ -1942,6 +1942,34 @@ static void fix_super_bum_heart_rewards()
 	patch_super_bum_heart_reward_end(&AsmDefinitions::EntityFamiliar_ai_bumfriend_HeartRewardCardEnd, 0xA3);
 }
 
+static void __fastcall asm_familiar_render_set_player_color(Entity_Player* player, void*, ColorMod* color, int, int, bool, bool)
+{
+	player->_sprite._color = *color;
+}
+
+static void patch_familiar_render_set_player_color(const char* asmDef, int pushSize)
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(asmDef);
+	ZHL::Log("[REPENTOGON] Patching Entity_Familiar::Render player SetColor at %p\n", addr);
+
+	ASMPatch patch;
+	if (pushSize > 0) {
+		patch.AddBytes(ByteBuffer().AddAny(addr + 0x2, pushSize));ds
+	}
+	patch.AddInternalCall(asm_familiar_render_set_player_color)
+		.AddRelativeJump(addr + 0x5 + pushSize);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.21) where player tint rendering was wrong with Guillotine, Scissors and Decap Attack.
+static void fix_detached_head_player_color()
+{
+	patch_familiar_render_set_player_color(&AsmDefinitions::EntityFamiliar_Render_GuillotineSetPlayerColor, 0x0);
+	patch_familiar_render_set_player_color(&AsmDefinitions::EntityFamiliar_Render_GuillotineRestorePlayerColor, 0x3);
+	patch_familiar_render_set_player_color(&AsmDefinitions::EntityFamiliar_Render_DetachedHeadSetPlayerColor, 0x0);
+	patch_familiar_redsnder_set_player_color(&AsmDefinitions::EntityFamiliar_Render_DetachedHeadRestorePlayerColor, 0x0);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2264,6 +2292,7 @@ void ASMFixes()
 	fix_kids_drawing_moms_box_guppy_counter();
 	fix_curse_mist_child_players();
 	fix_super_bum_heart_rewards();
+	fix_detached_head_player_color();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
