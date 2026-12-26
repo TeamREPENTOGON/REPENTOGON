@@ -2030,6 +2030,23 @@ static void fix_daddy_long_legs_orphaned_legs()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Tainted Jacob would always revive in co-op when starting a new floor.
+static void fix_tainted_jacob_coop_ghost_revive()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_ChangePlayerType_AddEternalHearts);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::ChangePlayerType co-op ghost revive at %p\n", addr);
+
+	void* addEternalHearts = addr + 0x9 + *(int32_t*)(addr + 0x5);
+
+	ASMPatch patch;
+	patch.AddBytes("\x80\xBB").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity_Player, _isCoopGhost), false)).AddZeroes(1) // cmp byte ptr [ebx + _isCoopGhost], 0 // ebx = player
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, addr + 0x9)
+		.AddBytes(ByteBuffer().AddAny(addr, 0x4)) // push 0; mov ecx, ebx
+		.AddInternalCall(addEternalHearts)
+		.AddRelativeJump(addr + 0x9);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2356,6 +2373,7 @@ void ASMFixes()
 	fix_detached_head_player_color();
 	fix_gold_pill_phd_identification();
 	fix_daddy_long_legs_orphaned_legs();
+	fix_tainted_jacob_coop_ghost_revive();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
