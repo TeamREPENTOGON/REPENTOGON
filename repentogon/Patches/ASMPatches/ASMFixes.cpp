@@ -1620,6 +1620,23 @@ static void fix_champion_double_eternal_fly()
 		flyAddr + 0x6, flyAddr + 0x6 + *(int8_t*)(flyAddr + 0x5));
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Cultists could spawn as eternal champions.
+static void fix_cultist_eternal_champion()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_MakeChampion_ClampColorIdx);
+	ZHL::Log("[REPENTOGON] Patching Cultist eternal champion at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddBytes(ByteBuffer().AddAny(addr, 0x7))
+		.AddBytes("\x83\xF8\x06") // cmp eax, 6
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, addr + 0x7)
+		.AddBytes("\x81\x7F\x28").AddBytes(ByteBuffer().AddInteger<int32_t>(ENTITY_CULTIST, false)) // cmp dword ptr [edi + _type], ENTITY_CULTIST
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, addr + 0x7)
+		.AddBytes("\xB8\x05").AddZeroes(3) // mov eax, 5
+		.AddRelativeJump(addr + 0x7);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.21) where Suplexing Gurdy Jr. could cause them to get stuck in a corner of the room.
 // The dash velocity is scaled by 4 / (distance to target), which backfires if Gurdy Jr. is right on top of its target.
 // Instead, uses a scale of 0 when the distance is 0.001 or less.
@@ -2202,6 +2219,7 @@ void ASMFixes()
 	fix_mr_me_dead_pickup_grab();
 	fix_greedier_wave_champion();
 	fix_champion_double_eternal_fly();
+	fix_cultist_eternal_champion();
 	fix_gurdy_jr_suplex_dash();
 	fix_beast_surface_telefrag();
 	fix_pin_segments_status_damage();
