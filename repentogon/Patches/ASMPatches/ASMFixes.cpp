@@ -2134,6 +2134,91 @@ static void fix_linger_bean_gigante_bean_size()
 	sASMPatcher.PatchAt(radiusAddr, &radiusPatch);
 }
 
+static int s_blackMarketExitRoomIdx = 0;
+
+static bool __stdcall asm_find_black_market_exit(RoomDescriptor* blackMarket, int previousRoomType)
+{
+	if (previousRoomType == ROOM_DUNGEON) {
+		s_blackMarketExitRoomIdx = g_Game->_lastRoomIdx;
+		return true;
+	}
+	if (blackMarket->VisitedCount <= 0) {
+		return false;
+	}
+
+	const int returnRoomIdx = g_Game->GetLevel()->_dungeonReturnRoomIdx;
+	const bool hasReturnRoom = returnRoomIdx >= 0 && g_Game->GetRoomByIdx(returnRoomIdx, -1)->Data != nullptr;
+
+	bool hadDoor = false;
+	for (int slot = 0; slot < MAX_DOOR_SLOTS; slot++) {
+		const int targetIdx = blackMarket->Doors[slot];
+		if (!(blackMarket->Data->Doors & (1 << slot)) || targetIdx == -1) {
+			continue;
+		}
+		hadDoor = true;
+		RoomConfig_Room* targetData = g_Game->GetRoomByIdx(targetIdx, -1)->Data;
+		if (targetData && (targetIdx >= 0 || (targetData->Type == ROOM_DUNGEON && hasReturnRoom))) {
+			s_blackMarketExitRoomIdx = targetIdx;
+			g_Game->_enterDoor = slot;
+			return true;
+		}
+	}
+
+	RoomDescriptor* dungeon = g_Game->GetRoomByIdx(ROOM_DUNGEON_IDX, -1);
+	const bool hasDungeon = dungeon->Data && dungeon->Data->Type == ROOM_DUNGEON && dungeon->VisitedCount > 0 && (dungeon->Data->Doors & (1 << DOOR_SLOT_RIGHT0));
+	if (!hadDoor && !hasDungeon) {
+		return false;
+	}
+	if (hasReturnRoom) {
+		s_blackMarketExitRoomIdx = hasDungeon ? ROOM_DUNGEON_IDX : returnRoomIdx;
+		return true;
+	}
+	s_blackMarketExitRoomIdx = g_Game->_startingRoomIdx;
+	return g_Game->GetRoomByIdx(s_blackMarketExitRoomIdx, -1)->Data != nullptr;
+}
+
+static int __stdcall asm_get_enter_door_target()
+{
+	RoomDescriptor* desc = g_Game->_room->_descriptor;
+	if (desc->Data->Type != ROOM_BLACK_MARKET) {
+		return g_Game->_lastRoomIdx;
+	}
+	for (int slot = 0; slot < MAX_DOOR_SLOTS; slot++) {
+		desc->Doors[slot] = -1;
+	}
+	desc->Doors[g_Game->_enterDoor] = s_blackMarketExitRoomIdx;
+	return s_blackMarketExitRoomIdx;
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.21) where the exit door of the Black Market was missing if The Forgotten with Birthright teleported back into it.
+static void fix_black_market_missing_exit_door()
+{
+	char* checkAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Level_LoadRoom_BlackMarketDoorCheck);
+	char* targetAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Level_LoadRoom_EnterDoorTarget);
+	ZHL::Log("[REPENTOGON] Patching Black Market exit door at %p, %p\n", checkAddr, targetAddr);
+
+	void* addDoor = checkAddr + 0xE;
+	void* noDoor = checkAddr + 0xE + *(int32_t*)(checkAddr + 0xA);
+
+	ASMPatch checkPatch;
+	checkPatch.AddBytes(ByteBuffer().AddAny(checkAddr, 0x3)) // cmp ecx, ROOM_BLACK_MARKET
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, addDoor)
+		.Push(ASMPatch::Registers::EDX)
+		.Push(ASMPatch::Registers::ESI)
+		.AddInternalCall(asm_find_black_market_exit)
+		.AddBytes("\x84\xC0") // test al, al
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, addDoor)
+		.AddRelativeJump(noDoor);
+	sASMPatcher.PatchAt(checkAddr, &checkPatch);
+
+	ASMPatch targetPatch;
+	targetPatch.Push(ASMPatch::Registers::ECX)
+		.AddInternalCall(asm_get_enter_door_target)
+		.Pop(ASMPatch::Registers::ECX)
+		.AddRelativeJump(targetAddr + 0x6);
+	sASMPatcher.PatchAt(targetAddr, &targetPatch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2465,6 +2550,7 @@ void ASMFixes()
 	fix_found_soul_cursed_eye_head();
 	fix_maw_of_the_void_charge_delay();
 	fix_linger_bean_gigante_bean_size();
+	fix_black_market_missing_exit_door();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
