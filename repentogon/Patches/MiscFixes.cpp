@@ -506,6 +506,15 @@ HOOK_METHOD(Room, MamaMegaExplosion, (Vector* position, Entity_Player* player) -
 	super(position, player);
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where the Tooth and Nail costume was drawn underneath character costumes, such as Azazel's.
+HOOK_METHOD(ItemConfig, LoadCostumes, (char* xmlpath, ModEntry* modentry) -> void) {
+	super(xmlpath, modentry);
+	ItemConfig_Item* statue = this->GetNullItem(59); // NullItemID.ID_TOOTH_AND_NAIL
+	if (modentry == nullptr && statue && statue->costume.priority == 51) {
+		statue->costume.priority = 100;
+	}
+}
+
 // The game will attempt to update a mod's metadata.xml if it is missing a name/directory/version, or if it is missing entirely.
 // However, for workshop mods, because WriteMetadata uses the "_directory" value, which at this point in time has not been appended
 // with the workshop ID, the game will create a new folder for "modname" instead of "modname_123456" and write the metadata there,
