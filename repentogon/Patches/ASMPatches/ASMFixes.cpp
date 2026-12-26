@@ -2061,6 +2061,23 @@ static void fix_magdalene_birthright_curse_mist_heart_limit()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Found Soul's head would disappear while charging a shot with Cursed Eye.
+static void fix_found_soul_cursed_eye_head()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_Update_HeadAnimWeaponChargeCheck);
+	ZHL::Log("[REPENTOGON] Patching Found Soul head animation at %p\n", addr);
+
+	void* skipHeadAnim = addr + 0x9 + *(int8_t*)(addr + 0x8);
+
+	ASMPatch patch;
+	patch.AddBytes(ByteBuffer().AddAny(addr, 0x7)) // comiss xmm0, dword ptr [0.0]
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JBE, addr + 0x9)
+		.AddBytes("\x83\xBF").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity_Player, _babySkin), false)).AddBytes("\x3B") // cmp dword ptr [edi + _babySkin], 59
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, skipHeadAnim)
+		.AddRelativeJump(addr + 0x12);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2389,6 +2406,7 @@ void ASMFixes()
 	fix_daddy_long_legs_orphaned_legs();
 	fix_tainted_jacob_coop_ghost_revive();
 	fix_magdalene_birthright_curse_mist_heart_limit();
+	fix_found_soul_cursed_eye_head();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
