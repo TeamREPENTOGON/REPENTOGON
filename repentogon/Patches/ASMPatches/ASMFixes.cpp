@@ -1908,6 +1908,40 @@ static void fix_curse_mist_child_players()
 	sASMPatcher.PatchAt(strawmanAddr + 0xD, &strawmanPatch);
 }
 
+static void patch_super_bum_heart_reward_end(const char* asmDef, int loopSize)
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(asmDef);
+	ZHL::Log("[REPENTOGON] Patching Super Bum heart reward at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddBytes("\xFF\x4D\xE4") // dec dword ptr [ebp - 0x1c]
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, addr - loopSize)
+		.AddBytes(ByteBuffer().AddAny(addr, 0xA))
+		.AddRelativeJump(addr + 0xA);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Super Bum did not double pill, card and spider rewards after collecting hearts.
+static void fix_super_bum_heart_rewards()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityFamiliar_ai_bumfriend_HeartRewardRoll);
+	ZHL::Log("[REPENTOGON] Patching Super Bum heart reward count at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddBytes("\xC7\x45\xE4\x01").AddZeroes(3) // mov dword ptr [ebp - 0x1c], 1
+		.AddBytes("\x83\x7F\x2C\x66") // cmp dword ptr [edi + _variant], 102
+		.AddBytes("\x75\x03") // jne (skip the inc)
+		.AddBytes("\xFF\x45\xE4") // inc dword ptr [ebp - 0x1c]
+		.AddBytes(ByteBuffer().AddAny(addr + 0x3, 0x2)) // xor ecx, esi
+		.AddRelativeJump(addr + 0x5);
+	sASMPatcher.PatchAt(addr, &patch);
+
+	patch_super_bum_heart_reward_end(&AsmDefinitions::EntityFamiliar_ai_bumfriend_HeartRewardBlueSpiderEnd, 0x24);
+	patch_super_bum_heart_reward_end(&AsmDefinitions::EntityFamiliar_ai_bumfriend_HeartRewardSpiderEnd, 0x1A);
+	patch_super_bum_heart_reward_end(&AsmDefinitions::EntityFamiliar_ai_bumfriend_HeartRewardPillEnd, 0xA0);
+	patch_super_bum_heart_reward_end(&AsmDefinitions::EntityFamiliar_ai_bumfriend_HeartRewardCardEnd, 0xA3);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2229,6 +2263,7 @@ void ASMFixes()
 	fix_knife_tractor_beam_conjoined_angle();
 	fix_kids_drawing_moms_box_guppy_counter();
 	fix_curse_mist_child_players();
+	fix_super_bum_heart_rewards();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
