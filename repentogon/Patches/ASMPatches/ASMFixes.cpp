@@ -2094,6 +2094,46 @@ static void fix_maw_of_the_void_charge_delay()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Linger Bean's cloud had the wrong size if the player also had Gigante Bean.
+static void fix_linger_bean_gigante_bean_size()
+{
+	char* spawnAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_UpdateEffects_LingerBeanGiganteScale);
+	char* scaleAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityEffect_Update_LingerBeanScale);
+	char* radiusAddr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityEffect_Update_LingerBeanRadius);
+	ZHL::Log("[REPENTOGON] Patching Linger Bean + Gigante Bean at %p, %p, %p\n", spawnAddr, scaleAddr, radiusAddr);
+
+	static const float s_giganteLingerBeanRadius = 35.0f;
+	const int8_t subtypeOffset = offsetof(Entity, _subtype);
+
+	ASMPatch spawnPatch;
+	spawnPatch.AddBytes("\xC7\x46").AddBytes(ByteBuffer().AddByte(subtypeOffset)).AddBytes("\x01").AddZeroes(3) // mov dword ptr [esi + _subtype], 1
+		.AddBytes(ByteBuffer().AddAny(spawnAddr, 0xC)) // mov ecx, esi; mov dword ptr [ebp - 0xb1c], 2.0
+		.AddRelativeJump(spawnAddr + 0xC);
+	sASMPatcher.PatchAt(spawnAddr, &spawnPatch);
+
+	ASMPatch scalePatch;
+	scalePatch.AddBytes(ByteBuffer().AddAny(scaleAddr + 0x1C, 0x6)) // mov ecx, dword ptr [ebp - 0xf40]
+		.AddBytes("\x83\x79").AddBytes(ByteBuffer().AddByte(subtypeOffset)).AddBytes("\x01") // cmp dword ptr [ecx + _subtype], 1
+		.AddBytes("\x75\x14") // jne original
+		.AddBytes("\xF3\x0F\x10\x85").AddBytes(ByteBuffer().AddAny(scaleAddr + 0x4, 0x4)) // movss xmm0, dword ptr [ebp - 0x1868]
+		.AddBytes("\xF3\x0F\x58\xC0") // addss xmm0, xmm0
+		.AddBytes("\xF3\x0F\x11\x85").AddBytes(ByteBuffer().AddAny(scaleAddr + 0x4, 0x4)) // movss dword ptr [ebp - 0x1868], xmm0
+		// original:
+		.AddBytes(ByteBuffer().AddAny(scaleAddr, 0x8)) // movss xmm2, dword ptr [ebp - 0x1868]
+		.AddRelativeJump(scaleAddr + 0x8);
+	sASMPatcher.PatchAt(scaleAddr, &scalePatch);
+
+	ASMPatch radiusPatch;
+	radiusPatch.AddBytes(ByteBuffer().AddAny(radiusAddr - 0xE, 0x6)) // mov ecx, dword ptr [ebp - 0xf40]
+		.AddBytes(ByteBuffer().AddAny(radiusAddr, 0x8)) // movss xmm0, dword ptr [50.0]
+		.AddBytes("\x83\x79").AddBytes(ByteBuffer().AddByte(subtypeOffset)).AddBytes("\x01") // cmp dword ptr [ecx + _subtype], 1
+		.AddBytes("\x75\x08") // jne end
+		.AddBytes("\xF3\x0F\x10\x05").AddBytes(ByteBuffer().AddPointer((void*)&s_giganteLingerBeanRadius)) // movss xmm0, dword ptr [s_giganteLingerBeanRadius]
+		// end:
+		.AddRelativeJump(radiusAddr + 0x8);
+	sASMPatcher.PatchAt(radiusAddr, &radiusPatch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2424,6 +2464,7 @@ void ASMFixes()
 	fix_magdalene_birthright_curse_mist_heart_limit();
 	fix_found_soul_cursed_eye_head();
 	fix_maw_of_the_void_charge_delay();
+	fix_linger_bean_gigante_bean_size();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
