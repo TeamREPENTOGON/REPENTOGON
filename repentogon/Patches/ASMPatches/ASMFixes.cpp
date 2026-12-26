@@ -1660,6 +1660,16 @@ static void fix_gurdy_jr_suplex_dash()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where The Lamb could sometimes dash incredibly fast.
+// Half of the possible speed rolls resulted in a speed of 0, which The Lamb treats as lunging past the player within 8 frames.
+static void fix_lamb_dash_speed()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityNPC_AiTheLamb_DashSpeedRoll);
+	ZHL::Log("[REPENTOGON] Patching The Lamb dash speed roll at %p\n", addr);
+
+	sASMPatcher.FlatPatch(addr, "\x90\x90", 2);
+}
+
 static bool __fastcall asm_beast_surface_side_to_avoid(Entity_NPC* beast)
 {
 	Room* room = g_Game->_room;
@@ -2304,6 +2314,7 @@ void ASMFixes()
 	fix_champion_double_eternal_fly();
 	fix_cultist_eternal_champion();
 	fix_gurdy_jr_suplex_dash();
+	fix_lamb_dash_speed();
 	fix_beast_surface_telefrag();
 	fix_pin_segments_status_damage();
 	fix_wall_creeps_ignore_bursting_sack();
