@@ -209,4 +209,5 @@ struct Level depends (Vector) {
 	uint32_t _levelStateFlag : 0x1822c;
 	uint32_t _greedwavesclearedwithoutredheartdamage : 0x18204;
 	Vector _dungeonReturnPos : 0x18320;
+	int _dungeonReturnRoomIdx : 0x18328;
 } : 0x1890c;
