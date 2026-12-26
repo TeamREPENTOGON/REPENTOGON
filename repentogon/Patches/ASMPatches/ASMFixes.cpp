@@ -1954,7 +1954,7 @@ static void patch_familiar_render_set_player_color(const char* asmDef, int pushS
 
 	ASMPatch patch;
 	if (pushSize > 0) {
-		patch.AddBytes(ByteBuffer().AddAny(addr + 0x2, pushSize));ds
+		patch.AddBytes(ByteBuffer().AddAny(addr + 0x2, pushSize));
 	}
 	patch.AddInternalCall(asm_familiar_render_set_player_color)
 		.AddRelativeJump(addr + 0x5 + pushSize);
@@ -1967,7 +1967,28 @@ static void fix_detached_head_player_color()
 	patch_familiar_render_set_player_color(&AsmDefinitions::EntityFamiliar_Render_GuillotineSetPlayerColor, 0x0);
 	patch_familiar_render_set_player_color(&AsmDefinitions::EntityFamiliar_Render_GuillotineRestorePlayerColor, 0x3);
 	patch_familiar_render_set_player_color(&AsmDefinitions::EntityFamiliar_Render_DetachedHeadSetPlayerColor, 0x0);
-	patch_familiar_redsnder_set_player_color(&AsmDefinitions::EntityFamiliar_Render_DetachedHeadRestorePlayerColor, 0x0);
+	patch_familiar_render_set_player_color(&AsmDefinitions::EntityFamiliar_Render_DetachedHeadRestorePlayerColor, 0x0);
+}
+
+static void __stdcall asm_identify_gold_pill(Entity_Player* player)
+{
+	if (player->HasCollectible(COLLECTIBLE_PHD, false) || player->HasCollectible(COLLECTIBLE_FALSE_PHD, false)) {
+		g_Game->_itemPool._idendifiedPillEffects[PILL_GOLD] = true;
+	}
+}
+
+// Fixes a vanilla bug (fixed in 1.9.7.21) where gold pills only stayed identified for the first use with PHD or False PHD.
+static void fix_gold_pill_phd_identification()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_UsePill_RerollGoldPill);
+	ZHL::Log("[REPENTOGON] Patching Entity_Player::UsePill gold pill reroll at %p\n", addr);
+
+	ASMPatch patch;
+	patch.AddInternalCall(addr + 0x5 + *(int32_t*)(addr + 0x1))
+		.AddBytes("\x57") // push edi
+		.AddInternalCall(asm_identify_gold_pill)
+		.AddRelativeJump(addr + 0x5);
+	sASMPatcher.PatchAt(addr, &patch);
 }
 
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
@@ -2293,6 +2314,7 @@ void ASMFixes()
 	fix_curse_mist_child_players();
 	fix_super_bum_heart_rewards();
 	fix_detached_head_player_color();
+	fix_gold_pill_phd_identification();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
