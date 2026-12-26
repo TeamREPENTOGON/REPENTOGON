@@ -2078,6 +2078,22 @@ static void fix_found_soul_cursed_eye_head()
 	sASMPatcher.PatchAt(addr, &patch);
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Maw of the Void could delay other charged attacks by half a second.
+static void fix_maw_of_the_void_charge_delay()
+{
+	char* addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_Update_MawOfTheVoidRelease);
+	ZHL::Log("[REPENTOGON] Patching Maw of the Void release at %p\n", addr);
+
+	void* skipRelease = addr + 0x14 + *(int32_t*)(addr + 0x10);
+
+	ASMPatch patch;
+	patch.AddBytes("\xF7\x87").AddBytes(ByteBuffer().AddInteger<int32_t>(offsetof(Entity, _flags), false)).AddBytes(ByteBuffer().AddInteger<int32_t>(FLAG_INTERPOLATION_UPDATE, false)) // test dword ptr [edi + _flags], FLAG_INTERPOLATION_UPDATE
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JNE, skipRelease)
+		.AddBytes(ByteBuffer().AddAny(addr, 0x5)) // mov eax, dword ptr [g_Game]
+		.AddRelativeJump(addr + 0x5);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
 // Fixes a vanilla bug (fixed in 1.9.7.19) where dealing exactly 600 damage to Satan skipped the stomp phase.
 // Satan's AI only enters the stomp phase when (health - pending damage) < 0, so damage that left exactly 0 HP killed him outright.
 // This fix differs from 1.9.7.19's implementation, but that one is more of a refactor and this one still works.
@@ -2407,6 +2423,7 @@ void ASMFixes()
 	fix_tainted_jacob_coop_ghost_revive();
 	fix_magdalene_birthright_curse_mist_heart_limit();
 	fix_found_soul_cursed_eye_head();
+	fix_maw_of_the_void_charge_delay();
 	fix_satan_stomp_phase_exact_damage();
 	fix_deskulled_host_no_target();
 	fix_curse_of_the_maze_ultra_secret_room();
