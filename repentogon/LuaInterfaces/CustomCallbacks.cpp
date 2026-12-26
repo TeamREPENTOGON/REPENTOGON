@@ -7580,6 +7580,50 @@ HOOK_STATIC(LuaEngine, GetCard, (RNG* rng, int card, bool includePlayingCards, b
 	return card;
 }
 
+
+// MC_PRE/POST_MAKE_CHAMPION (1499/1500)
+HOOK_METHOD(Entity_NPC, MakeChampion, (uint32_t seed, int championColor, bool init) -> void) {
+	const int preCallbackId = 1499;
+	
+	if (CallbackState.test(preCallbackId - 1000)) {
+		lua_State* L = g_LuaEngine->_state;
+		lua::LuaStackProtector protector(L);
+		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
+
+		lua::LuaResults result = lua::LuaCaller(L).push(preCallbackId)
+			.push(this->GetType())
+			.push(this, lua::Metatables::ENTITY_NPC)
+			.push(championColor)
+			.push(seed)
+			.call(1);
+
+		if (!result) {
+			if (lua_isboolean(L, -1) && lua_toboolean(L, -1) == false) {
+				return;
+			}
+			else if (lua_isinteger(L, -1)) {
+				championColor = (int)lua_tointeger(L, -1);
+			}
+		}
+	}
+
+	super(seed, championColor, init);
+
+	const int postCallbackId = 1500;
+
+	if (CallbackState.test(postCallbackId - 1000)) {
+		lua_State* L = g_LuaEngine->_state;
+		lua::LuaStackProtector protector(L);
+		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
+
+		lua::LuaCaller(L).push(postCallbackId)
+			.push(this->GetType())
+			.push(this, lua::Metatables::ENTITY_NPC)
+			.push(championColor)
+			.push(seed)
+	}
+}
+
 void CustomCallbacks::detail::ApplyPatches()
 {
 	Patch_PlayerRemoveCollectible_TriggerCollectibleRemoved();
