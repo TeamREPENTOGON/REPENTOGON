@@ -103,15 +103,28 @@ struct GameOptionsWindow : ImGuiWindowObject {
         ImGui::TableSetColumnIndex(0);
     }
 
-    void AddVanillaFeatureRow(int id, const char* label, const char* mark, const char* version, bool& enabled)
+    bool UpdateVanillaFeatureSection(const char* version, const char*& currentVersion, bool& sectionOpen)
+    {
+        if (currentVersion && strcmp(version, currentVersion) == 0) {
+            return sectionOpen;
+        }
+        if (sectionOpen) {
+            ImGui::EndTable();
+        }
+        currentVersion = version;
+        char header[128];
+        snprintf(header, sizeof(header), LANG.OPT_VANILLA_FEATURES_VERSION, version);
+        sectionOpen = ImGui::CollapsingHeader(header) && ImGui::BeginTable("VanillaFeatures_Table", 2, ImGuiTableFlags_SizingStretchProp);
+        return sectionOpen;
+    }
+
+    void AddVanillaFeatureRow(int id, const char* label, const char* mark, bool& enabled)
     {
         const bool wasEnabled = enabled;
         AddNewTableRow();
         ImGui::Checkbox(label, &enabled);
         ImGui::SameLine();
         HelpMarker(mark);
-        ImGui::SameLine();
-        ImGui::TextDisabled(LANG.OPT_VANILLA_FEATURES_VERSION, version);
         AddResetButton(id, enabled, true);
         if (enabled != wasEnabled) {
             ApplyVanillaItemMetadata();
@@ -534,12 +547,18 @@ struct GameOptionsWindow : ImGuiWindowObject {
                     if (ImGui::Button(LANG.OPT_VANILLA_FEATURES_DISABLE_ALL)) {
                         SetAllVanillaFeatures(false);
                     }
-                    if (ImGui::BeginTable("VanillaFeatures_Table", 2, ImGuiTableFlags_SizingStretchProp)) {
-#define VF(NAME, VERSION, TRANSLATE, MARK) AddVanillaFeatureRow(++resetCounter, LANG.VF_##NAME, LANG.VF_##NAME##_MARK, VERSION, repentogonOptions.vf##NAME);
+                    const char* currentVersion = nullptr;
+                    bool sectionOpen = false;
+#define VF(NAME, VERSION, TRANSLATE, MARK) \
+                    ++resetCounter; \
+                    if (UpdateVanillaFeatureSection(VERSION, currentVersion, sectionOpen)) { \
+                        AddVanillaFeatureRow(resetCounter, LANG.VF_##NAME, LANG.VF_##NAME##_MARK, repentogonOptions.vf##NAME); \
+                    }
 #include "Localization/en_us.inl"
 #undef VF
 #undef I
 #undef V
+                    if (sectionOpen) {
                         ImGui::EndTable();
                     }
                     ImGui::EndTabItem();
