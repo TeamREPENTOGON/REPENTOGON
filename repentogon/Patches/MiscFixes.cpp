@@ -419,6 +419,14 @@ HOOK_METHOD(Weapon_Knife, TriggerNewRoom, () -> void) {
 	super();
 }
 
+// Fixes a vanilla bug (fixed in 1.9.7.21) where Mama Mega explosions could happen in the Mother's Shadow sequence.
+HOOK_METHOD(Room, MamaMegaExplosion, (Vector* position, Entity_Player* player) -> void) {
+	if (g_Game->GetDimension() == DIMENSION_MINESHAFT && g_Game->GetLevel()->HasAbandonedMineshaft()) {
+		return;
+	}
+	super(position, player);
+}
+
 // The game will attempt to update a mod's metadata.xml if it is missing a name/directory/version, or if it is missing entirely.
 // However, for workshop mods, because WriteMetadata uses the "_directory" value, which at this point in time has not been appended
 // with the workshop ID, the game will create a new folder for "modname" instead of "modname_123456" and write the metadata there,
