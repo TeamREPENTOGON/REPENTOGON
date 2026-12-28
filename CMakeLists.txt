@@ -13,6 +13,25 @@ if (NOT CMAKE_REPENTOGON_VERSION)
     set (CMAKE_REPENTOGON_VERSION "dev")
 endif ()
 
+set (VERSION_FILE "${CMAKE_SOURCE_DIR}/version.txt")
+if (EXISTS "${VERSION_FILE}")
+  file (READ "${VERSION_FILE}" VERSION_RAW)
+  string (STRIP "${VERSION_RAW}" VERSION_STRIPPED)
+  string (REPLACE "\n" "_" VERSION_FULL "${VERSION_STRIPPED}")
+else ()
+  set (VERSION_FULL "unknown")
+endif ()
+
+if ("${CMAKE_ZHL_VERSION}" STREQUAL "VERSION_FILE")
+  set (CMAKE_ZHL_VERSION "${VERSION_FULL}")
+endif ()
+
+if ("${CMAKE_REPENTOGON_VERSION}" STREQUAL "VERSION_FILE")
+  set (CMAKE_REPENTOGON_VERSION "${VERSION_FULL}")
+endif ()
+
+message (STATUS "CMAKE_REPENTOGON_VERSION=${CMAKE_REPENTOGON_VERSION}, CMAKE_ZHL_VERSION=${CMAKE_ZHL_VERSION}")
+
 project(RepExtender)
 add_compile_options("$<$<CONFIG:Release>:/Zi>")
 add_link_options("$<$<CONFIG:Release>:/DEBUG>")
