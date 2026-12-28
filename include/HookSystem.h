@@ -3,6 +3,12 @@
 #pragma warning (disable: 4530)
 
 #include "libzhl.h"
+#if LIBZHL_COMPILER == LIBZHL_CLANG_CL
+#  ifndef ZHL_HOOK_NS_ID
+#    error ZHL_HOOK_NS_ID should be defined, otherwise you are probably doing something you should not be doing. Only include __FILE__ if you need to define a hook.
+#  endif
+#endif
+
 #include <cstdlib>
 #include <typeinfo>
 
@@ -42,9 +48,12 @@ public:
 //=================================================================================================
 
 #if LIBZHL_COMPILER == LIBZHL_MSVC
-#  define HOOK_SYSTEM_SUPER_DEF(_id, _type) auto __declspec(naked) Hook_##_id :: wrapper::super _type {__asm jmp internalSuper}
-#  define HOOK_SYSTEM_SUPER_DEF_CONV(_id, _type, _conv) auto __declspec(naked) _conv Hook_##_id :: wrapper::super _type {__asm jmp internalSuper}
 #  define HOOK_SYSTEM_DECLARE_SUPER static void* internalSuper = 0;
+#  define HOOK_SYSTEM_BEGIN_NAMESPACE(_id) namespace { namespace Hook_##_id
+#  define HOOK_SYSTEM_END_NAMESPACE }
+#  define HOOK_SYSTEM_NAMESPACE(_id) Hook_##_id
+#  define HOOK_SYSTEM_SUPER_DEF_CONV(_id, _type, _conv) auto __declspec(naked) _conv HOOK_SYSTEM_NAMESPACE(_id) :: wrapper::super _type {__asm jmp internalSuper}
+#  define HOOK_SYSTEM_SUPER_DEF(_id, _type) auto __declspec(naked) HOOK_SYSTEM_NAMESPACE(_id) :: wrapper::super _type {__asm jmp internalSuper}
 #else
 /* Do not expand anything for super. We insert the symbol as UNDEF in the object
  * file and subsequently parse the symbol table to generate assembly for it.
@@ -55,10 +64,15 @@ public:
  * the symbol table.
  */
 #  define HOOK_SYSTEM_DECLARE_SUPER extern void* internalSuper;
+#  define HOOK_SYSTEM_NS_CAT_(base, unique, id) base##_##unique##_##id
+#  define HOOK_SYSTEM_NS_CAT(base, unique, id) HOOK_SYSTEM_NS_CAT_(base, unique, id)
+#  define HOOK_SYSTEM_BEGIN_NAMESPACE(_id) namespace HOOK_SYSTEM_NS_CAT(Hook, ZHL_HOOK_NS_ID, _id)
+#  define HOOK_SYSTEM_END_NAMESPACE
+#  define HOOK_SYSTEM_NAMESPACE(_id) HOOK_SYSTEM_NS_CAT(Hook, ZHL_HOOK_NS_ID, _id)
 #endif
 
 #define _DEFINE_METHOD_HOOK1(_id, _classname, _name, _priority, _type, _conv) \
-	namespace { namespace Hook_##_id { \
+	HOOK_SYSTEM_BEGIN_NAMESPACE(_id) { \
 		static_assert(std::is_class_v<_classname>, "Cannot HOOK_METHOD on something that is not a class"); \
 		static_assert(std::is_member_function_pointer_v<decltype(&_classname::_name)>, "Cannot HOOK_METHOD on something that is not a method (use HOOK_STATIC for static methods)"); \
 		HOOK_SYSTEM_DECLARE_SUPER \
@@ -67,12 +81,12 @@ public:
 			auto super _type ; \
 		}; \
 		static FunctionHook hookObj(#_classname "::" #_name, typeid(auto (_classname::*_conv) _type), &wrapper::hook, &internalSuper, _priority); \
-	} } \
+	} HOOK_SYSTEM_END_NAMESPACE \
 	HOOK_SYSTEM_SUPER_DEF(_id, _type) \
-	auto Hook_##_id ::wrapper::hook _type
+	auto HOOK_SYSTEM_NAMESPACE(_id) ::wrapper::hook _type
 
 #define _DEFINE_OVERLOADED_METHOD_HOOK1(_id, _classname, _name, _ret, _args, _priority, _type, _conv) \
-	namespace { namespace Hook_##_id { \
+	HOOK_SYSTEM_BEGIN_NAMESPACE(_id) { \
 		static_assert(std::is_class_v<_classname>, "Cannot HOOK_METHOD on something that is not a class"); \
 		static_assert(std::is_member_function_pointer_v<decltype(static_cast<_ret (_classname::*)_args>(&_classname::_name))>, "Cannot HOOK_METHOD on something that is not a method (use HOOK_STATIC for static methods)"); \
 		HOOK_SYSTEM_DECLARE_SUPER \
@@ -81,9 +95,9 @@ public:
 			auto super _type ; \
 		}; \
 		static FunctionHook hookObj(#_classname "::" #_name, typeid(auto (_classname::*_conv) _type), &wrapper::hook, &internalSuper, _priority); \
-	} } \
+	} HOOK_SYSTEM_END_NAMESPACE \
 	HOOK_SYSTEM_SUPER_DEF(_id, _type) \
-	auto Hook_##_id ::wrapper::hook _type
+	auto HOOK_SYSTEM_NAMESPACE(_id) ::wrapper::hook _type
 
 #define _DEFINE_METHOD_HOOK0(_id, _classname, _name, _priority, _type) _DEFINE_METHOD_HOOK1(_id, _classname, _name, _priority, _type, __thiscall)
 #define _DEFINE_METHOD_HOOK_CONV0(_id, _classname, _name, _priority, _type, _conv) _DEFINE_METHOD_HOOK1(_id, _classname, _name, _priority, _type, _conv)
@@ -110,16 +124,16 @@ public:
 	static_assert(std::is_class_v<_classname>, "Cannot HOOK_STATIC on something that is not a class"); \
 	static_assert(!std::is_member_function_pointer_v<decltype(&_classname::_name)>, "Cannot HOOK_STATIC on something that is not a static method (use HOOK_METHOD for a non static method)"); \
 	static_assert(IsCallerCleanup<decltype(&_classname::_name)>::value == IsCallerCleanup<void (_conv*)(void)>::value, "Inconsistent calling convention"); \
-	namespace { namespace Hook_##_id { \
+	HOOK_SYSTEM_BEGIN_NAMESPACE(_id) { \
 		HOOK_SYSTEM_DECLARE_SUPER \
 		struct wrapper : public _classname { \
 			static auto _conv hook _type ; \
 			static auto _conv super _type ; \
 		}; \
 		static _hookKind hookObj(#_classname "::" #_name, typeid(auto (_classname::*_conv) _type), &wrapper::hook, &internalSuper, _priority); \
-	} } \
+	} HOOK_SYSTEM_END_NAMESPACE \
 	HOOK_SYSTEM_SUPER_DEF_CONV(_id, _type, _conv) \
-	auto /* _conv */ Hook_##_id ::wrapper::hook _type
+	auto _conv HOOK_SYSTEM_NAMESPACE(_id) ::wrapper::hook _type
 
 #define _DEFINE_STATIC_HOOK0(_id, _classname, _name, _priority, _type, _conv) _DEFINE_STATIC_HOOK1(_id, _classname, _name, _priority, _type, _conv, FunctionHook)
 
@@ -134,16 +148,16 @@ public:
 //=================================================================================================
 
 #define _DEFINE_GLOBAL_HOOK1(_id, _name, _priority, _type, _conv, _hookKind) \
-	namespace { namespace Hook_##_id { \
+	HOOK_SYSTEM_BEGIN_NAMESPACE(_id) { \
 		static_assert(IsCallerCleanup<decltype(&_name)>::value == IsCallerCleanup<void (_conv*)(void)>::value, "Inconsistent calling convention"); \
 		HOOK_SYSTEM_DECLARE_SUPER \
-		static auto _conv hook _type ; \
-		static auto _conv super _type ; \
+		auto _conv hook _type ; \
+		auto _conv super _type ; \
 		\
 		static _hookKind hookObj(#_name, typeid(auto (_conv*) _type), &hook, &internalSuper, _priority); \
-	} } \
+	} HOOK_SYSTEM_END_NAMESPACE \
 	HOOK_SYSTEM_SUPER_DEF_CONV(_id, _type, _conv) \
-	auto /* _conv */ Hook_##_id ::hook _type
+	auto _conv HOOK_SYSTEM_NAMESPACE(_id) ::hook _type
 
 #define _DEFINE_GLOBAL_HOOK0(_id, _name, _priority, _type, _conv) _DEFINE_GLOBAL_HOOK1(_id, _name, _priority, _type, _conv, FunctionHook)
 

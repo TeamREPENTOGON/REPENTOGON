@@ -1,62 +1,24 @@
 cmake_minimum_required(VERSION 3.13.0)
 
+project(RepExtender)
+
+# Translation a Linux path to a Wine compatible path, using both winepath and
+# a string replacement to remove the possible newlines.
 function (linux_to_wine_path path result)
     execute_process(COMMAND winepath -w "${path}" OUTPUT_VARIABLE TRANSLATED_PATH)
-    string(REPLACE "\n" "" TRANSLATED_PATH_NO_NL "${TRANSLATED_PATH}")
-    message (STATUS "linux_to_wine_path: path = ${path}, path_slash = ${TRANSLATED_PATH_NO_NL}")
-    set (${result} "${TRANSLATED_PATH_NO_NL}" PARENT_SCOPE)
+    string(STRIP "${TRANSLATED_PATH}" TRANSLATED_PATH_STRIPPED)
+    message (STATUS "linux_to_wine_path: path = ${path}, path_slash = ${TRANSLATED_PATH_STRIPPED}")
+    set (${result} "${TRANSLATED_PATH_STRIPPED}" PARENT_SCOPE)
 endfunction ()
 
-if (CMAKE_SYSTEM_NAME MATCHES Windows)
-  if (CMAKE_HOST_SYSTEM_NAME MATCHES Linux)
-    set (CLANG_CL_XCC 1)
-    message (STATUS "Cross-compiling from Linux to Windows (assuming clang-cl)")
-    set (WINE_RUNNER "wine")
-    set (ZHLPARSER_EXEC "zhlparser.exe")
-    set (NAKED_ASM_GEN_EXEC "super_asm_generator.exe")
-    set (ZHLGEN_ASM_FILE "${CMAKE_CURRENT_BINARY_DIR}/IsaacRepentance.asm")
-    # linux_to_wine_path("${ZHLGEN_ASM_FILE}" ZHLGEN_ASM_FILE_WINE_PATH)
-    set (ZHLGEN_ASM "--output-asm=\"${ZHLGEN_ASM_FILE}\"")
-    set (ZHLGEN_LIB_FILE "${CMAKE_CURRENT_BINARY_DIR}/IsaacRepentance_stub.cpp")
-    # linux_to_wine_path("${ZHLGEN_LIB_FILE}" ZHLGEN_LIB_FILE_WINE_PATH)
-    set (ZHLGEN_LIB_FLAG "--output-gen-lib=\"${ZHLGEN_LIB_FILE}\"")
-    set (ZHLGEN_STUB_LIBRARY_OBJ "${CMAKE_CURRENT_BINARY_DIR}/IsaacRepentance_stub.obj")
-    # linux_to_wine_path("${CMAKE_SOURCE_DIR}/libs/rapidxml" RAPIDXML_WINE_PATH)
-    # linux_to_wine_path("${CMAKE_SOURCE_DIR}/libs/lua" LUA_WINE_PATH)
-    # linux_to_wine_path("${CMAKE_SOURCE_DIR}/include" ZHLGEN_INCLUDE_DIR_WINE_PATH)
-    # linux_to_wine_path("${ZHLGEN_STUB_LIBRARY_OBJ}" ZHLGEN_STUB_LIBRARY_OBJ_WINE_PATH)
-    # Add libzhl to the include path as it it where we generate the header of
-    # the implementation lib. This avoids the need to convert the path from
-    # Linux to Wine.
-    linux_to_wine_path("${ZHLGEN_LIB_FILE}" ZHLGEN_LIB_FILE_WINE)
-    linux_to_wine_path("${ZHLGEN_STUB_LIBRARY_OBJ}" ZHLGEN_STUB_LIBRARY_OBJ_WINE)
-    set (ZHLGEN_LIB_CMD "--gen-lib-cmd=\"/LD /std:c++17 /I${CMAKE_SOURCE_DIR}/include /I${CMAKE_SOURCE_DIR}/libs/rapidxml /I${CMAKE_SOURCE_DIR}/libs/lua /Fo:${ZHLGEN_STUB_LIBRARY_OBJ} /c ${ZHLGEN_LIB_FILE_WINE}\"")
-    if (NOT ZHLGEN_TC)
-      message (FATAL_ERROR "ZHLGEN_TC is unset, compiling the base library for IsaacRepentance.asm is impossible")
-    endif ()
-    # linux_to_wine_path("${ZHLGEN_TC}" ZHLGEN_TC_WINE)
-    set (ZHLGEN_LIB_TC "--gen-lib-tc=\"${ZHLGEN_TC}\"")
-    set (ZHLGEN_STUB_FLAG "--stub-obj=\"${ZHLGEN_STUB_LIBRARY_OBJ_WINE}\"")
-    set (ZHL_ISAAC_REPENTANCE_ASM_OBJ "${CMAKE_CURRENT_BINARY_DIR}/IsaacRepentance.asm.obj")
-  else ()
-    message (STATUS "Building natively on Windows")
-    set (CLANG_CL_XCC 0)
-    set (WINE_RUNNER "")
-    set (ZHLPARSER_EXEC "zhlparser")
-    set (NAKED_ASM_GEN_EXEC "super_asm_generator")
-    set (ZHLGEN_ASM "")
-    set (ZHLGEN_ASM_FILE "")
-    set (ZHLGEN_LIB_FILE "")
-    set (ZHLGEN_LIB_FLAG "")
-    set (ZHLGEN_LIB_CMD "")
-    set (ZHLGEN_LIB_TC "")
-    set (ZHLGEN_STUB_FLAG "")
-    set (ZHL_ISAAC_REPENTANCE_ASM_OBJ "")
-  endif ()
-else ()
-  message (FATAL_ERROR "Unknown system configuration, CMAKE_SYSTEM_NAME = ${CMAKE_SYSTEM_NAME}, CMAKE_HOST_SYSTEM_NAME = ${CMAKE_HOST_SYSTEM_NAME}")
-endif ()
-
+# Generate the library ${libname}, which is of type ${kind}, with an internal
+# define ${export} that can be used to switch between __declspec(dllexport) and
+# __declspec(dllimport). Additional parameters are the names of the files that
+# are part of the library.
+#
+# The generated library will contain an additional assembly file that contains
+# the implementation of super() for every hook exported by the files in the
+# varidic arguments of the function.
 function (clang_cl_library libname kind export)
   # message(STATUS "Adding clang-cl library with objects: ${ARGN}")
     add_library("${libname}_config" INTERFACE)
@@ -92,9 +54,84 @@ function (clang_cl_library libname kind export)
     endif ()
 endfunction ()
 
+# For every source of ${target}, add an additional define unique to that file
+# that can be used to generate a unique namespace name for all hooks defined
+# in that file. This is used to replace the legacy anonymous namespaces of ZHL,
+# as those are incompatible with a clang-cl build that requires external symbols
+# inside anonymous namespaces.
+#
+# This function should only be invoked once all the sources of the target have
+# been added to it, otherwise some files may end up with missing defines.
+function (generate_hook_unique_namespaces target)
+  get_target_property (srcs ${target} SOURCES)
+  message (STATUS "generate_hook_unique_namespaces: ${target} -> ${srcs}")
+  foreach (src IN LISTS srcs)
+    if (src MATCHES "\\.(cpp|cxx|cc)$")
+      file (RELATIVE_PATH rel "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/${src}")
+      string (MD5 hash "${target}/${rel}")
+      set_property (SOURCE "${src}" APPEND PROPERTY COMPILE_DEFINITIONS ZHL_HOOK_NS_ID=T${hash})
+    endif ()
+  endforeach ()
+endfunction ()
+
+# Define shared names that vary based on whether we are cross-compiling or not
+if (CMAKE_HOST_SYSTEM_NAME MATCHES Linux)
+  if (CMAKE_SYSTEM_NAME MATCHES Windows)
+    set (CLANG_CL_XCC 1)
+    message (STATUS "Cross-compiling from Linux to Windows (assuming clang-cl)")
+    set (WINE_RUNNER "wine")
+    set (ZHLPARSER_EXEC "zhlparser.exe")
+    set (NAKED_ASM_GEN_EXEC "super_asm_generator.exe")
+    set (ZHLGEN_ASM_FILE "${CMAKE_CURRENT_BINARY_DIR}/IsaacRepentance.asm")
+    # linux_to_wine_path("${ZHLGEN_ASM_FILE}" ZHLGEN_ASM_FILE_WINE_PATH)
+    set (ZHLGEN_ASM "--output-asm=\"${ZHLGEN_ASM_FILE}\"")
+    set (ZHLGEN_LIB_FILE "${CMAKE_CURRENT_BINARY_DIR}/IsaacRepentance_stub.cpp")
+    # linux_to_wine_path("${ZHLGEN_LIB_FILE}" ZHLGEN_LIB_FILE_WINE_PATH)
+    set (ZHLGEN_LIB_FLAG "--output-gen-lib=\"${ZHLGEN_LIB_FILE}\"")
+    set (ZHLGEN_STUB_LIBRARY_OBJ "${CMAKE_CURRENT_BINARY_DIR}/IsaacRepentance_stub.obj")
+    # linux_to_wine_path("${CMAKE_SOURCE_DIR}/libs/rapidxml" RAPIDXML_WINE_PATH)
+    # linux_to_wine_path("${CMAKE_SOURCE_DIR}/libs/lua" LUA_WINE_PATH)
+    # linux_to_wine_path("${CMAKE_SOURCE_DIR}/include" ZHLGEN_INCLUDE_DIR_WINE_PATH)
+    # linux_to_wine_path("${ZHLGEN_STUB_LIBRARY_OBJ}" ZHLGEN_STUB_LIBRARY_OBJ_WINE_PATH)
+    # Add libzhl to the include path as it it where we generate the header of
+    # the implementation lib. This avoids the need to convert the path from
+    # Linux to Wine.
+    linux_to_wine_path("${ZHLGEN_LIB_FILE}" ZHLGEN_LIB_FILE_WINE)
+    linux_to_wine_path("${ZHLGEN_STUB_LIBRARY_OBJ}" ZHLGEN_STUB_LIBRARY_OBJ_WINE)
+    set (ZHLGEN_LIB_CMD "--gen-lib-cmd=\"/LD /std:c++17 /I${CMAKE_SOURCE_DIR}/include /I${CMAKE_SOURCE_DIR}/libs/rapidxml /I${CMAKE_SOURCE_DIR}/libs/lua /Fo:${ZHLGEN_STUB_LIBRARY_OBJ} /c ${ZHLGEN_LIB_FILE_WINE}\"")
+    set (IMAGEHLP_NAME imagehlp)
+    if (NOT ZHLGEN_TC)
+      message (FATAL_ERROR "ZHLGEN_TC is unset, compiling the base library for IsaacRepentance.asm is impossible")
+    endif ()
+    # linux_to_wine_path("${ZHLGEN_TC}" ZHLGEN_TC_WINE)
+    set (ZHLGEN_LIB_TC "--gen-lib-tc=\"${ZHLGEN_TC}\"")
+    set (ZHLGEN_STUB_FLAG "--stub-obj=\"${ZHLGEN_STUB_LIBRARY_OBJ_WINE}\"")
+    set (ZHL_ISAAC_REPENTANCE_ASM_OBJ "${CMAKE_CURRENT_BINARY_DIR}/IsaacRepentance.asm.obj")
+  else ()
+    message (FATAL_ERROR "Can only cross-compile from Linux to Windows (cross-compiling from Linux to ${CMAKE_SYSTEM_NAME})")
+  endif ()
+elseif (CMAKE_HOST_SYSTEM_NAME MATCHES Windows)
+  message (STATUS "Building natively on Windows")
+  set (CLANG_CL_XCC 0)
+  set (WINE_RUNNER "")
+  set (ZHLPARSER_EXEC "zhlparser")
+  set (NAKED_ASM_GEN_EXEC "super_asm_generator")
+  set (ZHLGEN_ASM "")
+  set (ZHLGEN_ASM_FILE "")
+  set (ZHLGEN_LIB_FILE "")
+  set (ZHLGEN_LIB_FLAG "")
+  set (ZHLGEN_LIB_CMD "")
+  set (ZHLGEN_LIB_TC "")
+  set (ZHLGEN_STUB_FLAG "")
+  set (ZHL_ISAAC_REPENTANCE_ASM_OBJ "")
+  set (IMAGEHLP_NAME Imagehlp)
+else ()
+  message (FATAL_ERROR "Unknown host system ${CMAKE_HOST_SYSTEM_NAME}")
+endif ()
+
 set ("CMAKE_CXX_STANDARD" 17)
 set (ISAAC_DIRECTORY "" CACHE PATH "Path to the root directory of the game")
-set (CMAKE_BUILD_TYPE "Debug")
+# set (CMAKE_BUILD_TYPE "Debug")
 set (ZHL_LOG_FILE "" CACHE PATH "Path to the file in which logs will be written")
 
 add_executable (super_asm_generator "${CMAKE_SOURCE_DIR}/scripts/naked_asm_generator.cpp")
@@ -126,7 +163,6 @@ endif ()
 
 message (STATUS "CMAKE_REPENTOGON_VERSION=${CMAKE_REPENTOGON_VERSION}, CMAKE_ZHL_VERSION=${CMAKE_ZHL_VERSION}")
 
-project(RepExtender)
 # add_compile_options("$<$<CONFIG:Release>:/Zi>")
 # add_link_options("$<$<CONFIG:Release>:/DEBUG>")
 
@@ -243,32 +279,34 @@ set (ZHL_ISAAC_REPENTANCE_IMPL "${CMAKE_SOURCE_DIR}/libzhl/IsaacRepentance.cpp")
 FILE(GLOB ZHL_FILES ${CMAKE_SOURCE_DIR}/libzhl/functions/*.zhl)
 LIST(APPEND ZHL_FILES ${CMAKE_SOURCE_DIR}/libzhl/functions/ExtraTypes)
 
-add_custom_command(
-    OUTPUT
-	"${ZHL_ISAAC_REPENTANCE_IMPL}"
-	"${ZHLGEN_ASM_FILE}"
-	"${ZHL_ISAAC_REPENTANCE_ASM_OBJ}"
-    COMMAND
-	${WINE_RUNNER} "$<TARGET_FILE_DIR:zhlparser>/${ZHLPARSER_EXEC}"
-	    --output-header="${ZHL_ISAAC_REPENTANCE_ITF}"
-	    --output-header-base="IsaacRepentance.h"
-	    --output-impl="${ZHL_ISAAC_REPENTANCE_IMPL}"
-            --output-hooks="${CMAKE_SOURCE_DIR}/libzhl/hooks.json"
-	    "${ZHLGEN_ASM}"
-	    "${ZHLGEN_LIB_FLAG}"
-	    "${ZHLGEN_LIB_CMD}"
-	    "${ZHLGEN_LIB_TC}"
-	    "${ZHLGEN_STUB_FLAG}"
-            --folder="${CMAKE_SOURCE_DIR}/libzhl/functions"
-            --file="${CMAKE_SOURCE_DIR}/libzhl/functions/ExtraTypes"
-    COMMAND
-	nasm -f win32 -o "${ZHL_ISAAC_REPENTANCE_ASM_OBJ}" "${ZHLGEN_ASM_FILE}"
-    WORKING_DIRECTORY
-	"${CMAKE_SOURCE_DIR}/libzhlgen"
-    DEPENDS
-	${ZHL_FILES}
-	zhlparser
-)
+if (CLANG_CL_XCC EQUAL 1)
+  add_custom_command(
+      OUTPUT
+	  "${ZHL_ISAAC_REPENTANCE_IMPL}"
+	  "${ZHLGEN_ASM_FILE}"
+	  "${ZHL_ISAAC_REPENTANCE_ASM_OBJ}"
+      COMMAND
+	  ${WINE_RUNNER} "$<TARGET_FILE_DIR:zhlparser>/${ZHLPARSER_EXEC}"
+	      --output-header="${ZHL_ISAAC_REPENTANCE_ITF}"
+	      --output-header-base="IsaacRepentance.h"
+	      --output-impl="${ZHL_ISAAC_REPENTANCE_IMPL}"
+	      --output-hooks="${CMAKE_SOURCE_DIR}/libzhl/hooks.json"
+	      "${ZHLGEN_ASM}"
+	      "${ZHLGEN_LIB_FLAG}"
+	      "${ZHLGEN_LIB_CMD}"
+	      "${ZHLGEN_LIB_TC}"
+	      "${ZHLGEN_STUB_FLAG}"
+	      --folder="${CMAKE_SOURCE_DIR}/libzhl/functions"
+	      --file="${CMAKE_SOURCE_DIR}/libzhl/functions/ExtraTypes"
+      COMMAND
+	  nasm -f win32 -o "${ZHL_ISAAC_REPENTANCE_ASM_OBJ}" "${ZHLGEN_ASM_FILE}"
+      WORKING_DIRECTORY
+	  "${CMAKE_SOURCE_DIR}/libzhlgen"
+      DEPENDS
+	  ${ZHL_FILES}
+	  zhlparser
+  )
+endif ()
 set_source_files_properties(${ZHL_ISAAC_REPENTANCE_IMPL} PROPERTIES SYMBOLIC TRUE)
 
 # ZHL
@@ -293,11 +331,7 @@ add_custom_command(TARGET libzhl POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy "${
 # ZHL Loader
 FILE(GLOB ZHL_LOADER_SRC ${CMAKE_SOURCE_DIR}/loader/*.cpp)
 add_library (zhlLoader SHARED ${ZHL_LOADER_SRC})
-if (CLANG_CL_XCC EQUAL 1)
-  set (IMAGEHLP_NAME imagehlp)
-else ()
-  set (IMAGEHLP_NAME Imagehlp)
-endif ()
+
 target_link_libraries(zhlLoader "${IMAGEHLP_NAME}" libzhl)
 target_compile_options(zhlLoader PUBLIC "/MD" "/wd4996")
 target_compile_definitions(zhlLoader PRIVATE CMAKE_ZHL_VERSION="${CMAKE_ZHL_VERSION}")
@@ -435,3 +469,8 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 set_target_properties(freetype antlr4_shared imgui Lua5.3.3r stb stbc Zydis Zycore PROPERTIES FOLDER "External Libs")
 set_target_properties(zhlLoader libzhl zhlparser PROPERTIES FOLDER "libzhl")
 set_target_properties(zhlDelirium zhlREPENTOGON PROPERTIES FOLDER "Repentogon")
+
+if (CLANG_CL_XCC EQUAL 1)
+  generate_hook_unique_namespaces(libzhl_base)
+  generate_hook_unique_namespaces(zhlREPENTOGON_base)
+endif ()

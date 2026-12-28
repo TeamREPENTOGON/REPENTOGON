@@ -8,8 +8,11 @@
 
 #include <vector>
 
+namespace ZHL {
+  void Init();
+}
+
 #include "ConsoleWindow.h"
-#include "HookSystem.h"
 
 static void Log(FILE* f, const char* kind, const char* fmt, ...);
 

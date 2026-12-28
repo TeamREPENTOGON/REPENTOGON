@@ -37,11 +37,11 @@
 struct mangled_name {
     /* Full name used in the assembly. */
     std::string name;
-    /* The namespace in which super leaves. This is used to generate the mangled
-     * name of the function that needs to be called to get access to super.
+    /* The trailing part of the scope under which both super and hook live.
+     * This part starts after the leading T and goes all the way to, not including,
+     * the final @@ that separates the scope from type information.
      */
     std::string hook_namespace;
-    std::string anonymous_namespace;
     std::string file;
 };
 
@@ -159,8 +159,8 @@ std::string run_dumpbin(const char* file, std::wstring const& dumpbin) {
  * Because super and hook have the exact same signature, we can regenerate the
  * mangled name of super by replacing ?hook with ?super.
  */
-const char* hook_needle = "| ?hook@wrapper@Hook_";
-const char* hook_no_wrapper_needle = "| ?hook@Hook_";
+const char* hook_needle = "| ?hook@Hook_T";
+const char* hook_needle_wrapper = "| ?hook@wrapper@Hook_T";
 /* Number of characters to skip when registering the mangled part of the name. */
 const size_t hook_needle_offset = 7;
 
@@ -187,51 +187,63 @@ void process_dumpbin(std::string const& file,
 	const char** needle = &hook_needle;
 	char* hook = strstr(ptr, *needle);
 	if (!hook) {
-	    needle = &hook_no_wrapper_needle;
+	    needle = &hook_needle_wrapper;
 	    hook = strstr(ptr, *needle);
+
 	    if (!hook) {
 		ptr = current + 1;
 		continue;
 	    }
 	}
 
+
 	char* start = hook + strlen(*needle);
+	char* hash_start = start;
 	char* end = nullptr;
 	errno = 0;
 
-	long result = strtol(start, &end, 10);
-	if (end != start && *end == '@') {
-	    char* space = strchr(start, ' ');
-	    if (!space) {
-		if (strstr(ptr, ehhandler) || strstr(ptr, state_unwind_map) ||
-		    strstr(ptr, try_map) || strstr(ptr, handler_map)) {
-		    ptr = current + 1;
-		    continue;
-		}
+	long hash = strtol(start, &end, 16);
+	if (end != start && *end == '_') {
+	    start = end + 1;
+	    end = nullptr;
 
-		fprintf(stderr, "[FATAL] Inconsistent state, should have found a space (%s: %s)\n", file.c_str(), ptr);
-		exit(-1);
-	    }
+	    long line_id = strtol(start, &end, 10);
+	    if (end != start && *end == '@') {
+	      char* space = strchr(start, ' ');
+	      if (!space) {
+		  if (strstr(ptr, ehhandler) || strstr(ptr, state_unwind_map) ||
+		      strstr(ptr, try_map) || strstr(ptr, handler_map)) {
+		      ptr = current + 1;
+		      continue;
+		  }
 
-	    /* Look specifically for the next @@, otherwise we may miss some
-	     * decorations (in case the hook is located inside additional
-	     * namespace layers).
-	     */
-	    char* anonymous_namespace = strstr(end + 1, "@@");
-	    if (!anonymous_namespace) {
-		anonymous_namespace = strchr(end + 1, '@');
-		if (!anonymous_namespace) {
-		    fprintf(stderr, "Couldn't find the end of the namespace... (%s)\n", ptr);
-		    exit(-1);
-		}
+		  fprintf(stderr, "[FATAL] Inconsistent state, should have found a space (%s: %s)\n", file.c_str(), ptr);
+		  exit(-1);
+	      }
+
+	      /* Look specifically for the next @@, otherwise we may miss some
+	       * decorations (in case the hook is located inside additional
+	       * namespace layers or classes).
+	       */
+	      char* anonymous_namespace = strstr(end, "@@");
+	      if (!anonymous_namespace) {
+		  anonymous_namespace = strchr(end, '@');
+		  if (!anonymous_namespace) {
+		      fprintf(stderr, "Couldn't find the end of the namespace... (%s)\n", ptr);
+		      exit(-1);
+		  }
+	      }
+
+	      /* 0 the trailing space so that we can copy everything in one go
+	       * when assigning the mangled name.
+	       */
+	      *space = '\0';
+	      mangled_name name;
+	      name.name = std::string(hook + hook_needle_offset);
+	      name.hook_namespace = std::string(hash_start, anonymous_namespace);
+	      name.file = file;
+	      names.push_back(std::move(name));
 	    }
-	    *space = '\0';
-	    mangled_name name;
-	    name.name = std::string(hook + hook_needle_offset);
-	    name.hook_namespace = std::string(start, end);
-	    name.anonymous_namespace = std::string(end + 1, anonymous_namespace);
-	    name.file = file;
-	    names.push_back(std::move(name));
 	}
 
 	ptr = current + 1;
@@ -262,23 +274,20 @@ void generate_assembly(std::vector<mangled_name> const& names,
 	sscanf(name.hook_namespace.c_str(), "%d", &hook_id);
 
 	fprintf(f, "segment .data\n"
-		   "global ?internalSuper@Hook_%d@%s@@3PAXA\n"
-		   "?internalSuper@Hook_%d@%s@@3PAXA dd 0\n"
+		   "global ?internalSuper@Hook_T%s@@3PAXA\n"
+		   "?internalSuper@Hook_T%s@@3PAXA dd 0\n"
 		   "segment .text\n"
 		   "; %s\n"
 		   "global ?super%s\n"
 		   "?super%s:\n"
-		   "  jmp dword [?internalSuper@Hook_%d@%s@@3PAXA]\n"
+		   "  jmp dword [?internalSuper@Hook_T%s@@3PAXA]\n"
 		   "\n",
-		hook_id,
-		name.anonymous_namespace.c_str(),
-		hook_id,
-		name.anonymous_namespace.c_str(),
+		name.hook_namespace.c_str(),
+		name.hook_namespace.c_str(),
 		name.file.c_str(),
 		name.name.c_str(),
 		name.name.c_str(),
-		hook_id,
-		name.anonymous_namespace.c_str());
+		name.hook_namespace.c_str());
     }
 
     fclose(f);

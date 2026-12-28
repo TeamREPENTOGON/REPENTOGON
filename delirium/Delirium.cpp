@@ -1,5 +1,4 @@
 #include "IsaacRepentance.h"
-#include "HookSystem.h"
 #include "Log.h"
 #include "LuaCore.h"
 #include "Delirium.h"
