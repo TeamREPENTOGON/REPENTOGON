@@ -165,6 +165,17 @@ RoomDescriptor* VirtualGridRooms::GetRoom(const int idx) {
 	return nullptr;
 }
 
+bool VirtualGridRooms::IsValidGridIdx(int idx)
+{
+    if (idx < 0)
+    {
+        return idx >= -NUM_OFF_GRID_ROOMS ||
+            VirtualGridRoomsRegistry::GetInstance().HasIndex(idx);
+    }
+
+    return idx < NUM_DIMENSION_GRID_ROOMS;
+}
+
 bool VirtualGridRooms::IsPersistentRoom(const int idx) {
 	return VirtualGridRoomsRegistry::GetInstance().IsPersistentIndex(idx);
 }
@@ -616,6 +627,24 @@ HOOK_GLOBAL(IsaacStartup, (int param1, int param2, int param3) -> void, _X86_) {
 	super(param1, param2, param3);
 }
 
+bool __stdcall asm_is_valid_grid_index(int idx) {
+    return VirtualGridRooms::IsValidGridIdx(idx);
+}
+static void Patch_GameStartRoomTransition_GridIndexCheck() {
+    void* addr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Game_StartRoomTransition_GridIndexCheck);
+    ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+
+    ASMPatch patch;
+    patch.PreserveRegisters(savedRegisters)
+        .Push(ASMPatch::Registers::EBX)
+        .AddInternalCall(asm_is_valid_grid_index)
+        .AddBytes("\x84\xc0") // TEST AL, AL
+        .RestoreRegisters(savedRegisters)
+        .AddRelativeJump((char*)addr + 0x5);
+    sASMPatcher.PatchAt(addr, &patch);
+
+    sASMPatcher.FlatPatch((char*)addr + 0x5, "\x0f\x84", 2); // convert JA into a JZ
+}
 
 bool __stdcall IsDevilRoomOrCustomOffGridRoom(int idx) {
 	return idx == -1 || idx < -NUM_OFF_GRID_ROOMS;
@@ -641,5 +670,6 @@ void VirtualGridRooms::ApplyPatches() {
 	// Allows "invalid" negative GridRoom indices to pass a check in ChangeRoom.
 	sASMPatcher.FlatPatch(sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Level_ChangeRoom_NegativeGridRoomCheck), "\x90\x90\x90", 3);
 
+    Patch_GameStartRoomTransition_GridIndexCheck();
 	PatchLoadRoomInitDoors();
 }
