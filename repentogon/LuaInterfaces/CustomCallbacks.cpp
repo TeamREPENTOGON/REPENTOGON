@@ -1744,7 +1744,7 @@ HOOK_METHOD(Entity_Player, GetHealthType, () -> int) {
 	return healthType;
 }
 
-HOOK_STATIC(LuaEngine, PostPlayerInit, (Entity_Player* player) -> void, _stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostPlayerInit, INT_MAX, (Entity_Player* player) -> void, _stdcall) {
 	player->GetHealthType();  // Trigger GetHealthType callback on init.
 
 	const int callbackid = 9;
@@ -4572,7 +4572,7 @@ HOOK_METHOD(Room, IsPersistentRoomEntity, (int type, int variant, int subtype) -
 }
 
 
-HOOK_METHOD(LuaCallbackCaller, CallInputAction, (LuaEngine* engine, Entity* entity, int hook, int action) -> LuaCallbackCallerResult) {
+HOOK_METHOD_PRIORITY(LuaCallbackCaller, CallInputAction, INT_MAX, (LuaEngine* engine, Entity* entity, int hook, int action) -> LuaCallbackCallerResult) {
 	lua_State* L = g_LuaEngine->_state;
 	lua::LuaStackProtector protector(L);
 
@@ -5868,7 +5868,7 @@ HOOK_METHOD(Entity_Pickup, Init, (unsigned int type, unsigned int variant, unsig
 	super(type, variant, subType, seed);
 }
 
-HOOK_STATIC(LuaEngine, PostPickupSelection, (Entity_Pickup* pickup, int* variant, int* subType) -> void, __stdcall)
+HOOK_STATIC_PRIORITY(LuaEngine, PostPickupSelection, INT_MAX, (Entity_Pickup* pickup, int* variant, int* subType) -> void, __stdcall)
 {
 	const int callbackId = 37;
 	lua_State* L = g_LuaEngine->_state;
@@ -6773,7 +6773,7 @@ HOOK_METHOD(Entity, Kill, (EntityRef* source) -> void) {
 }
 
 //POST_ENTITY_KILL reimplementation (id: 68)
-HOOK_STATIC(LuaEngine, PostEntityKill, (Entity* ent) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostEntityKill, INT_MAX, (Entity* ent) -> void, __stdcall) {
 	const int callbackid = 68;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -6946,7 +6946,7 @@ HOOK_METHOD(Entity_Player, ShuffleCostumes, (unsigned int seed) -> void) {
 	}
 }
 
-HOOK_STATIC(LuaEngine, Callback_PreEntitySpawn, (int* type, int* variant, Vector* position, Vector* velocity, Entity* spawner, int* subType, uint32_t* seed) -> void, __stdcall)
+HOOK_STATIC_PRIORITY(LuaEngine, Callback_PreEntitySpawn, INT_MAX, (int* type, int* variant, Vector* position, Vector* velocity, Entity* spawner, int* subType, uint32_t* seed) -> void, __stdcall)
 {
 	const int callbackid = 24;
 	if (VanillaCallbackState.test(callbackid)) {
@@ -6984,7 +6984,7 @@ HOOK_STATIC(LuaEngine, Callback_PreEntitySpawn, (int* type, int* variant, Vector
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostBombRender, (Entity_Bomb* bomb, Vector* offset) -> void, __stdcall)
+HOOK_STATIC_PRIORITY(LuaEngine, PostBombRender, INT_MAX, (Entity_Bomb* bomb, Vector* offset) -> void, __stdcall)
 {
 	const int callbackid = 59;
 	if (VanillaCallbackState.test(callbackid)) {
@@ -6999,7 +6999,7 @@ HOOK_STATIC(LuaEngine, PostBombRender, (Entity_Bomb* bomb, Vector* offset) -> vo
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostEffectRender, (Entity_Effect* effect, Vector* offset) -> void, __stdcall)
+HOOK_STATIC_PRIORITY(LuaEngine, PostEffectRender, INT_MAX, (Entity_Effect* effect, Vector* offset) -> void, __stdcall)
 {
 	const int callbackid = 56;
 	if (VanillaCallbackState.test(callbackid)) {
@@ -7014,7 +7014,7 @@ HOOK_STATIC(LuaEngine, PostEffectRender, (Entity_Effect* effect, Vector* offset)
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostFamiliarRender, (Entity_Familiar* familiar, Vector* offset) -> void, __stdcall)
+HOOK_STATIC_PRIORITY(LuaEngine, PostFamiliarRender, INT_MAX, (Entity_Familiar* familiar, Vector* offset) -> void, __stdcall)
 {
 	const int callbackid = 25;
 	if (VanillaCallbackState.test(callbackid)) {
@@ -7029,7 +7029,7 @@ HOOK_STATIC(LuaEngine, PostFamiliarRender, (Entity_Familiar* familiar, Vector* o
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostKnifeRender, (Entity_Knife* knife, Vector* offset) -> void, __stdcall)
+HOOK_STATIC_PRIORITY(LuaEngine, PostKnifeRender, INT_MAX, (Entity_Knife* knife, Vector* offset) -> void, __stdcall)
 {
 	const int callbackid = 52;
 	if (VanillaCallbackState.test(callbackid)) {
@@ -7044,7 +7044,7 @@ HOOK_STATIC(LuaEngine, PostKnifeRender, (Entity_Knife* knife, Vector* offset) ->
 	}
 }	
 
-HOOK_STATIC(LuaEngine, PostLaserRender, (Entity_Laser* laser, Vector* offset) -> void, __stdcall)
+HOOK_STATIC_PRIORITY(LuaEngine, PostLaserRender, INT_MAX, (Entity_Laser* laser, Vector* offset) -> void, __stdcall)
 {
 	const int callbackid = 49;
 	if (VanillaCallbackState.test(callbackid)) {
@@ -7059,7 +7059,7 @@ HOOK_STATIC(LuaEngine, PostLaserRender, (Entity_Laser* laser, Vector* offset) ->
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostNPCRender, (Entity_NPC* npc, Vector* offset) -> void, __stdcall)
+HOOK_STATIC_PRIORITY(LuaEngine, PostNPCRender, INT_MAX, (Entity_NPC* npc, Vector* offset) -> void, __stdcall)
 {
 	const int callbackid = 28;
 	if (VanillaCallbackState.test(callbackid)) {
@@ -7074,7 +7074,7 @@ HOOK_STATIC(LuaEngine, PostNPCRender, (Entity_NPC* npc, Vector* offset) -> void,
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostPickupRender, (Entity_Pickup* pickup, Vector* offset) -> void, __stdcall)
+HOOK_STATIC_PRIORITY(LuaEngine, PostPickupRender, INT_MAX, (Entity_Pickup* pickup, Vector* offset) -> void, __stdcall)
 {
 	const int callbackid = 36;
 	if (VanillaCallbackState.test(callbackid)) {
@@ -7089,7 +7089,7 @@ HOOK_STATIC(LuaEngine, PostPickupRender, (Entity_Pickup* pickup, Vector* offset)
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostPlayerRender, (Entity_Player* player, Vector* offset) -> void, __stdcall)
+HOOK_STATIC_PRIORITY(LuaEngine, PostPlayerRender, INT_MAX, (Entity_Player* player, Vector* offset) -> void, __stdcall)
 {
 	const int callbackid = 32;
 	if (VanillaCallbackState.test(callbackid)) {
@@ -7104,7 +7104,7 @@ HOOK_STATIC(LuaEngine, PostPlayerRender, (Entity_Player* player, Vector* offset)
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostProjectileRender, (Entity_Projectile* projectile, Vector* offset) -> void, __stdcall)
+HOOK_STATIC_PRIORITY(LuaEngine, PostProjectileRender, INT_MAX, (Entity_Projectile* projectile, Vector* offset) -> void, __stdcall)
 {
 	const int callbackid = 45;
 	if (VanillaCallbackState.test(callbackid)) {
@@ -7119,7 +7119,7 @@ HOOK_STATIC(LuaEngine, PostProjectileRender, (Entity_Projectile* projectile, Vec
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostTearRender, (Entity_Tear* tear, Vector* offset) -> void, __stdcall)
+HOOK_STATIC_PRIORITY(LuaEngine, PostTearRender, INT_MAX, (Entity_Tear* tear, Vector* offset) -> void, __stdcall)
 {
 	const int callbackid = 41;
 	if (VanillaCallbackState.test(callbackid)) {
@@ -7134,7 +7134,7 @@ HOOK_STATIC(LuaEngine, PostTearRender, (Entity_Tear* tear, Vector* offset) -> vo
 	}
 }
 
-HOOK_STATIC(LuaEngine, PreSpawnCleanAward, (RNG* rng, Vector* spawnPosition) -> bool, __stdcall)
+HOOK_STATIC_PRIORITY(LuaEngine, PreSpawnCleanAward, INT_MAX, (RNG* rng, Vector* spawnPosition) -> bool, __stdcall)
 {	
 	const int callbackid = 70;
 	if (VanillaCallbackState.test(callbackid)) {
@@ -7154,7 +7154,7 @@ HOOK_STATIC(LuaEngine, PreSpawnCleanAward, (RNG* rng, Vector* spawnPosition) -> 
 	return false;
 }
 
-HOOK_STATIC(LuaEngine, PostTearInit, (Entity_Tear* tear) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostTearInit, INT_MAX, (Entity_Tear* tear) -> void, __stdcall) {
 	const int callbackid = 39;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7166,7 +7166,7 @@ HOOK_STATIC(LuaEngine, PostTearInit, (Entity_Tear* tear) -> void, __stdcall) {
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostTearUpdate, (Entity_Tear* tear) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostTearUpdate, INT_MAX, (Entity_Tear* tear) -> void, __stdcall) {
 	const int callbackid = 40;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7178,7 +7178,7 @@ HOOK_STATIC(LuaEngine, PostTearUpdate, (Entity_Tear* tear) -> void, __stdcall) {
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostProjectileInit, (Entity_Projectile* projectile) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostProjectileInit, INT_MAX, (Entity_Projectile* projectile) -> void, __stdcall) {
 	const int callbackid = 43;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7190,7 +7190,7 @@ HOOK_STATIC(LuaEngine, PostProjectileInit, (Entity_Projectile* projectile) -> vo
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostProjectileUpdate, (Entity_Projectile* projectile) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostProjectileUpdate, INT_MAX, (Entity_Projectile* projectile) -> void, __stdcall) {
 	const int callbackid = 44;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7202,7 +7202,7 @@ HOOK_STATIC(LuaEngine, PostProjectileUpdate, (Entity_Projectile* projectile) -> 
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostFireTear, (Entity_Tear* tear) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostFireTear, INT_MAX, (Entity_Tear* tear) -> void, __stdcall) {
 	const int callbackid = 61;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7214,7 +7214,7 @@ HOOK_STATIC(LuaEngine, PostFireTear, (Entity_Tear* tear) -> void, __stdcall) {
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostGetTrinket, (int trinketType, RNG* rng) -> int, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostGetTrinket, INT_MAX, (int trinketType, RNG* rng) -> int, __stdcall) {
 	const int callbackid = 66;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7235,7 +7235,7 @@ HOOK_STATIC(LuaEngine, PostGetTrinket, (int trinketType, RNG* rng) -> int, __std
 	return trinketType;
 }
 
-HOOK_STATIC(LuaEngine, PostEntityRemove, (Entity* entity) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostEntityRemove, INT_MAX, (Entity* entity) -> void, __stdcall) {
 	const int callbackid = 67; // teehee
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7247,7 +7247,7 @@ HOOK_STATIC(LuaEngine, PostEntityRemove, (Entity* entity) -> void, __stdcall) {
 	}
 }
 
-HOOK_STATIC(LuaEngine, PreEntityDevolve, (Entity* entity) -> bool, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PreEntityDevolve, INT_MAX, (Entity* entity) -> bool, __stdcall) {
 	const int callbackid = 72;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7265,7 +7265,7 @@ HOOK_STATIC(LuaEngine, PreEntityDevolve, (Entity* entity) -> bool, __stdcall) {
 	return false;
 }
 
-HOOK_STATIC(LuaEngine, PostBombInit, (Entity_Bomb* bomb) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostBombInit, INT_MAX, (Entity_Bomb* bomb) -> void, __stdcall) {
 	const int callbackid = 57;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7277,7 +7277,7 @@ HOOK_STATIC(LuaEngine, PostBombInit, (Entity_Bomb* bomb) -> void, __stdcall) {
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostBombUpdate, (Entity_Bomb* bomb) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostBombUpdate, INT_MAX, (Entity_Bomb* bomb) -> void, __stdcall) {
 	const int callbackid = 58;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7289,7 +7289,7 @@ HOOK_STATIC(LuaEngine, PostBombUpdate, (Entity_Bomb* bomb) -> void, __stdcall) {
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostKnifeInit, (Entity_Knife* knife) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostKnifeInit, INT_MAX, (Entity_Knife* knife) -> void, __stdcall) {
 	const int callbackid = 50;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7301,7 +7301,7 @@ HOOK_STATIC(LuaEngine, PostKnifeInit, (Entity_Knife* knife) -> void, __stdcall) 
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostKnifeUpdate, (Entity_Knife* knife) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostKnifeUpdate, INT_MAX, (Entity_Knife* knife) -> void, __stdcall) {
 	const int callbackid = 51;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7313,7 +7313,7 @@ HOOK_STATIC(LuaEngine, PostKnifeUpdate, (Entity_Knife* knife) -> void, __stdcall
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostLaserInit, (Entity_Laser* laser) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostLaserInit, INT_MAX, (Entity_Laser* laser) -> void, __stdcall) {
 	const int callbackid = 47;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7325,7 +7325,7 @@ HOOK_STATIC(LuaEngine, PostLaserInit, (Entity_Laser* laser) -> void, __stdcall) 
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostLaserUpdate, (Entity_Laser* laser) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostLaserUpdate, INT_MAX, (Entity_Laser* laser) -> void, __stdcall) {
 	const int callbackid = 48;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7337,7 +7337,7 @@ HOOK_STATIC(LuaEngine, PostLaserUpdate, (Entity_Laser* laser) -> void, __stdcall
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostEffectInit, (Entity_Effect* effect) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostEffectInit, INT_MAX, (Entity_Effect* effect) -> void, __stdcall) {
 	const int callbackid = 54;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7349,7 +7349,7 @@ HOOK_STATIC(LuaEngine, PostEffectInit, (Entity_Effect* effect) -> void, __stdcal
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostEffectUpdate, (Entity_Effect* effect) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostEffectUpdate, INT_MAX, (Entity_Effect* effect) -> void, __stdcall) {
 	const int callbackid = 55;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7361,7 +7361,7 @@ HOOK_STATIC(LuaEngine, PostEffectUpdate, (Entity_Effect* effect) -> void, __stdc
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostPickupInit, (Entity_Pickup* pickup) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostPickupInit, INT_MAX, (Entity_Pickup* pickup) -> void, __stdcall) {
 	const int callbackid = 34;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7373,7 +7373,7 @@ HOOK_STATIC(LuaEngine, PostPickupInit, (Entity_Pickup* pickup) -> void, __stdcal
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostPickupUpdate, (Entity_Pickup* pickup) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostPickupUpdate, INT_MAX, (Entity_Pickup* pickup) -> void, __stdcall) {
 	const int callbackid = 35;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7386,7 +7386,7 @@ HOOK_STATIC(LuaEngine, PostPickupUpdate, (Entity_Pickup* pickup) -> void, __stdc
 }
 
 
-HOOK_STATIC(LuaEngine, PostFamiliarUpdate, (Entity_Familiar* familiar) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostFamiliarUpdate, INT_MAX, (Entity_Familiar* familiar) -> void, __stdcall) {
 	const int callbackid = 6; // dude
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7398,7 +7398,7 @@ HOOK_STATIC(LuaEngine, PostFamiliarUpdate, (Entity_Familiar* familiar) -> void, 
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostFamiliarInit, (Entity_Familiar* familiar) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostFamiliarInit, INT_MAX, (Entity_Familiar* familiar) -> void, __stdcall) {
 	const int callbackid = 7; // dude this is so funny
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7410,7 +7410,7 @@ HOOK_STATIC(LuaEngine, PostFamiliarInit, (Entity_Familiar* familiar) -> void, __
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostNPCUpdate, (Entity_NPC* npc) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostNPCUpdate, INT_MAX, (Entity_NPC* npc) -> void, __stdcall) {
 	const int callbackid = 0;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7422,7 +7422,7 @@ HOOK_STATIC(LuaEngine, PostNPCUpdate, (Entity_NPC* npc) -> void, __stdcall) {
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostNPCInit, (Entity_NPC* npc) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostNPCInit, INT_MAX, (Entity_NPC* npc) -> void, __stdcall) {
 	const int callbackid = 27;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7434,7 +7434,7 @@ HOOK_STATIC(LuaEngine, PostNPCInit, (Entity_NPC* npc) -> void, __stdcall) {
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostNPCDeath, (Entity_NPC* npc) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostNPCDeath, INT_MAX, (Entity_NPC* npc) -> void, __stdcall) {
 	const int callbackid = 29;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7446,7 +7446,7 @@ HOOK_STATIC(LuaEngine, PostNPCDeath, (Entity_NPC* npc) -> void, __stdcall) {
 	}
 }
 
-HOOK_STATIC(LuaEngine, PreNPCUpdate, (Entity_NPC* npc) -> bool, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PreNPCUpdate, INT_MAX, (Entity_NPC* npc) -> bool, __stdcall) {
 	const int callbackid = 69; // DUDE
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7465,7 +7465,7 @@ HOOK_STATIC(LuaEngine, PreNPCUpdate, (Entity_NPC* npc) -> bool, __stdcall) {
 	return false;
 }
 
-HOOK_METHOD(LuaEngine, UseItem, (int collectibleType, RNG* rng, Entity_Player* player, unsigned int useFlags, int activeSlot, int customVarData, short* resultFlags) -> bool) {
+HOOK_METHOD_PRIORITY(LuaEngine, UseItem, INT_MAX, (int collectibleType, RNG* rng, Entity_Player* player, unsigned int useFlags, int activeSlot, int customVarData, short* resultFlags) -> bool) {
 	const int callbackid = 3;
 	bool showAnim = false;
 
@@ -7516,7 +7516,7 @@ HOOK_METHOD(LuaEngine, UseItem, (int collectibleType, RNG* rng, Entity_Player* p
 	return showAnim;
 }
 
-HOOK_STATIC(LuaEngine, PostPEffectUpdate, (Entity_Player* player) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostPEffectUpdate, INT_MAX, (Entity_Player* player) -> void, __stdcall) {
 	const int callbackid = 4;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7541,7 +7541,7 @@ HOOK_METHOD_PRIORITY(LuaEngine, EvaluateItems, INT_MAX, (Entity_Player* player, 
 	}
 }
 
-HOOK_STATIC(LuaEngine, PostPlayerUpdate, (Entity_Player* player) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, PostPlayerUpdate, INT_MAX, (Entity_Player* player) -> void, __stdcall) {
 	const int callbackid = 31;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7553,7 +7553,7 @@ HOOK_STATIC(LuaEngine, PostPlayerUpdate, (Entity_Player* player) -> void, __stdc
 	}
 }
 
-HOOK_STATIC(LuaEngine, UseCard, (int card, Entity_Player* player, int useFlags) -> void, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, UseCard, INT_MAX, (int card, Entity_Player* player, int useFlags) -> void, __stdcall) {
 	const int callbackid = 5;
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
@@ -7567,7 +7567,7 @@ HOOK_STATIC(LuaEngine, UseCard, (int card, Entity_Player* player, int useFlags) 
 	}
 }
 
-HOOK_STATIC(LuaEngine, GetCard, (RNG* rng, int card, bool includePlayingCards, bool includeRunes, bool onlyRunes) -> int, __stdcall) {
+HOOK_STATIC_PRIORITY(LuaEngine, GetCard, INT_MAX, (RNG* rng, int card, bool includePlayingCards, bool includeRunes, bool onlyRunes) -> int, __stdcall) {
 	const int callbackid = 20; 
 	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
