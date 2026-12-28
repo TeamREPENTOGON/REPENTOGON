@@ -14,7 +14,7 @@ build_script:
     $version = Get-Content version.txt -Raw
     echo "> (gc repentogon/resources/scripts/main_ex.lua) -replace '\[\"Version\"\] = \"dev build\"', \"[`\"Version`\"] = `\"$version`\"\" | Out-File -encoding ASCII repentogon/resources/scripts/main_ex.lua"
     (gc repentogon/resources/scripts/main_ex.lua) -replace '\["Version"\] = "dev build"', "[`"Version`"] = `"$version`"" | Out-File -encoding ASCII repentogon/resources/scripts/main_ex.lua
-    echo "> cmake -G \"Visual Studio 17 2022\" -A \"Win32\" -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_ZHL_VERSION=VERSION_FILE -DCMAKE_REPENTOGON_VERSION=VERSION_FILE
+    echo "> cmake -G \"Visual Studio 17 2022\" -A \"Win32\" -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_ZHL_VERSION=VERSION_FILE -DCMAKE_REPENTOGON_VERSION=VERSION_FILE"
     cmake -G "Visual Studio 17 2022" -A "Win32" -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_ZHL_VERSION=VERSION_FILE -DCMAKE_REPENTOGON_VERSION=VERSION_FILE
     echo "> cmake --build build --config Release"
     cmake --build build --config Release
