@@ -30,6 +30,8 @@ if ("${CMAKE_REPENTOGON_VERSION}" EQUAL "version.txt")
   set (CMAKE_REPENTOGON_VERSION "${VERSION_FULL}")
 endif ()
 
+message (STATUS "CMAKE_REPENTOGON_VERSION=${CMAKE_REPENTOGON_VERSION}, CMAKE_ZHL_VERSION=${CMAKE_ZHL_VERSION}")
+
 project(RepExtender)
 add_compile_options("$<$<CONFIG:Release>:/Zi>")
 add_link_options("$<$<CONFIG:Release>:/DEBUG>")
