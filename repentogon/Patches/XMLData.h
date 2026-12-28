@@ -140,7 +140,7 @@ public:
 	// Initializes a standard XMLAttributes object.
 	// Copies attributes from `raw`, with keys converted to all lowercase.
 	// If a "daddy" is provided, also inherits attributes from that.
-	static XMLAttributes CreateNode(const xml_node<char>& auxnode, xml_node<char>* daddy, const std::string& currpath, const char* modid);
+	static XMLAttributes CreateNode(const xml_node<char>& auxnode, xml_node<char>* daddy, const char* modid);
 
 	// Check the ID attributes of the node, updating it as necessary, and returning the final chosen ID integer.
 	virtual int AssignId(XMLAttributes& node, const bool isContent);
@@ -213,8 +213,8 @@ public:
 	}
 
 	// Creates a new node from the provided raw data, assigns it an ID and adds it to the data holder.
-	XMLAttributes& CreateAndAddNode(const xml_node<char>& auxnode, xml_node<char>* daddy, const std::string& currpath, const bool isContent, const char* modid) {
-		XMLAttributes node = CreateNode(auxnode, daddy, currpath, modid);
+	XMLAttributes& CreateAndAddNode(const xml_node<char>& auxnode, xml_node<char>* daddy, const bool isContent, const char* modid) {
+		XMLAttributes node = CreateNode(auxnode, daddy, modid);
 		int id = AssignId(node, isContent);
 		return AddNode(auxnode, std::move(node), id);
 	}
@@ -667,11 +667,7 @@ public:
 class XMLCard : public XMLPocketItem {};
 class XMLPill : public XMLPocketItem {};
 
-class XMLStage : public XMLDataHolder {
-public:
-	unordered_map<tuple<int,int>, int> bystagealt;	
-	unordered_map<int, int> bybasestage;
-};
+class XMLStage : public XMLDataHolder {};
 
 class XMLPlayer : public XMLDataHolder {
 	const char* GetTranslationStringCategory() const override { return "Players"; }

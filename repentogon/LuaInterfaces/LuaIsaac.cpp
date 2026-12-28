@@ -12,6 +12,7 @@
 #include "Windows.h"
 #include <string>
 #include "../Patches/ChallengesStuff.h"
+#include "../Patches/Stages/StageManager.h"
 #include <dwmapi.h>
 #include <chrono>
 #include <mmsystem.h>
@@ -997,6 +998,17 @@ MOD_EXPORT void L_Isaac_SetBuiltInCallbackState(int callbackId, bool enabled) {
 
 MOD_EXPORT bool L_Isaac_GetBuiltInCallbackState(int callbackId) {
 	return Isaac::GetBuiltInCallbackState(callbackId);
+}
+
+MOD_EXPORT int L_Isaac_GetCurrentStageConfigId() {
+	return StageManager::GetCurrentStageId();
+}
+
+MOD_EXPORT int L_Isaac_GetStageIdByName(const char* name) {
+	if (auto* stage = StageManager::GetStageByName(name)) {
+		return stage->GetStageId();
+	}
+	return -1;
 }
 
 LUA_FUNCTION(Lua_IsaacExecuteCommand) {
