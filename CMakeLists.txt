@@ -22,11 +22,11 @@ else ()
   set (VERSION_FULL "unknown")
 endif ()
 
-if ("${CMAKE_ZHL_VERSION}" EQUAL "version.txt")
+if ("${CMAKE_ZHL_VERSION}" EQUAL "VERSION_FILE")
   set (CMAKE_ZHL_VERSION "${VERSION_FULL}")
 endif ()
 
-if ("${CMAKE_REPENTOGON_VERSION}" EQUAL "version.txt")
+if ("${CMAKE_REPENTOGON_VERSION}" EQUAL "VERSION_FILE")
   set (CMAKE_REPENTOGON_VERSION "${VERSION_FULL}")
 endif ()
 
