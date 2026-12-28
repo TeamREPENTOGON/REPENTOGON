@@ -165,6 +165,7 @@ message (STATUS "CMAKE_REPENTOGON_VERSION=${CMAKE_REPENTOGON_VERSION}, CMAKE_ZHL
 
 # add_compile_options("$<$<CONFIG:Release>:/Zi>")
 # add_link_options("$<$<CONFIG:Release>:/DEBUG>")
+add_compile_definitions(_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR)
 
 find_package(OpenGL REQUIRED)
 
