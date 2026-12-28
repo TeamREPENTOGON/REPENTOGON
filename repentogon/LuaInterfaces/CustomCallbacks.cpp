@@ -1748,7 +1748,7 @@ HOOK_STATIC(LuaEngine, PostPlayerInit, (Entity_Player* player) -> void, _stdcall
 	player->GetHealthType();  // Trigger GetHealthType callback on init.
 
 	const int callbackid = 9;
-	if (VanillaCallbackState.test(3)) {
+	if (VanillaCallbackState.test(callbackid)) {
 		lua_State* L = g_LuaEngine->_state;
 		lua::LuaStackProtector protector(L);
 
