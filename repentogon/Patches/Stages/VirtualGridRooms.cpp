@@ -331,15 +331,26 @@ HOOK_METHOD(Level, GetRoomByIdx, (int32_t idx, int32_t dimension) -> RoomDescrip
 
 // If ChangeRoom manages to get an invalid index, the game will crash.
 // Redirect to the starting room instead, since... anything's better than crashing.
-HOOK_METHOD(Level, ChangeRoom, (int targetRoomIdx, int dimension) -> void) {
-	if (g_Game->GetRoomByIdx(targetRoomIdx, dimension)->Data == nullptr) {
-		const std::string err = REPENTOGON::StringFormat("ERROR: Invalid room index %d passed to ChangeRoom - redirecting to starting room to avoid a crash!\n", targetRoomIdx);
+static void FixChangeRoomTarget(int& targetRoomIdx, int& targetDimension) {
+	if (g_Game->GetRoomByIdx(targetRoomIdx, targetDimension)->Data == nullptr) {
+		std::string roomname = "";
+		if (auto name = VirtualGridRoomsRegistry::GetInstance().GetName(targetRoomIdx)) {
+			roomname = " (" + *name + ")";
+		}
+		const std::string err = REPENTOGON::StringFormat("ERROR: Attempt to load invalid or uninitialized room @ index %d%s - returning to starting room to prevent a crash!\n", targetRoomIdx, roomname.c_str());
 		ZHL::Log("[VirtualGridRooms::ChangeRoom] %s", err.c_str());
 		g_Game->GetConsole()->PrintError(err);
 		targetRoomIdx = g_Game->_startingRoomIdx;
-		dimension = 0;
+		targetDimension = 0;
 	}
+}
+HOOK_METHOD(Level, ChangeRoom, (int targetRoomIdx, int dimension) -> void) {
+	FixChangeRoomTarget(targetRoomIdx, dimension);
 	super(targetRoomIdx, dimension);
+}
+HOOK_METHOD(RoomTransition, ChangeRoom, () -> void) {
+	FixChangeRoomTarget(this->_roomIndex, this->_roomDimension);
+	super();
 }
 
 std::vector<VirtualGridRoomSaveState::Room>& VirtualGridRooms::GetVirtualRoomDescsFromGameState(GameState& state) {
