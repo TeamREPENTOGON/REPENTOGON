@@ -1,0 +1,5 @@
+if (DEFINED CLANG_CL_XCC)
+  message (WARNING "CLANG_CL_XCC already defined, cmake/cross-compile.cmake was already included before, skipping")
+else ()
+  include ("cmake/cross-compile-core.cmake")
+endif ()

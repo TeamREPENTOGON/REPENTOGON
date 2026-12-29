@@ -2,132 +2,10 @@ cmake_minimum_required(VERSION 3.13.0)
 
 project(RepExtender)
 
-# Translation a Linux path to a Wine compatible path, using both winepath and
-# a string replacement to remove the possible newlines.
-function (linux_to_wine_path path result)
-    execute_process(COMMAND winepath -w "${path}" OUTPUT_VARIABLE TRANSLATED_PATH)
-    string(STRIP "${TRANSLATED_PATH}" TRANSLATED_PATH_STRIPPED)
-    message (STATUS "linux_to_wine_path: path = ${path}, path_slash = ${TRANSLATED_PATH_STRIPPED}")
-    set (${result} "${TRANSLATED_PATH_STRIPPED}" PARENT_SCOPE)
-endfunction ()
-
-# Generate the library ${libname}, which is of type ${kind}, with an internal
-# define ${export} that can be used to switch between __declspec(dllexport) and
-# __declspec(dllimport). Additional parameters are the names of the files that
-# are part of the library.
-#
-# The generated library will contain an additional assembly file that contains
-# the implementation of super() for every hook exported by the files in the
-# varidic arguments of the function.
-function (clang_cl_library libname kind export)
-  # message(STATUS "Adding clang-cl library with objects: ${ARGN}")
-    add_library("${libname}_config" INTERFACE)
-    if (CLANG_CL_XCC EQUAL 1)
-	add_library("${libname}_base" OBJECT ${ARGN})
-	target_compile_definitions("${libname}_base" PUBLIC "${export}")
-	target_link_libraries("${libname}_base" PUBLIC "${libname}_config")
-	set (ASM_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${libname}.asm")
-	set (ASM_OUTPUT_OBJ "${ASM_OUTPUT}.obj")
-	set (OBJ_FILE_LIST "${CMAKE_CURRENT_BINARY_DIR}/obj_list_${libname}_$<CONFIG>.txt")
-	file (GENERATE OUTPUT "${OBJ_FILE_LIST}" CONTENT "$<JOIN:$<TARGET_OBJECTS:${libname}_base>,\n>")
-	add_custom_command(
-	    OUTPUT
-		"${ASM_OUTPUT}"
-		"${ASM_OUTPUT_OBJ}"
-	    COMMAND
-		    "$<TARGET_FILE_DIR:super_asm_generator>/${NAKED_ASM_GEN_EXEC}"
-		    --output="${ASM_OUTPUT}"
-		    --toolchain="${ZHLGEN_TC}"
-		    --file-list="${OBJ_FILE_LIST}"
-	    COMMAND
-		    nasm -fwin32 -o "${ASM_OUTPUT_OBJ}" "${ASM_OUTPUT}"
-	    DEPENDS
-		$<TARGET_OBJECTS:${libname}_base>
-		${OBJ_FILE_LIST}
-		super_asm_generator
-	)
-	add_library ("${libname}" "${kind}" "${ASM_OUTPUT_OBJ}")
-	target_link_libraries ("${libname}" PRIVATE "${libname}_base")
-    else ()
-	add_library ("${libname}" "${kind}" ${ARGN})
-	target_link_libraries("${libname}" PUBLIC "${libname}_config")
-    endif ()
-endfunction ()
-
-# For every source of ${target}, add an additional define unique to that file
-# that can be used to generate a unique namespace name for all hooks defined
-# in that file. This is used to replace the legacy anonymous namespaces of ZHL,
-# as those are incompatible with a clang-cl build that requires external symbols
-# inside anonymous namespaces.
-#
-# This function should only be invoked once all the sources of the target have
-# been added to it, otherwise some files may end up with missing defines.
-function (generate_hook_unique_namespaces target)
-  get_target_property (srcs ${target} SOURCES)
-  message (STATUS "generate_hook_unique_namespaces: ${target} -> ${srcs}")
-  foreach (src IN LISTS srcs)
-    if (src MATCHES "\\.(cpp|cxx|cc)$")
-      file (RELATIVE_PATH rel "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/${src}")
-      string (MD5 hash "${target}/${rel}")
-      set_property (SOURCE "${src}" APPEND PROPERTY COMPILE_DEFINITIONS ZHL_HOOK_NS_ID=T${hash})
-    endif ()
-  endforeach ()
-endfunction ()
-
-# Define shared names that vary based on whether we are cross-compiling or not
-if (CMAKE_HOST_SYSTEM_NAME MATCHES Linux)
-  if (CMAKE_SYSTEM_NAME MATCHES Windows)
-    set (CLANG_CL_XCC 1)
-    message (STATUS "Cross-compiling from Linux to Windows (assuming clang-cl)")
-    set (WINE_RUNNER "wine")
-    set (ZHLPARSER_EXEC "zhlparser.exe")
-    set (NAKED_ASM_GEN_EXEC "super_asm_generator.exe")
-    set (ZHLGEN_ASM_FILE "${CMAKE_CURRENT_BINARY_DIR}/IsaacRepentance.asm")
-    # linux_to_wine_path("${ZHLGEN_ASM_FILE}" ZHLGEN_ASM_FILE_WINE_PATH)
-    set (ZHLGEN_ASM "--output-asm=\"${ZHLGEN_ASM_FILE}\"")
-    set (ZHLGEN_LIB_FILE "${CMAKE_CURRENT_BINARY_DIR}/IsaacRepentance_stub.cpp")
-    # linux_to_wine_path("${ZHLGEN_LIB_FILE}" ZHLGEN_LIB_FILE_WINE_PATH)
-    set (ZHLGEN_LIB_FLAG "--output-gen-lib=\"${ZHLGEN_LIB_FILE}\"")
-    set (ZHLGEN_STUB_LIBRARY_OBJ "${CMAKE_CURRENT_BINARY_DIR}/IsaacRepentance_stub.obj")
-    # linux_to_wine_path("${CMAKE_SOURCE_DIR}/libs/rapidxml" RAPIDXML_WINE_PATH)
-    # linux_to_wine_path("${CMAKE_SOURCE_DIR}/libs/lua" LUA_WINE_PATH)
-    # linux_to_wine_path("${CMAKE_SOURCE_DIR}/include" ZHLGEN_INCLUDE_DIR_WINE_PATH)
-    # linux_to_wine_path("${ZHLGEN_STUB_LIBRARY_OBJ}" ZHLGEN_STUB_LIBRARY_OBJ_WINE_PATH)
-    # Add libzhl to the include path as it it where we generate the header of
-    # the implementation lib. This avoids the need to convert the path from
-    # Linux to Wine.
-    linux_to_wine_path("${ZHLGEN_LIB_FILE}" ZHLGEN_LIB_FILE_WINE)
-    linux_to_wine_path("${ZHLGEN_STUB_LIBRARY_OBJ}" ZHLGEN_STUB_LIBRARY_OBJ_WINE)
-    set (ZHLGEN_LIB_CMD "--gen-lib-cmd=\"/LD /std:c++17 /I${CMAKE_SOURCE_DIR}/include /I${CMAKE_SOURCE_DIR}/libs/rapidxml /I${CMAKE_SOURCE_DIR}/libs/lua /Fo:${ZHLGEN_STUB_LIBRARY_OBJ} /c ${ZHLGEN_LIB_FILE_WINE}\"")
-    set (IMAGEHLP_NAME imagehlp)
-    if (NOT ZHLGEN_TC)
-      message (FATAL_ERROR "ZHLGEN_TC is unset, compiling the base library for IsaacRepentance.asm is impossible")
-    endif ()
-    # linux_to_wine_path("${ZHLGEN_TC}" ZHLGEN_TC_WINE)
-    set (ZHLGEN_LIB_TC "--gen-lib-tc=\"${ZHLGEN_TC}\"")
-    set (ZHLGEN_STUB_FLAG "--stub-obj=\"${ZHLGEN_STUB_LIBRARY_OBJ_WINE}\"")
-    set (ZHL_ISAAC_REPENTANCE_ASM_OBJ "${CMAKE_CURRENT_BINARY_DIR}/IsaacRepentance.asm.obj")
-  else ()
-    message (FATAL_ERROR "Can only cross-compile from Linux to Windows (cross-compiling from Linux to ${CMAKE_SYSTEM_NAME})")
-  endif ()
-elseif (CMAKE_HOST_SYSTEM_NAME MATCHES Windows)
-  message (STATUS "Building natively on Windows")
-  set (CLANG_CL_XCC 0)
-  set (WINE_RUNNER "")
-  set (ZHLPARSER_EXEC "zhlparser")
-  set (NAKED_ASM_GEN_EXEC "super_asm_generator")
-  set (ZHLGEN_ASM "")
-  set (ZHLGEN_ASM_FILE "")
-  set (ZHLGEN_LIB_FILE "")
-  set (ZHLGEN_LIB_FLAG "")
-  set (ZHLGEN_LIB_CMD "")
-  set (ZHLGEN_LIB_TC "")
-  set (ZHLGEN_STUB_FLAG "")
-  set (ZHL_ISAAC_REPENTANCE_ASM_OBJ "")
-  set (IMAGEHLP_NAME Imagehlp)
-else ()
-  message (FATAL_ERROR "Unknown host system ${CMAKE_HOST_SYSTEM_NAME}")
-endif ()
+include ("cmake/functions.cmake")
+include ("cmake/versions.cmake")
+include ("cmake/cross-compile.cmake")
+include ("cmake/zhlgen.cmake")
 
 set ("CMAKE_CXX_STANDARD" 17)
 set (ISAAC_DIRECTORY "" CACHE PATH "Path to the root directory of the game")
@@ -136,51 +14,24 @@ set (ZHL_LOG_FILE "" CACHE PATH "Path to the file in which logs will be written"
 
 add_executable (super_asm_generator "${CMAKE_SOURCE_DIR}/scripts/naked_asm_generator.cpp")
 
-if (NOT CMAKE_ZHL_VERSION)
-    set (CMAKE_ZHL_VERSION "dev")
-endif ()
-
-if (NOT CMAKE_REPENTOGON_VERSION)
-    set (CMAKE_REPENTOGON_VERSION "dev")
-endif ()
-
-set (VERSION_FILE "${CMAKE_SOURCE_DIR}/version.txt")
-if (EXISTS "${VERSION_FILE}")
-  file (READ "${VERSION_FILE}" VERSION_RAW)
-  string (STRIP "${VERSION_RAW}" VERSION_STRIPPED)
-  string (REPLACE "\n" "_" VERSION_FULL "${VERSION_STRIPPED}")
-else ()
-  set (VERSION_FULL "unknown")
-endif ()
-
-if ("${CMAKE_ZHL_VERSION}" STREQUAL "VERSION_FILE")
-  set (CMAKE_ZHL_VERSION "${VERSION_FULL}")
-endif ()
-
-if ("${CMAKE_REPENTOGON_VERSION}" STREQUAL "VERSION_FILE")
-  set (CMAKE_REPENTOGON_VERSION "${VERSION_FULL}")
-endif ()
-
-message (STATUS "CMAKE_REPENTOGON_VERSION=${CMAKE_REPENTOGON_VERSION}, CMAKE_ZHL_VERSION=${CMAKE_ZHL_VERSION}")
-
 # add_compile_options("$<$<CONFIG:Release>:/Zi>")
 # add_link_options("$<$<CONFIG:Release>:/DEBUG>")
 add_compile_definitions(_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR)
 
 find_package(OpenGL REQUIRED)
 
-include_directories(${CMAKE_SOURCE_DIR}/include 
+include_directories(${CMAKE_SOURCE_DIR}/include
     "${CMAKE_SOURCE_DIR}/libs/LuaJIT/src"
-    "${CMAKE_SOURCE_DIR}/libs/rgon_lua51_extras" 
+    "${CMAKE_SOURCE_DIR}/libs/rgon_lua51_extras"
     "${CMAKE_SOURCE_DIR}/libs/lua-compat-5.3/c-api"
-    "${CMAKE_SOURCE_DIR}/libs/rapidxml" 
-    "${CMAKE_SOURCE_DIR}/libs/rapidjson/include/rapidjson" 
+    "${CMAKE_SOURCE_DIR}/libs/rapidxml"
+    "${CMAKE_SOURCE_DIR}/libs/rapidjson/include/rapidjson"
     "${CMAKE_SOURCE_DIR}/libzhl"
-    "${CMAKE_SOURCE_DIR}/libs/imgui" 
-    "${CMAKE_SOURCE_DIR}/libs/imgui/misc/freetype" 
-    "${CMAKE_SOURCE_DIR}/libs/imgui/backends" 
-    "${CMAKE_SOURCE_DIR}/libs/NaturalSort" 
-    "${CMAKE_SOURCE_DIR}/libs/glad/include" 
+    "${CMAKE_SOURCE_DIR}/libs/imgui"
+    "${CMAKE_SOURCE_DIR}/libs/imgui/misc/freetype"
+    "${CMAKE_SOURCE_DIR}/libs/imgui/backends"
+    "${CMAKE_SOURCE_DIR}/libs/NaturalSort"
+    "${CMAKE_SOURCE_DIR}/libs/glad/include"
     "${CMAKE_SOURCE_DIR}/libs/mINI/src/mini"
     "${CMAKE_SOURCE_DIR}/libs/zydis/include"
     "${CMAKE_SOURCE_DIR}/libs/zydis/dependencies/zycore/include"
@@ -188,7 +39,7 @@ include_directories(${CMAKE_SOURCE_DIR}/include
 
 add_compile_definitions("NOMINMAX")
 
-# Old version of rapidjson does not define this for MSVC, which results in
+# Old versions of rapidjson do not define this for MSVC, which results in
 # build errors.
 if (CLANG_CL_XCC EQUAL 1)
     add_compile_definitions("RAPIDJSON_HAS_CXX11_RVALUE_REFS")
@@ -209,13 +60,6 @@ include_directories ("libs/antlr4/runtime/Cpp/runtime/src")
 
 # General logger
 add_library(logger STATIC ${CMAKE_SOURCE_DIR}/logger/logger.cpp)
-
-if (CLANG_CL_CXX EQUAL 1)
-    add_executable(
-	naked_asm_generator
-	${CMAKE_SOURCE_DIR}/scripts/naked_asm_generator.cpp
-    )
-endif ()
 
 # Parser
 FILE(GLOB PARSER_SRC ${CMAKE_SOURCE_DIR}/libzhlgen/*.cpp)
@@ -241,86 +85,111 @@ add_executable(minilua "${LUAJIT_SOURCE_DIR}/host/minilua.c")
 target_compile_options(minilua PUBLIC ${LJ_FLAGS})
 
 set(DASM_FLAGS -D WIN -D JIT -D FFI -D ENDIAN_LE -D FPU)
-add_custom_command(OUTPUT "${LUAJIT_SOURCE_DIR}/host/buildvm_arch.h" COMMAND minilua ${DASM_DIR}/dynasm.lua ${DASM_FLAGS} -o "${LUAJIT_SOURCE_DIR}/host/buildvm_arch.h" "${LUAJIT_SOURCE_DIR}/vm_x86.dasc" WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}" DEPENDS "${LUAJIT_SOURCE_DIR}/host/buildvm_arch.h" minilua)
+set (LUAJIT_BUILDVM_ARCH_HEADER "${LUAJIT_SOURCE_DIR}/host/buildvm_arch.h")
+translate_path ("${DASM_DIR}/dynasm.lua" LUAJIT_DYNASM_LUA_PATH)
+translate_path ("${LUAJIT_BUILDVM_ARCH_HEADER}" LUAJIT_BUILDVM_ARCH_HEADER_PATH)
+translate_path ("${LUAJIT_SOURCE_DIR}/vm_x86.dasc" LUAJIT_VM_x86_DASC_PATH)
+
+add_custom_command(
+  OUTPUT ${LUAJIT_BUILDVM_ARCH_HEADER}
+  COMMAND
+    ${WINE_RUNNER} $<TARGET_FILE_DIR:minilua>/minilua.exe "${LUAJIT_DYNASM_LUA_PATH}" ${DASM_FLAGS}
+      -o "${LUAJIT_BUILDVM_ARCH_HEADER_PATH}" "${LUAJIT_VM_x86_DASC_PATH}"
+  WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}"
+  DEPENDS minilua
+)
+
+if (CLANG_CL_XCC EQUAL 0)
+  add_custom_command(
+    OUTPUT "${LUAJIT_SOURCE_DIR}/luajit_relver.txt"
+    COMMAND
+      powershell "git show -s --format=%%ct | Out-File -encoding ASCII luajit_relver.txt"
+    WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}"
+)
+else ()
+  add_custom_command(
+    OUTPUT "${LUAJIT_SOURCE_DIR}/luajit_relver.txt"
+    COMMAND
+      git show -s --format=%%ct |& tee luajit_relver.txt
+    WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}"
+  )
+endif ()
+
+translate_path ("${LUAJIT_SOURCE_DIR}/host/genversion.lua" LUAJIT_GENVERSION_LUA_PATH)
+add_custom_command(
+  OUTPUT
+    "${LUAJIT_SOURCE_DIR}/luajit.h"
+  COMMAND
+    ${WINE_RUNNER} $<TARGET_FILE_DIR:minilua>/minilua.exe "${LUAJIT_GENVERSION_LUA_PATH}"
+  WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}"
+  DEPENDS minilua
+)
 
 FILE(GLOB BUILDVM_SRC "${LUAJIT_SOURCE_DIR}/host/buildvm*.c")
-LIST(APPEND BUILDVM_SRC "${LUAJIT_SOURCE_DIR}/host/buildvm_arch.h")
+LIST(APPEND BUILDVM_SRC "${LUAJIT_SOURCE_DIR}/host/buildvm_arch.h"
+  "${LUAJIT_SOURCE_DIR}/luajit.h" "${LUAJIT_SOURCE_DIR}/luajit_relver.txt"
+)
 add_executable(buildvm ${BUILDVM_SRC})
 target_include_directories(buildvm PUBLIC ${LUAJIT_SOURCE_DIR})
 target_compile_definitions(buildvm PRIVATE LUAJIT_ENABLE_LUA52COMPAT)
-add_custom_command(TARGET buildvm PRE_BUILD COMMAND powershell "git show -s --format=%%ct | Out-File -encoding ASCII luajit_relver.txt" WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}")
-add_custom_command(TARGET buildvm PRE_BUILD COMMAND minilua "${LUAJIT_SOURCE_DIR}/host/genversion.lua" WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}" DEPENDS minilua)	
-
 target_compile_options(minilua PUBLIC ${LJ_FLAGS})
 
 FILE(GLOB ALL_LIB "${LUAJIT_SOURCE_DIR}/lib_*.c")
 list(REMOVE_ITEM LUA_SRC "${LUAJIT_SOURCE_DIR}/lib_aux.c" "${LUAJIT_SOURCE_DIR}/lib_init.c")
 
-set(LJ_GEN ${LUAJIT_SOURCE_DIR}/lj_vm.obj ${LUAJIT_SOURCE_DIR}/lj_bcdef.h ${LUAJIT_SOURCE_DIR}/lj_ffdef.h ${LUAJIT_SOURCE_DIR}/lj_libdef.h ${LUAJIT_SOURCE_DIR}/lj_recdef.h ${LUAJIT_SOURCE_DIR}/lj_vmdef.h)
+set (LJ_GEN lj_vm.obj lj_bcdef.h lj_ffdef.h lj_libdef.h lj_recdef.h lj_vmdef.h lj_folddef.h)
+list (TRANSFORM LJ_GEN PREPEND "${LUAJIT_SOURCE_DIR}/")
 set_source_files_properties(${LJ_GEN} PROPERTIES GENERATED TRUE)
 FILE(GLOB LUAJIT_SRC "${LUAJIT_SOURCE_DIR}/lj_*.c" "${LUAJIT_SOURCE_DIR}/lib_*.c" "${CMAKE_SOURCE_DIR}/libs/lua-compat-5.3/c-api/*.c" "${CMAKE_SOURCE_DIR}/libs/lua-compat-5.3/*.c" "${CMAKE_SOURCE_DIR}/libs/rgon_lua51_extras/*.c")
 LIST(REMOVE_ITEM LUAJIT_SRC "${CMAKE_SOURCE_DIR}/libs/lua-compat-5.3/lstrlib.c")
 LIST(APPEND LUAJIT_SRC ${LJ_GEN})
 add_library(Lua5.3.3r SHARED ${LUAJIT_SRC})
+target_include_directories(Lua5.3.3r PRIVATE "${CMAKE_SOURCE_DIR}/libs")
 target_compile_options(Lua5.3.3r PUBLIC "/MD")
 target_compile_definitions(Lua5.3.3r PRIVATE LUA_BUILD_AS_DLL LUA_CORE LUAJIT_ENABLE_LUA52COMPAT)
-add_custom_command(TARGET Lua5.3.3r PRE_BUILD COMMAND buildvm -m peobj -o "${LUAJIT_SOURCE_DIR}/lj_vm.obj" ${ALL_LIB} WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}" DEPENDS buildvm)
-add_custom_command(TARGET Lua5.3.3r PRE_BUILD COMMAND buildvm -m bcdef -o "${LUAJIT_SOURCE_DIR}/lj_bcdef.h" ${ALL_LIB} WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}" DEPENDS buildvm)
-add_custom_command(TARGET Lua5.3.3r PRE_BUILD COMMAND buildvm -m ffdef -o "${LUAJIT_SOURCE_DIR}/lj_ffdef.h" ${ALL_LIB} WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}" DEPENDS buildvm)
-add_custom_command(TARGET Lua5.3.3r PRE_BUILD COMMAND buildvm -m libdef -o "${LUAJIT_SOURCE_DIR}/lj_libdef.h" ${ALL_LIB} WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}" DEPENDS buildvm)
-add_custom_command(TARGET Lua5.3.3r PRE_BUILD COMMAND buildvm -m recdef -o "${LUAJIT_SOURCE_DIR}/lj_recdef.h" ${ALL_LIB} WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}" DEPENDS buildvm)
-add_custom_command(TARGET Lua5.3.3r PRE_BUILD COMMAND buildvm -m vmdef -o "${LUAJIT_SOURCE_DIR}/lj_vmdef.h" ${ALL_LIB} WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}" DEPENDS buildvm)
-add_custom_command(TARGET Lua5.3.3r PRE_BUILD COMMAND buildvm -m folddef -o "${LUAJIT_SOURCE_DIR}/lj_folddef.h" "${LUAJIT_SOURCE_DIR}/lj_opt_fold.c" WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}" DEPENDS buildvm)
 
-set (ZHL_ISAAC_REPENTANCE_ITF_BASENAME "IsaacRepentance.h")
-set (ZHL_ISAAC_REPENTANCE_ITF "${CMAKE_SOURCE_DIR}/libzhl/${ZHL_ISAAC_REPENTANCE_ITF_BASENAME}")
-set (ZHL_ISAAC_REPENTANCE_IMPL "${CMAKE_SOURCE_DIR}/libzhl/IsaacRepentance.cpp")
+include ("cmake/buildvm-files.cmake")
 
 # IsaacRepentance.h/.cpp
 FILE(GLOB ZHL_FILES ${CMAKE_SOURCE_DIR}/libzhl/functions/*.zhl)
 LIST(APPEND ZHL_FILES ${CMAKE_SOURCE_DIR}/libzhl/functions/ExtraTypes)
 
-if (CLANG_CL_XCC EQUAL 1)
-  add_custom_command(
-      OUTPUT
-	  "${ZHL_ISAAC_REPENTANCE_IMPL}"
-	  "${ZHLGEN_ASM_FILE}"
-	  "${ZHL_ISAAC_REPENTANCE_ASM_OBJ}"
-      COMMAND
-	  ${WINE_RUNNER} "$<TARGET_FILE_DIR:zhlparser>/${ZHLPARSER_EXEC}"
-	      --output-header="${ZHL_ISAAC_REPENTANCE_ITF}"
-	      --output-header-base="IsaacRepentance.h"
-	      --output-impl="${ZHL_ISAAC_REPENTANCE_IMPL}"
-	      --output-hooks="${CMAKE_SOURCE_DIR}/libzhl/hooks.json"
-	      "${ZHLGEN_ASM}"
-	      "${ZHLGEN_LIB_FLAG}"
-	      "${ZHLGEN_LIB_CMD}"
-	      "${ZHLGEN_LIB_TC}"
-	      "${ZHLGEN_STUB_FLAG}"
-	      --folder="${CMAKE_SOURCE_DIR}/libzhl/functions"
-	      --file="${CMAKE_SOURCE_DIR}/libzhl/functions/ExtraTypes"
-      COMMAND
-	  nasm -f win32 -o "${ZHL_ISAAC_REPENTANCE_ASM_OBJ}" "${ZHLGEN_ASM_FILE}"
-      WORKING_DIRECTORY
-	  "${CMAKE_SOURCE_DIR}/libzhlgen"
-      DEPENDS
-	  ${ZHL_FILES}
-	  zhlparser
-  )
-endif ()
-set_source_files_properties(${ZHL_ISAAC_REPENTANCE_IMPL} PROPERTIES SYMBOLIC TRUE)
+add_custom_command(
+  OUTPUT
+    "${ZHLGEN_ISAAC_REPENTANCE_IMPL}"
+    "${ZHLGEN_ISAAC_REPENTANCE_ASM}"
+    "${ZHLGEN_ISAAC_REPENTANCE_ASM_OBJ}"
+  COMMAND
+    ${WINE_RUNNER} "$<TARGET_FILE_DIR:zhlparser>/zhlparser.exe"
+      --output-header="${ZHLGEN_ISAAC_REPENTANCE_ITF_FILE_PATH}"
+      --output-header-base="IsaacRepentance.h"
+      --output-impl="${ZHLGEN_ISAAC_REPENTANCE_IMPL_FILE_PATH}"
+      --output-hooks="${ZHLGEN_HOOKS_JSON_PATH}"
+      --output-asm="${ZHLGEN_ISAAC_REPENTANCE_ASM_FILE_PATH}"
+      --output-gen-lib="${ZHLGEN_STUB_FILE_PATH}"
+      --gen-lib-cmd="/LD /std:c++${CMAKE_CXX_STANDARD} /I${ZHLGEN_TOP_LEVEL_INCLUDE_PATH} /I${ZHLGEN_LIBZHL_INCLUDE_PATH} /I${ZHLGEN_RAPIDXML_INCLUDE_PATH} /I${ZHLGEN_LUA_INCLUDE_PATH} /Fo:${ZHLGEN_STUB_OBJ_PATH} /c ${ZHLGEN_STUB_FILE_PATH}"
+      --gen-lib-tc="${ZHLGEN_TC_PATH}"
+      --stub-obj="${ZHLGEN_STUB_OBJ_PATH}"
+      --folder="${ZHLGEN_FUNCTIONS_PATH}"
+      --file="${ZHLGEN_EXTRA_TYPES_PATH}"
+  COMMAND
+    # No need to perform path conversions here, because nasm can run in its native
+    # environment, unlike the parser, minilua or buildvm which are all cross-compiled.
+    ${NASM_RUNNER} -f win32 -o "${ZHLGEN_ISAAC_REPENTANCE_ASM_OBJ}" "${ZHLGEN_ISAAC_REPENTANCE_ASM}"
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/libzhlgen"
+  DEPENDS
+    ${ZHL_FILES}
+    zhlparser
+)
+set_source_files_properties(${ZHLGEN_ISAAC_REPENTANCE_IMPL} PROPERTIES SYMBOLIC TRUE)
 
 # ZHL
-FILE(GLOB ZHL_SRC ${CMAKE_SOURCE_DIR}/libzhl/*.cpp ${CMAKE_SOURCE_DIR}/libzhl/*.h)
-LIST(REMOVE_ITEM ZHL_SRC "${ZHLGEN_LIB_FILE}")
-LIST(APPEND ZHL_SRC "${ZHL_ISAAC_REPENTANCE_IMPL}" ${CMAKE_SOURCE_DIR}/libs/glad/src/glad.c)
-if (CLANG_CL_XCC EQUAL 1)
-    message (STATUS "Appending some stuff")
-    LIST (APPEND ZHL_SRC "${ZHL_ISAAC_REPENTANCE_IMPL}" "${ZHL_ISAAC_REPENTANCE_ASM_OBJ}")
-endif ()
+file(GLOB ZHL_SRC ${CMAKE_SOURCE_DIR}/libzhl/*.cpp ${CMAKE_SOURCE_DIR}/libzhl/*.h)
+list(REMOVE_ITEM ZHL_SRC "${ZHLGEN_LIB_FILE}")
+list(APPEND ZHL_SRC "${ZHLGEN_ISAAC_REPENTANCE_IMPL}" ${CMAKE_SOURCE_DIR}/libs/glad/src/glad.c "${ZHLGEN_ISAAC_REPENTANCE_ASM_OBJ}")
 add_compile_definitions(GLAD_GLAPI_EXPORT GLAD_GLAPI_EXPORT_BUILD)
 clang_cl_library(libzhl SHARED libzhl_EXPORTS ${ZHL_SRC})
-target_sources(libzhl PRIVATE "${ZHL_ISAAC_REPENTANCE_ASM_OBJ}")
+target_sources(libzhl PRIVATE "${ZHLGEN_ISAAC_REPENTANCE_ASM_OBJ}")
 target_compile_options(libzhl_config INTERFACE "/MD" "/wd4251" "/wd4996" "/FI${CMAKE_SOURCE_DIR}/libs/rgon_lua51_extras/extras.h")
 target_compile_options(libzhl_config INTERFACE "/EHs")
 target_compile_definitions(libzhl_config INTERFACE CMAKE_ZHL_VERSION="${CMAKE_ZHL_VERSION}")
