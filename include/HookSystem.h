@@ -47,14 +47,6 @@ public:
 
 //=================================================================================================
 
-#if LIBZHL_COMPILER == LIBZHL_MSVC
-#  define HOOK_SYSTEM_DECLARE_SUPER static void* internalSuper = 0;
-#  define HOOK_SYSTEM_BEGIN_NAMESPACE(_id) namespace { namespace Hook_##_id
-#  define HOOK_SYSTEM_END_NAMESPACE }
-#  define HOOK_SYSTEM_NAMESPACE(_id) Hook_##_id
-#  define HOOK_SYSTEM_SUPER_DEF_CONV(_id, _type, _conv) auto __declspec(naked) _conv HOOK_SYSTEM_NAMESPACE(_id) :: wrapper::super _type {__asm jmp internalSuper}
-#  define HOOK_SYSTEM_SUPER_DEF(_id, _type) auto __declspec(naked) HOOK_SYSTEM_NAMESPACE(_id) :: wrapper::super _type {__asm jmp internalSuper}
-#else
 /* Do not expand anything for super. We insert the symbol as UNDEF in the object
  * file and subsequently parse the symbol table to generate assembly for it.
  */
@@ -69,7 +61,6 @@ public:
 #  define HOOK_SYSTEM_BEGIN_NAMESPACE(_id) namespace HOOK_SYSTEM_NS_CAT(Hook, ZHL_HOOK_NS_ID, _id)
 #  define HOOK_SYSTEM_END_NAMESPACE
 #  define HOOK_SYSTEM_NAMESPACE(_id) HOOK_SYSTEM_NS_CAT(Hook, ZHL_HOOK_NS_ID, _id)
-#endif
 
 #define _DEFINE_METHOD_HOOK1(_id, _classname, _name, _priority, _type, _conv) \
 	HOOK_SYSTEM_BEGIN_NAMESPACE(_id) { \
