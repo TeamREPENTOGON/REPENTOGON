@@ -24,44 +24,39 @@ endfunction ()
 # The generated library will contain an additional assembly file that contains
 # the implementation of super() for every hook exported by the files in the
 # varidic arguments of the function.
-function (clang_cl_library libname kind export)
+function (hook_library libname kind export)
   # message(STATUS "Adding clang-cl library with objects: ${ARGN}")
   add_library("${libname}_config" INTERFACE)
-  if (CLANG_CL_XCC EQUAL 1)
-    add_library("${libname}_base" OBJECT ${ARGN})
-    target_compile_definitions("${libname}_base" PUBLIC "${export}")
-    target_link_libraries("${libname}_base" PUBLIC "${libname}_config")
+  add_library("${libname}_base" OBJECT ${ARGN})
+  target_compile_definitions("${libname}_base" PUBLIC "${export}")
+  target_link_libraries("${libname}_base" PUBLIC "${libname}_config")
 
-    set (ASM_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${libname}.asm")
-    set (ASM_OUTPUT_OBJ "${ASM_OUTPUT}.obj")
-    translate_path ("${ASM_OUTPUT}" ASM_OUTPUT_PATH)
-    translate_path ("${ASM_OUTPUT_OBJ}" ASM_OUTPUT_OBJ_PATH)
+  set (ASM_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${libname}.asm")
+  set (ASM_OUTPUT_OBJ "${ASM_OUTPUT}.obj")
+  translate_path ("${ASM_OUTPUT}" ASM_OUTPUT_PATH)
+  translate_path ("${ASM_OUTPUT_OBJ}" ASM_OUTPUT_OBJ_PATH)
 
-    set (OBJ_FILE_LIST "${CMAKE_CURRENT_BINARY_DIR}/obj_list_${libname}_$<CONFIG>.txt")
-    translate_path ("${OBJ_FILE_LIST}" OBJ_FILE_LIST_PATH)
-    file (GENERATE OUTPUT "${OBJ_FILE_LIST}" CONTENT "$<JOIN:$<TARGET_OBJECTS:${libname}_base>,\n>")
-    add_custom_command(
-      OUTPUT
-	"${ASM_OUTPUT}"
-	"${ASM_OUTPUT_OBJ}"
-      COMMAND
-	"$<TARGET_FILE_DIR:super_asm_generator>/super_asm_generator.exe"
-	  --output="${ASM_OUTPUT_PATH}"
-	  --toolchain="${ZHLGEN_TC_PATH}"
-	  --file-list="${OBJ_FILE_LIST_PATH}"
-      COMMAND
-        ${NASM_RUNNER} -fwin32 -o "${ASM_OUTPUT_OBJ}" "${ASM_OUTPUT}"
-      DEPENDS
-	$<TARGET_OBJECTS:${libname}_base>
-	${OBJ_FILE_LIST}
-	super_asm_generator
-    )
-    add_library ("${libname}" "${kind}" "${ASM_OUTPUT_OBJ}")
-    target_link_libraries ("${libname}" PRIVATE "${libname}_base")
-  else ()
-    add_library ("${libname}" "${kind}" ${ARGN})
-    target_link_libraries("${libname}" PUBLIC "${libname}_config")
-  endif ()
+  set (OBJ_FILE_LIST "${CMAKE_CURRENT_BINARY_DIR}/obj_list_${libname}_$<CONFIG>.txt")
+  translate_path ("${OBJ_FILE_LIST}" OBJ_FILE_LIST_PATH)
+  file (GENERATE OUTPUT "${OBJ_FILE_LIST}" CONTENT "$<JOIN:$<TARGET_OBJECTS:${libname}_base>,\n>")
+  add_custom_command(
+    OUTPUT
+      "${ASM_OUTPUT}"
+      "${ASM_OUTPUT_OBJ}"
+    COMMAND
+      "$<TARGET_FILE_DIR:super_asm_generator>/super_asm_generator.exe"
+        --output="${ASM_OUTPUT_PATH}"
+        --toolchain="${ZHLGEN_TC_PATH}"
+        --file-list="${OBJ_FILE_LIST_PATH}"
+    COMMAND
+      ${NASM_RUNNER} -fwin32 -o "${ASM_OUTPUT_OBJ}" "${ASM_OUTPUT}"
+    DEPENDS
+      $<TARGET_OBJECTS:${libname}_base>
+      ${OBJ_FILE_LIST}
+      super_asm_generator
+  )
+  add_library ("${libname}" "${kind}" "${ASM_OUTPUT_OBJ}")
+  target_link_libraries ("${libname}" PRIVATE "${libname}_base")
 endfunction ()
 
 # For every source of ${target}, add an additional define unique to that file
