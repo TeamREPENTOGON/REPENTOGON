@@ -1296,7 +1296,12 @@ HOOK_STATIC(Level, read_room_config, (GameStateRoomConfig* room, std_deque_RoomC
 		return restoredRoom;
 	}
 
-	return super(room, deque);
+	// Restoring rooms should never be subject to the stage override.
+	GetData().ignoreStageOverride = true;
+	RoomConfig_Room* restoredRoom = super(room, deque);
+	GetData().ignoreStageOverride = false;
+
+	return restoredRoom;
 }
 
 #pragma endregion
