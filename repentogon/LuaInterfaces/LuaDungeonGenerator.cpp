@@ -728,6 +728,20 @@ void DungeonGenerator::Reset() {
 	}
 }
 
+// Vanilla generation always populates the Doors array with the appropriate indices
+// based on the shape, regardless of if doors are actually present or even allowed.
+// For more restrictive doors, setting AllowedDoors is sufficient.
+static void PopulateDoorsArray(RoomDescriptor* room_desc) {
+	for (int slot = 0; slot < NUM_DOOR_SLOTS; slot++) {
+		if (room_desc->Data != nullptr) {
+			DoorSourceTarget target = GetDoorSourceTarget(room_desc->GridIndex, room_desc->Data->Shape, slot, false);
+			room_desc->Doors[slot] = target.IsValid() ? target.GetTargetIdx() : -1;
+		} else {
+			room_desc->Doors[slot] = -1;
+		}
+	}
+}
+
 bool DungeonGenerator::PlaceRoomsInFloor() {
     this->SanitizeRoomDoors();
 
@@ -749,16 +763,7 @@ bool DungeonGenerator::PlaceRoomsInFloor() {
         LevelGenerator_Room& room = this->level_generator._rooms[i];
         if (i >= g_Game->_nbRooms) break;
         RoomDescriptor* d = &g_Game->_gridRooms[i];
-        for (int s = 0; s < NUM_DOOR_SLOTS; s++) {
-            if ((room._doors & (1 << s)) != 0) {
-                if (d->Data != nullptr) {
-                    DoorSourceTarget target = GetDoorSourceTarget(d->GridIndex, d->Data->Shape, s, false);
-                    d->Doors[s] = target.IsValid() ? target.GetTargetIdx() : -1;
-                }
-            } else {
-                d->Doors[s] = -1;
-            }
-        }
+		PopulateDoorsArray(d);
         d->AllowedDoors = room._doors;
     }
 
@@ -823,23 +828,11 @@ bool DungeonGenerator::Generate() {
         std::unordered_set<RoomDescriptor*> seen;
         for (int g = 0; g < 169; g++) {
             RoomDescriptor* d = this->level->GetRoomByIdx(g, dimension);
-            if (d != nullptr && d->Data != nullptr && seen.insert(d).second) {
-                for (int s = 0; s < NUM_DOOR_SLOTS; s++) {
-                    if ((d->AllowedDoors & (1 << s)) != 0) {
-                        DoorSourceTarget target = GetDoorSourceTarget(d->GridIndex, d->Data->Shape, s, false);
-                        if (target.IsValid()) {
-                            d->Doors[s] = target.GetTargetIdx();
-                        } else {
-                            d->Doors[s] = -1;
-                        }
-                    } else {
-                        d->Doors[s] = -1;
-                    }
-                }
+            if (d != nullptr && seen.insert(d).second) {
+				PopulateDoorsArray(d);
             }
         }
     };
-
     link_dimension_doors(1);
     link_dimension_doors(2);
 
@@ -962,7 +955,10 @@ MOD_EXPORT DungeonGeneratorRoom* L_DungeonGenerator_PlaceRandomRoom(DungeonGener
 
 	if (subtype == -2) {
 		// Subtype was not specified. Pick appropriate default per room type.
-		if (roomType == ROOM_SHOP) {
+		if (maxVariant > -1) {
+			// A specific variant range is being picked from, so disregard subtype by default.
+			subtype = -1;
+		} else if (roomType == ROOM_SHOP) {
 			subtype = greedModeRoom ? -1 : RollShopSubType(*generator->rng);
 		} else if (roomType == ROOM_TREASURE) {
 			subtype = RollTreasureRoomSubType(*generator->rng);

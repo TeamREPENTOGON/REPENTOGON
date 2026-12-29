@@ -107,12 +107,8 @@ DungeonGeneratorMT = {
             maxDifficulty = -1
         elseif not minDifficulty or not maxDifficulty then
             ffichecks.argerror(optidx, "MaxDifficulty and MinDifficulty must both be specified, if either are.")
-        else
-            CheckInteger_PlaceRandomRoom(minDifficulty, "MinDifficulty")
-            CheckInteger_PlaceRandomRoom(maxDifficulty, "MaxDifficulty")
-            if maxDifficulty < minDifficulty or minDifficulty < 0 or maxDifficulty < 0 then
-                ffichecks.argerror(optidx, string.format("invalid MinDifficulty~MaxDifficulty range (%d~%d)", minDifficulty, maxDifficulty))
-            end
+        elseif maxDifficulty < minDifficulty or minDifficulty < 0 or maxDifficulty < 0 then
+            ffichecks.argerror(optidx, string.format("invalid MinDifficulty~MaxDifficulty range (%d~%d)", minDifficulty, maxDifficulty))
         end
 
         local doors = ExtractOption(opt, "Doors", -1)
