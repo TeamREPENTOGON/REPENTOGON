@@ -188,8 +188,8 @@ static bool ParseArgs(char** text, SymbolName& name) {
   return true;
 }
 
-bool SymbolNameReader::ReadSymbolName(const char* mangledName, const char* text,
-				      SymbolName& symbol) {
+SymbolNameRead SymbolNameReader::ReadSymbolName(const char* mangledName, const char* text,
+						SymbolName& symbol) {
     symbol._mangledName = mangledName;
     symbol._raw = text;
 
@@ -198,29 +198,29 @@ bool SymbolNameReader::ReadSymbolName(const char* mangledName, const char* text,
     strcpy(raw, text);
 
     if (!ParseVisibility(&raw, symbol)) {
-	return false;
+	return SYMBOL_READ_ERR;
     }
 
     if (!ParseQualifier(&raw, symbol)) {
-	return false;
+	return SYMBOL_READ_ERR;
     }
 
     if (!ParseReturnType(&raw, symbol)) {
-	return false;
+	return SYMBOL_READ_NOT_FUNCTION;
     }
 
     if (!ParseCallingConvention(&raw, symbol)) {
-	return false;
+	return SYMBOL_READ_ERR;
     }
 
     if (!ParseName(&raw, symbol)) {
-	return false;
+	return SYMBOL_READ_ERR;
     }
 
     if (!ParseArgs(&raw, symbol)) {
-	return false;
+	return SYMBOL_READ_ERR;
     }
 
     free(orig);
-    return true;
+    return SYMBOL_READ_OK;
 }

@@ -2011,10 +2011,21 @@ void CodeEmitter::_ExtractMangledNames(std::string const& s) {
 	    }
 
 	    SymbolName symbol;
-	    if (!SymbolNameReader::ReadSymbolName(mangled.c_str(), demangled.c_str(),
-						  symbol)) {
+	    SymbolNameRead result = SymbolNameReader::ReadSymbolName(
+		mangled.c_str(), demangled.c_str(), symbol);
+	    switch (result) {
+	    case SYMBOL_READ_ERR:
 		fprintf(stderr, "Error while processing %s\n", ptr);
 		error = true;
+		break;
+
+	    case SYMBOL_READ_NOT_FUNCTION:
+		fprintf(stderr, "Warning: %s is not a function\n", ptr);
+		ptr = current + 1;
+		continue;
+
+	    default:
+		break;
 	    }
 
 	    printf("Mapping: '%s' => '%s'\n", symbol._mangledName.c_str(), symbol._name.c_str());
