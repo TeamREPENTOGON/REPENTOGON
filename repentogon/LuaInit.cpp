@@ -2,6 +2,7 @@
 #include <chrono>
 
 #include <lua.hpp>
+#include "compat-5.3.h"
 
 #include "IsaacRepentance.h"
 #include "LuaCore.h"

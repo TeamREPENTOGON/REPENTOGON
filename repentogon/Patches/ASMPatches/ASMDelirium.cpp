@@ -6,6 +6,7 @@
 #include "ASMDelirium.h"
 #include "../../LuaClasses.h"
 #include "../../REPENTOGONDelirium.h"
+#include "compat-5.3.h"
 
 
 namespace delirium {

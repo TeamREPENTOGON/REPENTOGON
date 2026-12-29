@@ -20,6 +20,8 @@
 #include "../Utils/ShaderUtils.h"
 #include "../LuaClasses.h"
 
+#include "compat-5.3.h"
+
 using LuaRender::LuaImage;
 
 LuaRender::ContextQueue LuaRender::RenderContextQueue;

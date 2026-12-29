@@ -7,6 +7,7 @@
 #include "../../LuaInit.h"
 #include "Log.h"
 #include "../../LuaClasses.h"
+#include "compat-5.3.h"
 
 // Refresh the HistoryHUD at the start of a new room if player has smelted Modeling Clay or Error trinkets.
 // Note: Not needed anymore if we update to v1.9.7.13 or later.

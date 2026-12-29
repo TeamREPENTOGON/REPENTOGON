@@ -82,10 +82,12 @@ LUA_API int luaopen_coroutine(lua_State* L) {
     return 1;
 }
 
+int luaopen_compat53_utf8(lua_State*);
 LUA_API int luaopen_utf8(lua_State* L) {
     return luaopen_compat53_utf8(L);
 }
 
+int luaopen_compat53_string(lua_State*);
 LUA_API int luaopen_string_pack(lua_State* L) {
     return luaopen_compat53_string(L);
 }

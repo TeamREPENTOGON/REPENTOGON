@@ -15,6 +15,7 @@
 #include "../XMLPlayerExtras.h"
 #include "../EntityConfigEx.h"
 #include "../../LuaInterfaces/CustomCallbacks.h"
+#include "compat-5.3.h"
 
 static inline void* get_sig_address(const char* signature, const char* location, const char* callbackName)
 {

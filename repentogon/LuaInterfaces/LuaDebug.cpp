@@ -6,6 +6,7 @@
 #include "IsaacRepentance.h"
 #include "LuaCore.h"
 #include "Signature.h"
+#include "extras.h"
 
 namespace Debug {
 	LUA_FUNCTION(GetSignature) {

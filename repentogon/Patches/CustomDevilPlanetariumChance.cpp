@@ -4,6 +4,7 @@
 #include "HookSystem.h"
 #include "LuaCore.h"
 #include "../LuaInit.h"
+#include "compat-5.3.h"
 
 extern std::bitset<500> CallbackState;
 

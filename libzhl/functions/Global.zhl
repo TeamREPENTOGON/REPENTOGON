@@ -25,6 +25,7 @@
 #include <optional>
 #include <rttidata.h>
 #include <lua.hpp>
+#include "compat-5.3.h"
 #undef LoadImage
 
 using namespace rapidxml;

@@ -1,4 +1,5 @@
 #include <lua.hpp>
+#include "compat-5.3.h"
 #include <optional>
 #include <cstring>
 

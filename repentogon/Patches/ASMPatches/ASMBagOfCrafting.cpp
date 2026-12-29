@@ -8,6 +8,7 @@
 #include "../../LuaClasses.h"
 #include "HookSystem.h"
 #include "../EntityConfigEx.h"
+#include "compat-5.3.h"
 
 bool __stdcall CanPickupBePickedUp(Entity_Pickup* pickup, const bool ignorePrice, const bool boomerang, const int meleeVariant) {
 	if (EntityConfigEx::EntityEx* ex = EntityConfigEx::GetEntityEx(pickup->_type, pickup->_variant, pickup->_subtype)) {

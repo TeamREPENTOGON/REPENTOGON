@@ -50,7 +50,7 @@ HOOK_METHOD(Backdrop, render_black_outside_rect, (Vector* param_1, Vector* param
 }
 
 // Seemingly only used to enable the sandstorm effect
-HOOK_METHOD(Level, IsAshpitStageID, () -> bool) {
+HOOK_METHOD_CONV(Level, IsAshpitStageID, () -> bool, __stdcall) {
 	if (g_Game->GetDimension() != DIMENSION_DEATH_CERTIFICATE) {
 		if (auto* stage = StageManager::GetCurrentCustomStage()) {
 			return stage->HasDustStorm();

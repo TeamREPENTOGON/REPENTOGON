@@ -8,6 +8,7 @@
 #include "LuaCore.h"
 #include "../LuaInterfaces/_Internals.h"
 #include "../LuaInterfaces/CustomCallbacks.h"
+#include "compat-5.3.h"
 
 namespace EntityManager::Data
 {

@@ -939,7 +939,7 @@ static bool ReadDB(const std::string& filePath, uint32_t gameChecksum, RestoreRo
 		return false;
 	}
 
-	if (auto& json_customstage = LogUtility::Json::ReadStringMember(doc, "CustomStage", logContext, true))
+	if (auto const& json_customstage = LogUtility::Json::ReadStringMember(doc, "CustomStage", logContext, true))
 	{
 		if (auto* customStage = StageManager::GetStageByName(json_customstage.value()))
 		{

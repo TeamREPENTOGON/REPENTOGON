@@ -75,7 +75,8 @@ extern "C" {
 	}
 
 	__declspec(dllexport) void L_Sprite_LoadRGON(ANM2* sprite, const char* path, bool loadGraphics) {
-		sprite->Load(REPENTOGON::GetRGONGfxAbsolutePath(path), loadGraphics);
+		std::string&& abspath = REPENTOGON::GetRGONGfxAbsolutePath(path);
+		sprite->Load(abspath, loadGraphics);
 	}
 
 	__declspec(dllexport) void L_Sprite_LoadGraphics(ANM2* sprite) {

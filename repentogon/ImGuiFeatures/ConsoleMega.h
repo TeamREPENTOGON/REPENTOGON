@@ -1,4 +1,5 @@
 #pragma once
+#include "compat-5.3.h"
 #include "imgui.h"
 #include "ImGuiEx.h"
 #include "../Patches/XMLData.h"
