@@ -122,7 +122,7 @@ add_custom_command(
   COMMAND
     ${WINE_RUNNER} $<TARGET_FILE_DIR:minilua>/minilua.exe "${LUAJIT_GENVERSION_LUA_PATH}"
   WORKING_DIRECTORY "${LUAJIT_SOURCE_DIR}"
-  DEPENDS minilua
+  DEPENDS minilua "${LUAJIT_SOURCE_DIR}/luajit_relver.txt"
 )
 
 FILE(GLOB BUILDVM_SRC "${LUAJIT_SOURCE_DIR}/host/buildvm*.c")

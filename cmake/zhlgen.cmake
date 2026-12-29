@@ -25,5 +25,9 @@ translate_path ("${ZHLGEN_ISAAC_REPENTANCE_IMPL}" ZHLGEN_ISAAC_REPENTANCE_IMPL_F
 translate_path ("${CMAKE_SOURCE_DIR}/libzhl/functions" ZHLGEN_FUNCTIONS_PATH)
 translate_path ("${CMAKE_SOURCE_DIR}/libzhl/functions/ExtraTypes" ZHLGEN_EXTRA_TYPES_PATH)
 translate_path ("${CMAKE_SOURCE_DIR}/libzhl/hooks.json" ZHLGEN_HOOKS_JSON_PATH)
+
+if (NOT DEFINED ZHLGEN_TC)
+  message (FATAL_ERROR "ZHLGEN_TC needs to be defined and needs to point to the toolchain to use to compile the binaries")
+ endif ()
 translate_path ("${ZHLGEN_TC}" ZHLGEN_TC_PATH)
 translate_path ("${CMAKE_SOURCE_DIR}/libs/lua-compat-5.3/c-api" ZHLGEN_LUACOMPAT_C_API_INCLUDE_PATH)

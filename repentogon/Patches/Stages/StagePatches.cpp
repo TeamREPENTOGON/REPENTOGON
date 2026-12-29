@@ -12,7 +12,6 @@
 extern uint32_t hookedbackdroptype;
 
 namespace StagePatches {
-namespace {
 
 // Allow customs stages to disable the knife piece / ascent quests.
 // TODO: Consider separating the secret exit stuff
@@ -514,8 +513,6 @@ void ASMPatchSetStageAlt() {
 	patch.AddBytes(ByteBuffer().AddByte('\x90', 6));
 	sASMPatcher.FlatPatch(addr, &patch, true);
 }
-
-}  // namespace
 
 void ApplyPatches() {
 	ASMPatchFXLayersInit();

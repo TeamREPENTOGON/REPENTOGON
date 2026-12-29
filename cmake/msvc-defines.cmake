@@ -8,3 +8,7 @@ elseif (NOT EXISTS "${NASM_RUNNER}")
 endif ()
 
 set (IMAGEHLP_NAME "Imagehlp")
+
+if (NOT DEFINED ZHLGEN_TC)
+  get_filename_component (ZHLGEN_TC "${CMAKE_CXX_COMPILER}" DIRECTORY)
+endif ()
