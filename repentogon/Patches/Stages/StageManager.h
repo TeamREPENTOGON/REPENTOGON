@@ -76,13 +76,11 @@ public:
 		if (stageId >= NUM_STB) {
 			// Custom Stage
 			int baseStage = std::atoi(xmlData["basestage"].c_str());
-			if (baseStage <= STB_SPECIAL_ROOMS || (baseStage >= STB_UNUSED1 && baseStage <= STB_ULTRA_GREED) || baseStage >= NUM_STB) {
+			if (baseStage < STB_SPECIAL_ROOMS || (baseStage >= STB_UNUSED1 && baseStage <= STB_ULTRA_GREED) || baseStage >= NUM_STB) {
 				g_Game->GetConsole()->PrintError("stages.xml ERROR: Invalid basestage " + std::to_string(baseStage) + " defined for custom stage: " + xmlData["name"]);
-				baseStage = 1;
-				_hidden = true;
-			} else {
-				_hidden = xmlData["hidden"] == "true";
+				baseStage = 0;
 			}
+			_hidden = xmlData["hidden"] == "true" || baseStage == 0;
 			baseXmlData = XMLStuff.StageData->GetNodeById(baseStage);
 			_baseStageId = baseStage;
 
@@ -121,16 +119,7 @@ public:
 				_mode = 1;  // Greed mode only
 			}
 
-			for (ModEntry* mod : g_Manager->GetModManager()->_mods) {
-				std::string modid = mod->GetId() ? mod->GetId() : "";
-				if (modid.empty()) {
-					modid = mod->GetDir();
-				}
-				if (modid == xmlData["sourceid"]) {
-					_mod = mod;
-					break;
-				}
-			}
+			_mod = GetModByXMLDataID(xmlData["sourceid"]);
 		} else {
 			// Vanilla Stage
 			if (s_VanillaStageAchievements.count(stageId)) {
@@ -307,7 +296,7 @@ public:
 	}
 
 	inline bool CanSpawnNaturally() const {
-		if (_hidden) {
+		if (_hidden || _levelStage <= 0) {
 			return false;
 		}
 

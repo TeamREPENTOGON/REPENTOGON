@@ -191,6 +191,9 @@ HOOK_METHOD(Level, SetNextStage, () -> void) {
 
 void StageConfig::GotoStage(bool second) const {
 	int levelStage = GetLevelStage(second, g_Game->IsGreedMode());
+	if (levelStage <= 0) {
+		return;
+	}
 	int stageType = GetStageType();
 	if (IsCustom()) {
 		s_SettingCustomStage = GetStageId();
@@ -206,27 +209,28 @@ void StageConfig::GotoStage(bool second) const {
 void ProcessLevelSelectCallbackResult(lua_State* L, lua::LuaResults& results, int& levelStageOut, int& stageTypeOut, uint32_t& customStageOut) {
 	if (!results && lua_istable(L, -1)) {
 		lua_getfield(L, -1, "StageID");
-		uint32_t stageID = (uint32_t)lua_tointeger(L, -1);
+		int stageID = lua_isnoneornil(L, -1) ? -1 : (int)lua_tointeger(L, -1);
 		lua_pop(L, 1);
 
-		if (stageID > 0) {
+		if (stageID >= 0) {
 			// New StageID+Floor# format, supports custom stages.
+			if (stageID > 0) {
+				lua_getfield(L, -1, "Floor");
+				int floor = (int)lua_tointeger(L, -1);
+				lua_pop(L, 1);
 
-			lua_getfield(L, -1, "Floor");
-			int floor = (int)lua_tointeger(L, -1);
-			lua_pop(L, 1);
-
-			if (StageConfig* stage = GetStage(stageID)) {
-				levelStageOut = stage->GetLevelStage(floor >= 2);
-				stageTypeOut = stage->GetStageType();
-				if (stage->IsCustom()) {
-					customStageOut = stageID;
-				} else {
-					customStageOut = 0;
+				if (StageConfig* stage = GetStage(stageID); stage && stage->GetBaseStageId() > 0) {
+					levelStageOut = stage->GetLevelStage(floor >= 2);
+					stageTypeOut = stage->GetStageType();
+					if (stage->IsCustom()) {
+						customStageOut = stageID;
+					} else {
+						customStageOut = 0;
+					}
+					return;
 				}
-				return;
 			}
-			g_Game->GetConsole()->PrintError(REPENTOGON::StringFormat("MC_PRE_LEVEL_SELECT: Invalid return value, %u is not a valid Stage ID!\n", stageID));
+			g_Game->GetConsole()->PrintError(REPENTOGON::StringFormat("MC_PRE_LEVEL_SELECT: Invalid return value, %u is not a valid, accessible StageID!\n", stageID));
 			return;
 		}
 		
