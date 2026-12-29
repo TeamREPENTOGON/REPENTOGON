@@ -515,6 +515,47 @@ void ASMPatchSetStageAlt() {
 	sASMPatcher.FlatPatch(addr, &patch, true);
 }
 
+static bool __stdcall AllowHarbingers(int levelStage, int stageType) {
+	if (levelStage == STAGE1_1 || levelStage == STAGE2_1 || levelStage == STAGE3_1 || levelStage == STAGE4_1) {
+		int stageID = RoomConfig::GetStageID(levelStage, stageType, -1);
+		if (StageManager::GetCurrentOverride().IsOverridden(stageID)) {
+			stageID = StageManager::GetCurrentOverride().GetCustomStageID();
+		}
+		if (auto* stage = StageManager::GetStage(stageID)) {
+			return stage->AllowHorsemen();
+		}
+	}
+	return false;
+}
+static void ASMPatchAllowHarbingers() {
+	void* addr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::BossPool_GetBossId_Harbingers_StageCheck);
+	void* skipAddr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::BossPool_GetBossId_Harbingers_Skip);
+	void* continueAddr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::BossPool_GetBossId_Harbingers_Continue);
+
+	printf("[REPENTOGON] Patching BossPool::GetBossId for harbingers at %p\n", addr);
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch patch;
+	patch.PreserveRegisters(savedRegisters)
+		.Push(ASMPatch::Registers::EBP, 0xC)  // StageType
+		.Push(ASMPatch::Registers::EDI)  // LevelStage
+		.AddInternalCall(AllowHarbingers)
+		.AddBytes("\x84\xC0") // test al, al
+		.RestoreRegisters(savedRegisters)
+		.AddConditionalRelativeJump(ASMPatcher::CondJumps::JZ, skipAddr)
+		.AddRelativeJump(continueAddr);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+HOOK_METHOD(Level, ForceHorsemanBoss, (int seed) -> bool) {
+	if (auto* stage = StageManager::GetCurrentCustomStage()) {
+		if (!stage->AllowHorsemen()) {
+			return false;
+		}
+	}
+	return super(seed);
+}
+
 }  // namespace
 
 void ApplyPatches() {
@@ -541,6 +582,7 @@ void ApplyPatches() {
 	ASMPatchCheckIsVoidWithJump(&AsmDefinitions::GenerateDungeon_Void_NumLoops, "Level::generate_dungeon (3)");
 	ASMPatchCheckIsVoidWithJump(&AsmDefinitions::EntityPlayer_Update_VoidHallucination, "EntityPlayer::Update");
 	ASMPatchSetStageAlt();
+	ASMPatchAllowHarbingers();
 }
 
 }  // namespace StagePatches

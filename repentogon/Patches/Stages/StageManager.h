@@ -71,6 +71,7 @@ public:
 		_singleFloor = false;  // Special behaviour, for custom stages only
 		_singleSecondFloor = false;
 		_numGenerationLoopsModifier = 0;
+		_noHorsemen = false;
 
 		if (stageId >= NUM_STB) {
 			// Custom Stage
@@ -112,6 +113,7 @@ public:
 			_isVoidLike = false;  // _baseStageId == STB_THE_VOID && xmlData["mimicvoid"] == "true";
 			_dripChance = (float)std::clamp(std::atof(xmlData["dripchance"].c_str()), 0.0, 1.0);
 			_emberChance = (float)std::clamp(std::atof(xmlData["emberchance"].c_str()), 0.0, 1.0);
+			_noHorsemen = xmlData["nohorsemen"] == "true";
 
 			if (xmlData["mode"] == "0") {
 				_mode = 0;  // No greed mode
@@ -371,6 +373,15 @@ public:
 		return _roomFilter;
 	}
 
+	bool AllowHorsemen() const {
+		if (_noHorsemen || IsAltPath()) {
+			return false;
+		}
+		// This is just a general check if horsemen can spawn on the stage at all, rather than being LevelStage-specific.
+		const int levelStage = GetLevelStage(false);
+		return levelStage >= STAGE1_1 && levelStage <= STAGE4_2;
+	}
+
 	RoomConfig_Room* GetStartingRoom() const {
 		if (_stageId == STB_CHEST || _stageId == STB_DARK_ROOM) {
 			if (RoomConfig_Room* room = g_Game->GetRoomConfig()->GetRoomByStageTypeAndVariant(_stageId, ROOM_DEFAULT, 0, -1)) {
@@ -422,6 +433,7 @@ private:
 	std::optional<bool> _otherSpecialRooms;
 	std::optional<bool> _bedrooms;
 	std::set<int> _roomFilter;
+	bool _noHorsemen;
 };
 
 size_t GetNumStages();
