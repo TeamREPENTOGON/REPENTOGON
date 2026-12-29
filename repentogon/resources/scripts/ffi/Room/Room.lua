@@ -133,6 +133,7 @@ ffi.cdef [[
     bool L_Room_TryMakeBridge(struct Room*, struct GridEntityPit*, struct GridEntityRock*);
     bool L_Room_TrySpawnBlueWombDoor(struct Room*, bool, bool, bool);
     bool L_Room_TrySpawnBossRushDoor(struct Room*, bool, bool);
+    struct GridEntityDoor* L_Room_TrySpawnCustomSpecialDoor(struct Room*, int, int);
     bool L_Room_TrySpawnDevilRoomDoor(struct Room*, bool, bool);
     bool L_Room_TrySpawnMegaSatanRoomDoor(struct Room*, bool);
     bool L_Room_TrySpawnSecretExit(struct Room*, bool, bool);
@@ -185,6 +186,7 @@ ffi.reentrant(repentogon.L_Room_TrySpawnBlueWombDoor)
 ffi.reentrant(repentogon.L_Room_TrySpawnBossRushDoor)
 ffi.reentrant(repentogon.L_Room_TrySpawnDevilRoomDoor)
 ffi.reentrant(repentogon.L_Room_TrySpawnMegaSatanRoomDoor)
+ffi.reentrant(repentogon.L_Room_TrySpawnCustomSpecialDoor)
 ffi.reentrant(repentogon.L_Room_TrySpawnSecretExit)
 ffi.reentrant(repentogon.L_Room_TrySpawnSecretShop)
 ffi.reentrant(repentogon.L_Room_TrySpawnSpecialQuestDoor)
@@ -903,6 +905,14 @@ RoomMT = {
         ignoreTime = ffichecks.optboolean(ignoreTime, false)
         force = ffichecks.optboolean(force, false)
         local result = repentogon.L_Room_TrySpawnBossRushDoor(self, ignoreTime, force) return result
+    end,
+    TrySpawnCustomSpecialDoor = function(self, roomIndex, doorSlot)
+        roomIndex = ffichecks.checkinteger(1, roomIndex)
+        doorSlot = ffichecks.optinteger(doorSlot, -1)
+        if doorSlot < -1 or doorSlot >= DoorSlot.NUM_DOOR_SLOTS then
+           ffichecks.argerror(2, "Invalid DoorSlot")
+        end
+        local result = repentogon.L_Room_TrySpawnCustomSpecialDoor(self, roomIndex, doorSlot) return result
     end,
     TrySpawnDevilRoomDoor = function(self, animate, force)
         animate = ffichecks.optboolean(animate, false)

@@ -47,6 +47,9 @@ Added:
 	- InitializeCustomOffGridRoom(int Index, RoomConfigRoom)
 * Room:
 	- RecomputeRoomBounds()
+	- TrySpawnCustomSpecialDoor(int TargetRoomIndex, int DoorSlot = -1)
+		Can be used to create doors to custom off-grid rooms, similarly to a devil room door.
+		Returns the GridEntityDoor on success, or nil otherwise.
 * RoomConfig:
 	- GetNumStages()
 * ModReference:
