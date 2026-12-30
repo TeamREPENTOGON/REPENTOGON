@@ -302,6 +302,13 @@ static void __stdcall RenderMinimapIcons(MinimapConfig* map, RoomDescriptor* roo
 		// In the event of a tie, the earliest entity will win.
 		std::unordered_map<std::string, MinimapIcon*> groupIcons;
 		for (EntitySaveState& entity : room->SavedEntities) {
+			if (entity.type == ENTITY_PICKUP) {
+				// intStorage3 is the price. Shop pickups are not shown on the minimap.
+				// IDK what the targetposition check is intended for, but vanilla also checks for that.
+				if (entity.intStorage3 != 0 || (entity.targetPosition.x == 0 && entity.targetPosition.y == 0)) {
+					continue;
+				}
+			}
 			if (MinimapIcon* icon = GetEntityMinimapIcon(entity); icon && icon->IsValid()) {
 				if (groupIcons[icon->GetGroup()] == nullptr || groupIcons[icon->GetGroup()]->GetPriority() < icon->GetPriority()) {
 					groupIcons[icon->GetGroup()] = icon;
