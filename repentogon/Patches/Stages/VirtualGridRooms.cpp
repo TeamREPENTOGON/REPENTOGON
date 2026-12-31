@@ -143,7 +143,7 @@ RoomDescriptor* VirtualGridRooms::InitRoom(const int idx, RoomConfig_Room* roomD
 		RoomDescriptor* roomDesc = &s_Rooms.try_emplace(idx).first->second;
 		roomDesc->GridIndex = idx;
 		roomDesc->SafeGridIndex = idx;
-		roomDesc->ListIndex = 506 - idx;
+		roomDesc->ListIndex = idx;
 		if (rng) {
 			roomDesc->InitSeeds(rng);
 		} else {
@@ -580,7 +580,7 @@ bool TryReadGameState(KAGE_Filesys_File& file) {
 				ZHL::Log("[VirtualGridRooms] ERROR: Index of %d shifted (%d to %d)\n", room.name.c_str(), room.desc.GridIndex, idx);
 				room.desc.GridIndex = *idx;
 				room.desc.SafeGridIndex = *idx;
-				room.desc.ListIndex = 506 - *idx;
+				room.desc.ListIndex = *idx;
 			}
 		}
 	}
@@ -613,7 +613,11 @@ void VirtualGridRooms::ReadGameState(const std::string& fileName) {
 
 void VirtualGridRooms::DeleteGameState(const std::string& fileName) {
     const std::string filePath = GetSaveFilePath(fileName);
-    std::filesystem::remove(filePath);
+	try {
+		std::filesystem::remove(filePath);
+	} catch (const std::filesystem::filesystem_error& e) {
+		ZHL::Log("[VirtualGridRooms::DeleteGameState] ERROR: Filesystem error attempting to delete save file: %s\n", e.what());
+	}
 }
 
 
