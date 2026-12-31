@@ -1,6 +1,6 @@
 ffi.cdef [[
     struct ItemConfigCard {
-        int ID : 0x0;
+        private int ID : 0x0;
         int AchievementID : 0x4;
         private struct StdString NameString : 0x8;
         private struct StdString DescriptionString : 0x20;
@@ -45,6 +45,9 @@ local stringKeys = {
 }
 
 local getters = {
+    ID = function(self)
+        local result = ffi.getprivate(self, "ID") return result
+    end,
     ModdedCardFront = function(self)
         local result = ffi.getprivate(self, "ModdedCardFrontSprite") return result
     end,
