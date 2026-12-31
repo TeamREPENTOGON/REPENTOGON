@@ -237,7 +237,7 @@ void ReadGameState(const std::string& fileName, const int slot) {
 	}
 
 	// Read the CustomStage value
-	if (auto& json_customstage = REPENTOGON::Json::ReadStringMember(doc, kCustomStage, err)) {
+	if (auto json_customstage = REPENTOGON::Json::ReadStringMember(doc, kCustomStage, err)) {
 		if (auto* customStage = StageManager::GetStageByName(json_customstage.value())) {
 			if (customStage->IsCustom()) {
 				StageManager::GetOverride(slot).Load(*customStage);
