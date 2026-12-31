@@ -46,11 +46,13 @@ local function PayForTexture(image)
     end
 end
 
+local debug_traceback = debug.traceback
+
 local function RenderErrorHandler(err)
     if type(err) ~= "string" and type(err) ~= "number" then
         return nil
     end
-    local traceback = debug.traceback(tostring(err), 2)
+    local traceback = debug_traceback(tostring(err), 2)
     local cut = traceback:find("\n%s*%[C%]: in function 'xpcall'")
     if cut then
         traceback = traceback:sub(1, cut - 1)
