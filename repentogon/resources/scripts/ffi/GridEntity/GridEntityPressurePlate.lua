@@ -8,7 +8,7 @@ ffi.cdef[[
         int CollisionClass;
         struct Sprite Sprite;
         private struct Sprite TimerPlate;
-        const char* NextGreedAnimation;
+        private const char* NextGreedAnimationPtr;
         private struct RNG GreedModeRNG;
     };
     typedef struct GridEntityPressurePlate* GridEntityPressurePlatePtr;
@@ -17,6 +17,7 @@ ffi.cdef[[
     void L_GridEntityPressurePlate_Reward(struct GridEntityPressurePlate*);
     void L_GridEntityPressurePlate_SetTimerPlate(struct GridEntityPressurePlate*, struct Sprite*);
     void L_GridEntityPressurePlate_Update(struct GridEntityPressurePlate*);
+    void L_GridEntityPressurePlate_SetNextGreedAnimation(struct GridEntityPressurePlate*, const char* value);
 ]]
 local ffi = ffi
 local repentogon = ffidll
@@ -55,6 +56,9 @@ GridEntityPressurePlateMT.__index = function(self, key)
         ffi.copy(copy, ffi.getprivate(self, "GreedModeRNG"), ffi.sizeof("struct RNG"))
         return copy
     end
+    if key == "NextGreedAnimation" then
+        return ffi.string(ffi.getprivate(self, "NextGreedAnimationPtr"))
+    end
     return baseIndex(self, key)
 end
 
@@ -67,6 +71,11 @@ GridEntityPressurePlateMT.__newindex = function(self, key, value)
     if key == "GreedModeRNG" then
         ffichecks.checkcdata(1, value, "RNG")
         ffi.setprivate(self, "GreedModeRNG", value)
+        return
+    end
+    if key == "NextGreedAnimation" then
+        value = ffichecks.checkstring(1, value)
+        repentogon.L_GridEntityPressurePlate_SetNextGreedAnimation(self, value)
         return
     end
     baseNewindex(self, key, value)
