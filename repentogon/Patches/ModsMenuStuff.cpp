@@ -61,7 +61,7 @@ void SetupEnabledStates() {
 	if (!enabledstatesset) {
 		enabledstatesset = true;
 		ModManager* modman = g_Manager->GetModManager();
-		for each (ModEntry * mod in modman->_mods) {
+		for (ModEntry* mod: modman->_mods) {
 			enabledtstates.push_back(mod->IsEnabled());
 		}
 		modswereenabled = g_Manager->GetOptions()->ModsEnabled();
@@ -71,7 +71,7 @@ void SetupEnabledStates() {
 void RestoreEnabledStates() {
 	ModManager* modman = g_Manager->GetModManager();
 	int i = 0;
-	for each (ModEntry * mod in modman->_mods) {
+	for (ModEntry* mod: modman->_mods) {
 		if (mod->IsEnabled() != enabledtstates[i]) {
 			mod->SetEnabled(enabledtstates[i]);
 			string disablepath = string(&g_ModsDirectory) + mod->GetDir() + "\\disable.it";
@@ -234,7 +234,7 @@ HOOK_METHOD(Menu_Mods, Render, () -> void) {
 			}
 		if (did) { this->SelectedElement = 0; }
 	
-	for each (ModEntry* mod in modman->_mods) {	
+	for (ModEntry* mod: modman->_mods) {	
 			string order = to_string(i) + ".";
 			string modname = order + mod->GetName();
 			if (mod->IsEnabled()) {
@@ -257,7 +257,7 @@ HOOK_METHOD(Menu_Mods, Render, () -> void) {
 			lastvalid = actualpos;
 			i++;
 	}
-	for each (ModEntry * mod in modman->_mods) {
+	for (ModEntry* mod: modman->_mods) {
 		string order = to_string(i) + ".";
 		string modname = order + mod->GetName();
 		if (mod->IsEnabled()) {
@@ -295,12 +295,14 @@ HOOK_METHOD(Menu_Mods, Render, () -> void) {
 			undopop.Load(dir, true);
 			undopop.LoadGraphics(true);
 		}
+
+		std::string anim("UndoPop");
 		if (g_MenuControllerIndex > 0) {
-			undopop.SetFrame(&string("UndoPop"), 1);
+			undopop.SetFrame(&anim, 1);
 			undopop.Update();
 		}
 		else {
-			undopop.SetFrame(&string("UndoPop"), 0);
+			undopop.SetFrame(&anim, 0);
 			undopop.Update();
 		}
 
@@ -342,7 +344,8 @@ HOOK_METHOD(Menu_Mods, Render, () -> void) {
 		}
 		super(); //sorry!
 		if (g_MenuControllerIndex > 0) {
-			g_Manager->_buttonsSprite.SetFrame(&string("XboxOne"), 3);//you cant be fucking serious, i keep forgetting frame is a fucking float!
+			std::string anim("XboxOne");
+			g_Manager->_buttonsSprite.SetFrame(&anim, 3);//you cant be fucking serious, i keep forgetting frame is a fucking float!
 			g_Manager->_buttonsSprite.SetLayerFrame(0, 3);
 			g_Manager->_buttonsSprite.Update();
 			g_Manager->_buttonsSprite.Render(&tabbtnpos, &z, &z);

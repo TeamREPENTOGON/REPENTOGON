@@ -2,6 +2,7 @@
 #include "IsaacRepentance.h"
 #include "../../MiscFunctions.h"
 #include "../../Utils/StringUtils.h"
+#include "rapidxml.hpp"
 #include "rapidxml_print.hpp"
 
 #undef max
@@ -429,7 +430,8 @@ void BuildXmlSourceText(char* sourceText)
 
     // reset
     s_sourceCache = std::string();
-    rapidxml::print(std::back_inserter(s_sourceCache.value()), doc);
+    std::back_insert_iterator<std::string> iterator(s_sourceCache.value());
+    rapidxml::print(iterator, doc);
 }
 
 void XMLBossPools::BuildDefaultDoc(rapidxml::xml_document<char> &doc)

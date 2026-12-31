@@ -91,7 +91,7 @@ private:
 	void parse_xml_pool_names(const std::string& filePath, const ModEntry* mod);
 	ItemPool* get_pool_by_name(const std::string& name);
 	void invalidate_state_slot(uint32_t slot);
-	rapidjson::Document ItemPoolManager::serialize_game_state(bool isRerun);
+	rapidjson::Document serialize_game_state(bool isRerun);
 	bool deserialize_game_state(const rapidjson::Document& gameState, const std::string& fileName, bool isRerun, std::vector<int>& poolIdRemap);
 	static void fix_original_game_state(std::vector<int>& poolIdRemap, bool isRerun);
 	void handle_dangling_save_states(std::vector<CustomPoolSaveState>& danglingSaveStates);

@@ -10,6 +10,7 @@
 #include <memory>
 
 #include <cstring>
+#include <atomic>
 
 #include "XMLData.h"
 #include "StagesStuff.h"
@@ -39,10 +40,12 @@ char* fxlayerssxml; //caching this ffs
 bool itempoolerror = false;
 bool xmlsloaded = false;
 
-char* achieveemntsxmlpreload = "";
+/* TODO: check the memory freedom of this. */
+char* achievementsXmlPreload = nullptr;
 bool achievsloaded = false;
 
-char* lastmodid = "BaseGame";
+std::string lastModID("BaseGame");
+
 bool didoddxmlpatch = false;
 bool iscontent = false;
 bool isitemmetadata = false;
@@ -161,11 +164,11 @@ vector <XMLDataHolder*> xmlnodetypetodata = {
 	NULL //reserved for missing vanilla xmls //60  //these are for missing vanilla xmls, since custom xmls will be shoved afterwards and I dont want the NUM_XMLS bs vanilla api does...so custom xmls go from 61 (thsi doesnt mean much for the average user tho, thats just for us, since most custom xmls will be ours)
 };
 
-
 std::string GetXMLDataLastModId() {
-	if (lastmodid) {
-		return lastmodid;
+	if (!lastModID.empty()) {
+		return lastModID;
 	}
+
 	return "BaseGame";
 }
 
@@ -267,7 +270,7 @@ void LoadGenericXMLData(XMLDataHolder* data,xml_node<char>* daddy) {
 		}
 
 		if (attributes.find("sourceid") == attributes.end()) {
-			attributes["sourceid"] = lastmodid;
+			attributes["sourceid"] = lastModID;
 		}
 		data->ProcessChilds(auxnode, id);
 		//ZHL::Log("giantbook: %s (%d) \n", attributes["name"].c_str(),id);
@@ -280,25 +283,24 @@ void LoadGenericXMLData(XMLDataHolder* data,xml_node<char>* daddy) {
 		}
 		data->nodes[id] = attributes;
 		data->byorder[data->nodes.size()] = id;
-		//XMLStuff.ModData->sounds[lastmodid] += 1;
 		//ZHL::Log("music: %s id: %d // %d \n",music["name"].c_str(),id, XMLStuff.MusicData.maxid);
 	}
 }
 
-void ProcessModEntry(char* xmlpath,ModEntry* mod) {
+void ProcessModEntry(char* xmlpath, ModEntry* mod) {
 	if (mod != NULL) { //it is null when its loading vanilla stuff
-		lastmodid = mod->GetId();
+		lastModID = mod->GetId();
+	} else {
+		lastModID = "BaseGame";
 	}
-	else {
-		lastmodid = "BaseGame";
-	}
+
 	if ((stringlower(xmlpath).find("/content/") != string::npos) || (stringlower(xmlpath).find("/content-repentogon/") != string::npos) || (stringlower(xmlpath).find("/content-dlc3/") != string::npos)) {
 		iscontent = true;
-	}
-	else {
+	} else {
 		iscontent = false;
 	}
-	if ((string(lastmodid).length() == 0) || ((string(lastmodid)== "BaseGame") && iscontent)) {
+
+	if (lastModID.empty() || (lastModID == "BaseGame" && iscontent)) {
 		string path = string(xmlpath);
 		int first = path.find("/mods/") + 6;
 		int last = path.find("/content");
@@ -312,11 +314,10 @@ void ProcessModEntry(char* xmlpath,ModEntry* mod) {
 				? repentogonPos : dlc3Pos;
 		}
 		path = path.substr(first, last - first); //when the id is null(which it can fucking be) just use the folder name as ID...
-		lastmodid = new char[path.length() + 1]; //this is the sort of stuff I dont like about C++
-		strcpy(lastmodid, path.c_str());
+		lastModID = path;
 	}
-	//ZHL::Log("path: %s (mod:%s iscontent:%d) \n", xmlpath,lastmodid,iscontent);
-	logViewer.AddLog("[REPENTOGON]", "Mod ID: %s \n", lastmodid);
+
+	logViewer.AddLog("[REPENTOGON]", "Mod ID: %s \n", lastModID.c_str());
 	
 }
 
@@ -447,19 +448,21 @@ HOOK_METHOD(ItemOverlay, Show, (int eOverlayID, int delay, Entity_Player* player
 		ANM2* sprite = this->GetSprite();
 		XMLAttributes att = XMLStuff.GiantBookData->GetNodeById(eOverlayID);
 		if (att.find("anm2") != att.end()) {
-			sprite->Load(att["anm2root"] + att["anm2"],true);
+			std::string path = att["anm2root"] + att["anm2"];
+			sprite->Load(path, true);
 			sprite->LoadGraphics(true);
 			sprite->Update();
 		}
 		if (att.find("gfx") != att.end()) {
-			sprite->ReplaceSpritesheet(0, att["anm2root"] + att["gfx"]);
+			std::string path = att["anm2root"] + att["gfx"];
+			sprite->ReplaceSpritesheet(0, path);
 			sprite->LoadGraphics(true);
 			sprite->Update();
 		}
 		if (XMLStuff.GiantBookData->childs.find(eOverlayID) != XMLStuff.GiantBookData->childs.end()) {
 			if (XMLStuff.GiantBookData->childs[eOverlayID].find("layer") != XMLStuff.GiantBookData->childs[eOverlayID].end()) {
 				XMLChilds childs = XMLStuff.GiantBookData->childs[eOverlayID];
-				for each (XMLAttributes  att2 in childs["layer"])
+				for (XMLAttributes& att2: childs["layer"])
 				{
 					if (att2.find("name") != att.end()) {
 						for (int i = sprite->GetLayerCount() - 1; i >= 0; i--) {
@@ -522,7 +525,7 @@ std::vector<std::string> ParseCommand2(const std::string &command, int size = 0)
 	std::string cmdlet;
 	char space = ' ';
 	while (std::getline(sstream, cmdlet, space)) {
-		cmdlet.erase(std::remove_if(cmdlet.begin(), cmdlet.end(), ispunct), cmdlet.end());
+		cmdlet.erase(std::remove_if(cmdlet.begin(), cmdlet.end(), ::ispunct), cmdlet.end());
 		cmdlets.push_back(cmdlet);
 		if (size > 0 && cmdlets.size() == size) {
 			break;
@@ -538,7 +541,8 @@ HOOK_METHOD(Console, RunCommand, (std_string& in, std_string* out, Entity_Player
 			int id = stoi(cmdlets[1]);
 			if (id > 26) {
 				hijackedcutscene = id;
-				super(std::string("cutscene 1"), out, player);
+				std::string command = "cutscene 1";
+				super(command, out, player);
 				return;
 			}
 		}
@@ -1307,8 +1311,8 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 			if (iscontent && (XMLStuff.EntityData->nodes.find(idx) != XMLStuff.EntityData->nodes.end())) {
 				XMLAttributes collider = XMLStuff.EntityData->nodes[idx];
 				XMLAttributes collidermod = XMLStuff.ModData->GetNodeById(XMLStuff.ModData->byid[collider["sourceid"]]);
-				XMLAttributes  lastmod = XMLStuff.ModData->GetNodeById(XMLStuff.ModData->byid[lastmodid]);
-				//g_Game->GetConsole()->PrintError(toIsaacString("[XML] The entity:" + entity["name"] + "(From: " + lastmodid + ") collides with " + collider["name"] + "from (" + collidermod["name"] + ")"));
+				XMLAttributes  lastmod = XMLStuff.ModData->GetNodeById(XMLStuff.ModData->byid[lastModID]);
+				//g_Game->GetConsole()->PrintError(toIsaacString("[XML] The entity:" + entity["name"] + "(From: " + lastModID + ") collides with " + collider["name"] + "from (" + collidermod["name"] + ")"));
 				if (false) {
 					ZHL::Log("[XML] The entity: %s(From: %s) collides with %s (from %s) \n", entity["name"].c_str(), lastmod["name"].c_str(), collider["name"].c_str(), collidermod["name"].c_str());
 				}
@@ -1330,7 +1334,7 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 			entity["id"] = to_string(type);
 			entity["type"] = to_string(type);
 			entity["variant"] = to_string(var);
-			entity["sourceid"] = lastmodid;
+			entity["sourceid"] = lastModID;
 			XMLDataHolder::CheckTranslatedAttribute(entity, "name", "Entities");
 
 			if (iscontent && (entity["boss"] == "1")) {
@@ -1353,26 +1357,26 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 			}
 			XMLStuff.EntityData->bytype[entity["id"]] = idx;
 			XMLStuff.EntityData->bybossid[entity["bossid"]] = idx;
-			XMLStuff.EntityData->bymod[lastmodid].push_back(idx);
+			XMLStuff.EntityData->bymod[lastModID].push_back(idx);
 		}
 	break;
 	case 2: //player 
 		daddy = node->parent();
 		for (xml_node<char>* auxnode = node; auxnode; auxnode = auxnode->next_sibling()) {
-			XMLStuff.PlayerData->CreateAndAddNode(*auxnode, node->parent(), iscontent, lastmodid);
-			XMLStuff.ModData->players[lastmodid] += 1;
+			XMLStuff.PlayerData->CreateAndAddNode(*auxnode, node->parent(), iscontent, lastModID.c_str());
+			XMLStuff.ModData->players[lastModID] += 1;
 		}
 	break;
 	case 3: //pocketitems
 		for (xml_node<char>* auxnode = node->first_node(); auxnode; auxnode = auxnode->next_sibling()) {
 			const std::string auxnodename = stringlower(auxnode->name());
 			if (auxnodename == "card" || auxnodename == "rune") {
-				XMLStuff.CardData->CreateAndAddNode(*auxnode, nullptr, iscontent, lastmodid);
-				XMLStuff.ModData->cards[lastmodid] += 1;
+				XMLStuff.CardData->CreateAndAddNode(*auxnode, nullptr, iscontent, lastModID.c_str());
+				XMLStuff.ModData->cards[lastModID] += 1;
 			}
 			else if (auxnodename == "pilleffect") {
-				XMLStuff.PillData->CreateAndAddNode(*auxnode, nullptr, iscontent, lastmodid);
-				XMLStuff.ModData->pills[lastmodid] += 1;
+				XMLStuff.PillData->CreateAndAddNode(*auxnode, nullptr, iscontent, lastModID.c_str());
+				XMLStuff.ModData->pills[lastModID] += 1;
 			}
 		}
 	break;
@@ -1390,8 +1394,8 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 					inheritdaddyatts(daddy, &item);
 
 					if (item.count("id")) {
-						if (strcmp(lastmodid, "BaseGame") != 0) {
-							item["id"] = to_string(XMLStuff.ItemData->byrelativeid[lastmodid + item["id"]]);
+						if (lastModID != "BaseGame") {
+							item["id"] = to_string(XMLStuff.ItemData->byrelativeid[lastModID + item["id"]]);
 						}
 						id = toint(item["id"]);
 						XMLAttributes s = XMLStuff.ItemData->GetNodeById(id);
@@ -1400,8 +1404,8 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 						XMLStuff.ItemData->nodes[id] = s;
 					}
 				} else { 
-					XMLStuff.ItemData->CreateAndAddNode(*auxnode, daddy, iscontent, lastmodid);
-					XMLStuff.ModData->items[lastmodid] += 1;
+					XMLStuff.ItemData->CreateAndAddNode(*auxnode, daddy, iscontent, lastModID.c_str());
+					XMLStuff.ModData->items[lastModID] += 1;
 				}
 			}
 			else if (auxnodename == "trinket") {
@@ -1412,8 +1416,8 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 					}
 					inheritdaddyatts(daddy, &trinket);
 					if (trinket.count("id")) {
-						if (strcmp(lastmodid, "BaseGame") != 0) {
-							trinket["id"] = to_string(XMLStuff.TrinketData->byrelativeid[lastmodid + trinket["id"]]);
+						if (lastModID != "BaseGame") {
+							trinket["id"] = to_string(XMLStuff.TrinketData->byrelativeid[lastModID + trinket["id"]]);
 						}
 						id = toint(trinket["id"]);
 						XMLAttributes s = XMLStuff.TrinketData->GetNodeById(id);
@@ -1423,12 +1427,12 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 					}
 				}
 				else {
-					XMLStuff.TrinketData->CreateAndAddNode(*auxnode, daddy, iscontent, lastmodid);
-					XMLStuff.ModData->trinkets[lastmodid] += 1;
+					XMLStuff.TrinketData->CreateAndAddNode(*auxnode, daddy, iscontent, lastModID.c_str());
+					XMLStuff.ModData->trinkets[lastModID] += 1;
 				}
 			} else if (!isitemmetadata) {
-				XMLStuff.NullItemData->CreateAndAddNode(*auxnode, daddy, iscontent, lastmodid);
-				XMLStuff.ModData->nullitems[lastmodid] += 1;
+				XMLStuff.NullItemData->CreateAndAddNode(*auxnode, daddy, iscontent, lastModID.c_str());
+				XMLStuff.ModData->nullitems[lastModID] += 1;
 			}
 		}
 		break;
@@ -1436,16 +1440,16 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 		daddy = node;
 		babee = node->first_node();
 		for (xml_node<char>* auxnode = babee; auxnode; auxnode = auxnode->next_sibling()) {
-			XMLStuff.BombCostumeData->CreateAndAddNode(*auxnode, daddy, iscontent, lastmodid);
-			XMLStuff.ModData->bombcostumes[lastmodid] += 1;
+			XMLStuff.BombCostumeData->CreateAndAddNode(*auxnode, daddy, iscontent, lastModID.c_str());
+			XMLStuff.ModData->bombcostumes[lastModID] += 1;
 		}
 	break;
 	case 6: //music
 		daddy = node;
 		babee = node->first_node();
 		for (xml_node<char>* auxnode = babee; auxnode; auxnode = auxnode->next_sibling()) {
-			XMLStuff.MusicData->CreateAndAddNode(*auxnode, daddy, iscontent, lastmodid);
-			XMLStuff.ModData->musictracks[lastmodid] += 1;
+			XMLStuff.MusicData->CreateAndAddNode(*auxnode, daddy, iscontent, lastModID.c_str());
+			XMLStuff.ModData->musictracks[lastModID] += 1;
 		}
 	break;
 	case 7: //sounds
@@ -1453,14 +1457,14 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 		babee = node->first_node();
 		for (xml_node<char>* auxnode = babee; auxnode; auxnode = auxnode->next_sibling()) {
 			// The game does not load excess sounds, so skip them here too.
-			if (std::string(lastmodid) == "BaseGame") {
+			if (lastModID == "BaseGame") {
 				auto* idAttr = auxnode->first_attribute("id");
 				if (idAttr && std::atoi(idAttr->value()) >= 915) {
 					break;
 				}
 			}
-			XMLStuff.SoundData->CreateAndAddNode(*auxnode, daddy, iscontent, lastmodid);
-			XMLStuff.ModData->sounds[lastmodid] += 1;
+			XMLStuff.SoundData->CreateAndAddNode(*auxnode, daddy, iscontent, lastModID.c_str());
+			XMLStuff.ModData->sounds[lastModID] += 1;
 		}
 		break;
 	case 8: //achievements
@@ -1507,16 +1511,16 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 		daddy = node;
 		babee = node->first_node();
 		for (xml_node<char>* auxnode = babee; auxnode; auxnode = auxnode->next_sibling()) {
-			XMLStuff.ChallengeData->CreateAndAddNode(*auxnode, nullptr, iscontent, lastmodid);
-			XMLStuff.ModData->challenges[lastmodid] += 1;
+			XMLStuff.ChallengeData->CreateAndAddNode(*auxnode, nullptr, iscontent, lastModID.c_str());
+			XMLStuff.ModData->challenges[lastModID] += 1;
 		}
 	break;
 	case 10: //backdrops
 		daddy = node;
 		babee = node->first_node();
 		for (xml_node<char>* auxnode = babee; auxnode; auxnode = auxnode->next_sibling()) {
-			XMLStuff.BackdropData->CreateAndAddNode(*auxnode, daddy, iscontent, lastmodid);
-			XMLStuff.ModData->backdrops[lastmodid] += 1;
+			XMLStuff.BackdropData->CreateAndAddNode(*auxnode, daddy, iscontent, lastModID.c_str());
+			XMLStuff.ModData->backdrops[lastModID] += 1;
 		}
 	break;
 	case 11://cutscenes
@@ -1531,7 +1535,7 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 			}
 			inheritdaddyatts(daddy, &cutscene);
 			//This one is prechecked before even loading so id stuff is already resolved
-			//if ((cutscene.count("id") > 0) && ((strcmp(lastmodid, "BaseGame") == 0) || !iscontent)) {
+			//if ((cutscene.count("id") > 0) && ((lastModID == "BaseGame") || !iscontent)) {
 				id = toint(cutscene["id"]);
 				//int oldid = id;
 				if (cutscene.count("realid") > 0) {
@@ -1586,8 +1590,8 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 		daddy = node;
 		babee = node->first_node();
 		for (xml_node<char>* auxnode = babee; auxnode; auxnode = auxnode->next_sibling()) {
-			XMLStuff.RecipeData->CreateAndAddNode(*auxnode, nullptr, iscontent, lastmodid);
-			XMLStuff.ModData->recipes[lastmodid] += 1;
+			XMLStuff.RecipeData->CreateAndAddNode(*auxnode, nullptr, iscontent, lastModID.c_str());
+			XMLStuff.ModData->recipes[lastModID] += 1;
 		}
 	break;
 	case 14: //wisps
@@ -1596,11 +1600,11 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 		for (xml_node<char>* auxnode = node->first_node(); auxnode; auxnode = auxnode->next_sibling()) {
 			string nodename = stringlower(auxnode->name());
 			if (nodename == "color") {
-				XMLStuff.WispColorData->CreateAndAddNode(*auxnode, daddy, iscontent, lastmodid);
-				XMLStuff.ModData->wispcolors[lastmodid] += 1;
+				XMLStuff.WispColorData->CreateAndAddNode(*auxnode, daddy, iscontent, lastModID.c_str());
+				XMLStuff.ModData->wispcolors[lastModID] += 1;
 			} else if (nodename == "wisp") {
-				XMLStuff.WispData->CreateAndAddNode(*auxnode, daddy, iscontent, lastmodid);
-				XMLStuff.ModData->wisps[lastmodid] += 1;
+				XMLStuff.WispData->CreateAndAddNode(*auxnode, daddy, iscontent, lastModID.c_str());
+				XMLStuff.ModData->wisps[lastModID] += 1;
 			}
 		}
 		break;
@@ -1610,12 +1614,12 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 		for (xml_node<char>* auxnode = node->first_node(); auxnode; auxnode = auxnode->next_sibling()) {
 			string nodename = stringlower(auxnode->name());
 			if (nodename == "color") {
-				XMLStuff.LocustColorData->CreateAndAddNode(*auxnode, daddy, iscontent, lastmodid);
-				XMLStuff.ModData->wispcolors[lastmodid] += 1;
+				XMLStuff.LocustColorData->CreateAndAddNode(*auxnode, daddy, iscontent, lastModID.c_str());
+				XMLStuff.ModData->wispcolors[lastModID] += 1;
 			}
 			else if (nodename == "locust") {
-				XMLStuff.LocustData->CreateAndAddNode(*auxnode, daddy, iscontent, lastmodid);
-				XMLStuff.ModData->locusts[lastmodid] += 1;
+				XMLStuff.LocustData->CreateAndAddNode(*auxnode, daddy, iscontent, lastModID.c_str());
+				XMLStuff.ModData->locusts[lastModID] += 1;
 			}
 		}
 	break;
@@ -1623,8 +1627,8 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 		daddy = node;
 		babee = node->first_node();
 		for (xml_node<char>* auxnode = babee; auxnode; auxnode = auxnode->next_sibling()) {
-			XMLStuff.NightmareData->CreateAndAddNode(*auxnode, daddy, iscontent, lastmodid);
-			XMLStuff.ModData->nightmares[lastmodid] += 1;
+			XMLStuff.NightmareData->CreateAndAddNode(*auxnode, daddy, iscontent, lastModID.c_str());
+			XMLStuff.ModData->nightmares[lastModID] += 1;
 		}
 		break;
 	case 17://curses 
@@ -1637,7 +1641,7 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 			{
 				curse[stringlower(attr->name())] = string(attr->value());
 			}
-			//if ((curse.count("id") > 0) && ((strcmp(lastmodid, "BaseGame") == 0) || !iscontent)) {
+			//if ((curse.count("id") > 0) && ((lastModID == "BaseGame") || !iscontent)) {
 				//id = toint(curse["id"]);
 			//}
 			//else {
@@ -1654,13 +1658,13 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 			XMLDataHolder::CheckTranslatedAttribute(curse, "name", "Curses");
 
 			curse["sourcepath"] = currpath;
-			curse["sourceid"] = lastmodid;
-			if (curse.count("relativeid") > 0) { XMLStuff.CurseData->byrelativeid[lastmodid + curse["relativeid"]] = id; }
+			curse["sourceid"] = lastModID;
+			if (curse.count("relativeid") > 0) { XMLStuff.CurseData->byrelativeid[lastModID + curse["relativeid"]] = id; }
 			//ZHL::Log("curse: %d - %s \n", id, curse["name"].c_str());
 			XMLStuff.CurseData->ProcessChilds(auxnode, id);
-			XMLStuff.CurseData->bynamemod[curse["name"] + lastmodid] = id;
-			XMLStuff.CurseData->bynamemod[curse["untranslatedname"] + lastmodid] = id;
-			XMLStuff.CurseData->bymod[lastmodid].push_back(id);
+			XMLStuff.CurseData->bynamemod[curse["name"] + lastModID] = id;
+			XMLStuff.CurseData->bynamemod[curse["untranslatedname"] + lastModID] = id;
+			XMLStuff.CurseData->bymod[lastModID].push_back(id);
 			XMLStuff.CurseData->byfilepathmulti.tab[currpath].push_back(id);
 			if (XMLStuff.CurseData->byname.count(curse["name"]) == 0) { //to prioritize vanilla in case of Curse of the Giant hacky
 				XMLStuff.CurseData->byname[curse["name"]] = id;
@@ -1668,7 +1672,7 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 			}
 			XMLStuff.CurseData->nodes[id] = curse;
 			if (!XMLStuff.CurseData->stuffset) {XMLStuff.CurseData->byorder[XMLStuff.CurseData->nodes.size()] = id;}
-			XMLStuff.ModData->curses[lastmodid] += 1;
+			XMLStuff.ModData->curses[lastModID] += 1;
 		}
 		break;
 	case 18://bosses
@@ -1679,7 +1683,7 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 		for (xml_node<char>* auxnode = babee; auxnode; auxnode = auxnode->next_sibling()) {
 			if (string(auxnode->name()) != "costume") continue;
 
-			XMLAttributes costume = XMLDataHolder::CreateNode(*auxnode, daddy, lastmodid);
+			XMLAttributes costume = XMLDataHolder::CreateNode(*auxnode, daddy, lastModID.c_str());
 			if (costume["type"].empty()) {
 				costume["type"] = "none";
 			}
@@ -1688,11 +1692,11 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 			if (type == "passive" || type == "active" || type == "trinket" || type == "familiar") {
 				int id = XMLStuff.CostumeData->AssignId(costume, iscontent);
 				XMLStuff.CostumeData->AddNode(*auxnode, costume, id);
-				XMLStuff.ModData->costumes[lastmodid] += 1;
+				XMLStuff.ModData->costumes[lastModID] += 1;
 			} else {
 				int id = XMLStuff.NullCostumeData->AssignId(costume, iscontent);
 				XMLStuff.NullCostumeData->AddNode(*auxnode, costume, id);
-				XMLStuff.ModData->nullcostumes[lastmodid] += 1;
+				XMLStuff.ModData->nullcostumes[lastModID] += 1;
 			
 			}
 		}
@@ -1719,21 +1723,21 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 				id = XMLStuff.PoolData->byname[itempool["name"]];
 			}
 
-			itempool["sourceid"] = lastmodid;
+			itempool["sourceid"] = lastModID;
 			XMLStuff.PoolData->ProcessChilds(auxnode, id);
 			
 			if (isNewPool)
 			{
-				XMLStuff.PoolData->bynamemod[itempool["name"] + lastmodid] = id;
-				// XMLStuff.PoolData->bynamemod[itempool["untranslatedname"] + lastmodid] = id;
-				XMLStuff.PoolData->bymod[lastmodid].push_back(id);
+				XMLStuff.PoolData->bynamemod[itempool["name"] + lastModID] = id;
+				// XMLStuff.PoolData->bynamemod[itempool["untranslatedname"] + lastModID] = id;
+				XMLStuff.PoolData->bymod[lastModID].push_back(id);
 				XMLStuff.PoolData->byfilepathmulti.tab[currpath].push_back(id);
 				XMLStuff.PoolData->byname[itempool["name"]] = id;
 				// XMLStuff.PoolData->byname[itempool["untranslatedname"]] = id;
 				XMLStuff.PoolData->nodes[id] = itempool;
 				XMLStuff.PoolData->byorder[XMLStuff.PoolData->nodes.size()] = id;
 			}
-			XMLStuff.ModData->itempools[lastmodid] += 1;
+			XMLStuff.ModData->itempools[lastModID] += 1;
 		}
 		break;
 	case 21://bosspools
@@ -1765,7 +1769,7 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 			}
 
 			if (attributes.find("sourceid") == attributes.end()) {
-				attributes["sourceid"] = lastmodid;
+				attributes["sourceid"] = lastModID;
 			}
 			if ((attributes.find("name") == attributes.end()) && (attributes.find("gfx") != attributes.end())) {
 				attributes["name"] = getFileName(attributes["gfx"]);
@@ -1790,8 +1794,8 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 				XMLStuff.BossRushData->maxid = id;
 			}
 			if (attributes.find("sourceid") == attributes.end()) {
-				lastmodid = "BaseGame";
-				attributes["sourceid"] = lastmodid;
+				lastModID = "BaseGame";
+				attributes["sourceid"] = lastModID;
 			}
 
 			XMLStuff.BossRushData->AddNode(*auxnode, std::move(attributes), id);
@@ -1822,7 +1826,7 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 			}
 
 			if (attributes.find("sourceid") == attributes.end()) {
-				attributes["sourceid"] = lastmodid;
+				attributes["sourceid"] = lastModID;
 			}
 			if ((attributes.find("name") == attributes.end()) && (attributes.find("gfx") != attributes.end())) {
 				attributes["name"] = getFileName(attributes["gfx"]);
@@ -1846,8 +1850,8 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 				XMLStuff.BossColorData->maxid = id;
 			}
 			//if (attributes.find("sourceid") == attributes.end()) {
-				//lastmodid = "BaseGame";
-				//attributes["sourceid"] = lastmodid;
+				//lastModID = "BaseGame";
+				//attributes["sourceid"] = lastModID;
 			//}
 			XMLAttributes ent = XMLStuff.EntityData->GetNodesByTypeVarSub(toint(attributes["id"]), toint(attributes["variant"]), 0, true);
 			if (ent.end() != ent.begin()) {
@@ -1869,7 +1873,7 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 			tuple idx = { toint(attributes["id"]), toint(attributes["variant"])};
 			XMLStuff.BossColorData->bytypevar[idx] = id;
 			id++;
-			//XMLStuff.ModData->sounds[lastmodid] += 1;
+			//XMLStuff.ModData->sounds[lastModID] += 1;
 			//ZHL::Log("music: %s id: %d // %d \n",music["name"].c_str(),id, XMLStuff.MusicData.maxid);
 		}
 		break;
@@ -1915,20 +1919,20 @@ void ProcessXmlNode(xml_node<char>* node,bool force = false) {
 	}
 	break;
 	case 26: //fxlayers
-		LoadGenericXMLData(XMLStuff.FxLayerData, node, iscontent, currpath, lastmodid);
+		LoadGenericXMLData(XMLStuff.FxLayerData, node, iscontent, currpath, lastModID);
 		UpdateRelEntTracker(XMLStuff.FxLayerData, &XMLStuff.BackdropData->relfxlayers, "backdrop");
 		break;
 	case 27: //fxparams
-		LoadGenericXMLData(XMLStuff.FxParamData, node, iscontent, currpath, lastmodid);
+		LoadGenericXMLData(XMLStuff.FxParamData, node, iscontent, currpath, lastModID);
 		UpdateRelEntTracker(XMLStuff.FxParamData, &XMLStuff.BackdropData->relfxparams, "backdrop");
 		break;
 	case 28: //fxrays
-		LoadGenericXMLData(XMLStuff.FxRayData, node, iscontent, currpath, lastmodid);
+		LoadGenericXMLData(XMLStuff.FxRayData, node, iscontent, currpath, lastModID);
 		UpdateRelEntTracker(XMLStuff.FxRayData, &XMLStuff.BackdropData->relfxrays, "backdrop");
 		break;
 	case 29: //babies
 		for (xml_node<char>* auxnode = node->first_node(); auxnode; auxnode = auxnode->next_sibling()) {
-			XMLStuff.BabyData->CreateAndAddNode(*auxnode, node, iscontent, lastmodid);
+			XMLStuff.BabyData->CreateAndAddNode(*auxnode, node, iscontent, lastModID.c_str());
 		}
 		break;
 	}
@@ -1951,28 +1955,9 @@ HOOK_METHOD(xmlnode_rep, first_node, (char* name, int size, bool casesensitive)-
 	return node;
 }
 
-char * rootnodename(char* a) {
-	string input = (string)a;
-	size_t start = input.find('<'); 
-	if (start == string::npos) {
-		return ""; 
-	}
-	start++;  
-	size_t end = input.find('>', start); 
-	if (end == string::npos) {
-		return "";  
-	}
-	size_t length = end - start;
-	string str = input.substr(start, length);
-	//ZHL::Log(" %d %d %d %s", end, length, start, str.c_str());
-	char* mutableCharPtr = new char[str.length() + 1];
-	strcpy(mutableCharPtr, str.c_str());
-	return mutableCharPtr;
-}
-
 void UpdateOddXMLSourceData()
 {
-	for each (auto & att in XMLStuff.CurseData->nodes)
+	for (auto& att: XMLStuff.CurseData->nodes)
 	{
 		XMLAttributes node = att.second;
 		ModEntry* mod = GetModEntryByContentPath(node["sourcepath"]);
@@ -2135,10 +2120,10 @@ bool Lua_PushXMLSubNodes(lua_State* L, vector<XMLAttributes> node)
 {
 	lua_newtable(L);
 	int count = 1;
-	for each (const XMLAttributes & elem in node)
+	for (const XMLAttributes& elem: node)
 	{
 		lua_newtable(L);
-		for each (const auto & att in elem)
+		for (const auto& att: elem)
 		{
 			//ZHL::Log("attr: %s / %s \n", att.first.c_str(), att.second.c_str());
 			lua_pushstring(L, att.first.c_str());
@@ -2154,14 +2139,14 @@ bool Lua_PushXMLNode(lua_State* L, XMLAttributes node, unordered_map<string, vec
 {
 	if (node.end() == node.begin()) { lua_pushnil(L); return false; }
 	lua_newtable(L);
-	for each (const auto & att in node)
+	for (const auto& att: node)
 	{
 		//ZHL::Log("attr: %s / %s \n", att.first.c_str(), att.second.c_str());
 		lua_pushstring(L, att.first.c_str());
 		lua_pushstring(L, att.second.c_str());
 		lua_settable(L, -3);
 	}
-	for each (const auto & att in childs)
+	for (const auto& att: childs)
 	{
 		//ZHL::Log("---childattr: %s / %s \n", att.first.c_str(), att.first.c_str());
 		lua_pushstring(L, att.first.c_str());
@@ -2699,7 +2684,10 @@ std::string TryReadModNameFromMetadataXml(const std::filesystem::path& metadata_
 		ZHL::Log("[XMLData::TryReadModNameFromMetadataXml] [ERROR] File does not exist: %s\n", metadata_xml.string().c_str());
 		return "";
 	}
-	std::string buffer((std::istreambuf_iterator<char>(std::ifstream(metadata_xml))), std::istreambuf_iterator<char>());
+
+	std::ifstream stream(metadata_xml);
+	std::istreambuf_iterator<char> begin(stream);
+	std::string buffer(begin, std::istreambuf_iterator<char>());
 	if (buffer.empty()) {
 		ZHL::Log("[XMLData::TryReadModNameFromMetadataXml] [ERROR] Failed to read %s\n", metadata_xml.string().c_str());
 		return "";
@@ -2959,7 +2947,7 @@ char* BuildModdedSta(char* xml) {
 	return xml;
 }
 
-char * BuildModdedXML(char * xml,const string &filename,bool needsresourcepatch) {
+char* BuildModdedXML(char* xml, const string& filename, bool needsresourcepatch) {
 	// if (no) {return xml;}
 	//resources
 	if (needsresourcepatch) {
@@ -2967,15 +2955,15 @@ char * BuildModdedXML(char * xml,const string &filename,bool needsresourcepatch)
 			if (mod->IsEnabled()) {
 				string dir = string(&g_ModsDirectory) + mod->GetDir();
 				string resourcesdir = dir + "\\resources\\" + filename;
-				char* xmlaux = GetResources(dir, filename);
-				if (strlen(xmlaux) > 1) {
+				std::string xmlaux = GetResources(dir, filename);
+				if (xmlaux.size() > 1) {
 					xml_document<char>* xmldoc = new xml_document<char>();
 					if ((strcmp(filename.c_str(), "bosspools.xml")==0) && endsWithPools(xml)) {
 						CharToChar(&xml, replaceLastChar(xml, "</pool>", "</bosspools>"));
 					}
-					if (XMLParse(xmldoc, xmlaux, resourcesdir)) {
+					if (XMLParse(xmldoc, xmlaux.data(), resourcesdir)) {
 						//mclear(xml);
-						CharToChar(&xml, xmlaux);
+						CharToChar(&xml, xmlaux.data());
 					}
 					mclear(xmldoc);
 				}
@@ -3010,9 +2998,9 @@ char * BuildModdedXML(char * xml,const string &filename,bool needsresourcepatch)
 	//content
     for (ModEntry* mod : g_Manager->GetModManager()->_mods) {
 		if (mod->IsEnabled()) {
-			string lastmodid = string(mod->GetId());
-			if (string(lastmodid).length() == 0) {
-				lastmodid = string(mod->GetDir());
+			string modID = string(mod->GetId());
+			if (string(modID).length() == 0) {
+				modID = string(mod->GetDir());
 			}
 
 			string dir = string(&g_ModsDirectory) + mod->GetDir();
@@ -3051,14 +3039,14 @@ char * BuildModdedXML(char * xml,const string &filename,bool needsresourcepatch)
 									xml_node<char>* clonedNode = xmldoc->clone_node(auxnode);
 									xml_attribute<char>* sourceid = new xml_attribute<char>();
 									sourceid->name("sourceid");
-									sourceid->value(lastmodid.c_str());
+									sourceid->value(modID.c_str());
 									clonedNode->append_attribute(sourceid);
 									root->append_node(clonedNode);
 								}
 								else {
 									for (xml_node<char>* auxchild = auxnode->first_node(); auxchild; auxchild = auxchild->next_sibling()) {
 										xml_node<char>* clonedNode = xmldoc->clone_node(auxchild);
-										xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(lastmodid.c_str()); clonedNode->append_attribute(sourceid);
+										xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(modID.c_str()); clonedNode->append_attribute(sourceid);
 										tocopy->append_node(clonedNode);
 									}
 								}
@@ -3068,7 +3056,7 @@ char * BuildModdedXML(char * xml,const string &filename,bool needsresourcepatch)
 					else if (filename == "achievements.xml") {
 						for (xml_node<char>* auxnode = resourcescroot->first_node(); auxnode; auxnode = auxnode->next_sibling()) {
 							xml_node<char>* clonedNode = xmldoc->clone_node(auxnode);
-							xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(lastmodid.c_str()); clonedNode->append_attribute(sourceid);
+							xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(modID.c_str()); clonedNode->append_attribute(sourceid);
 							inheritdaddy(auxnode, clonedNode);
 							root->append_node(clonedNode);
 						}
@@ -3080,7 +3068,7 @@ char * BuildModdedXML(char * xml,const string &filename,bool needsresourcepatch)
 						if (resourcescroot != NULL) {
 							for (xml_node<char>* auxnode = resourcescroot->first_node(); auxnode; auxnode = auxnode->next_sibling()) {
 								xml_node<char>* clonedNode = xmldoc->clone_node(auxnode);
-								xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(lastmodid.c_str()); clonedNode->append_attribute(sourceid);
+								xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(modID.c_str()); clonedNode->append_attribute(sourceid);
 
 								XMLAttributes node;
 								for (xml_attribute<>* attr = auxnode->first_attribute(); attr; attr = attr->next_attribute())
@@ -3110,7 +3098,7 @@ char * BuildModdedXML(char * xml,const string &filename,bool needsresourcepatch)
 						if (resourcescroot != NULL) {
 							for (xml_node<char>* auxnode = resourcescroot->first_node(); auxnode; auxnode = auxnode->next_sibling()) {
 								xml_node<char>* clonedNode = xmldoc->clone_node(auxnode);
-								xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(lastmodid.c_str()); clonedNode->append_attribute(sourceid);
+								xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(modID.c_str()); clonedNode->append_attribute(sourceid);
 								inheritdaddy(auxnode, clonedNode);
 								maxfxlayerid += 1;
 								SingleValXMLParamParse(clonedNode, xmldoc, XMLStuff.BackdropData, "backdrop");
@@ -3126,7 +3114,7 @@ char * BuildModdedXML(char * xml,const string &filename,bool needsresourcepatch)
 						if (resourcescroot != NULL) {
 							for (xml_node<char>* auxnode = resourcescroot->first_node(); auxnode; auxnode = auxnode->next_sibling()) {
 								xml_node<char>* clonedNode = xmldoc->clone_node(auxnode);
-								xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(lastmodid.c_str()); clonedNode->append_attribute(sourceid);
+								xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(modID.c_str()); clonedNode->append_attribute(sourceid);
 								inheritdaddy(auxnode, clonedNode);
 								maxfxlayerid += 1;
 								SingleValXMLParamParse(clonedNode, xmldoc, XMLStuff.BackdropData, "backdrop");
@@ -3140,7 +3128,7 @@ char * BuildModdedXML(char * xml,const string &filename,bool needsresourcepatch)
 					else if (filename == "backdrops.xml") {
 						for (xml_node<char>* auxnode = resourcescroot->first_node(); auxnode; auxnode = auxnode->next_sibling()) {
 							xml_node<char>* clonedNode = xmldoc->clone_node(auxnode);
-							xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(lastmodid.c_str()); clonedNode->append_attribute(sourceid);
+							xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(modID.c_str()); clonedNode->append_attribute(sourceid);
 
 							XMLAttributes node;
 							for (xml_attribute<>* attr = auxnode->first_attribute(); attr; attr = attr->next_attribute())
@@ -3166,7 +3154,7 @@ char * BuildModdedXML(char * xml,const string &filename,bool needsresourcepatch)
 					else if (filename == "stages.xml") {
 						for (xml_node<char>* auxnode = resourcescroot->first_node(); auxnode; auxnode = auxnode->next_sibling()) {
 							xml_node<char>* clonedNode = xmldoc->clone_node(auxnode);
-							xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(lastmodid.c_str()); clonedNode->append_attribute(sourceid);
+							xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(modID.c_str()); clonedNode->append_attribute(sourceid);
 							inheritdaddy(auxnode, clonedNode);
 							root->append_node(clonedNode);
 						}
@@ -3176,7 +3164,7 @@ char * BuildModdedXML(char * xml,const string &filename,bool needsresourcepatch)
 						root = xmldoc->first_node("bossrush");
 						for (xml_node<char>* auxnode = resourcescroot->first_node(); auxnode; auxnode = auxnode->next_sibling()) {
 							xml_node<char>* clonedNode = xmldoc->clone_node(auxnode);
-							xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(lastmodid.c_str()); clonedNode->append_attribute(sourceid);
+							xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(modID.c_str()); clonedNode->append_attribute(sourceid);
 							root->append_node(clonedNode);
 						}
 					}
@@ -3186,7 +3174,7 @@ char * BuildModdedXML(char * xml,const string &filename,bool needsresourcepatch)
 					else if(xmlmaxnode.find(filename) != xmlmaxnode.end()){ //generic
 						for (xml_node<char>* auxnode = resourcescroot->first_node(); auxnode; auxnode = auxnode->next_sibling()) {
 							xml_node<char>* clonedNode = xmldoc->clone_node(auxnode);
-							xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(lastmodid.c_str()); clonedNode->append_attribute(sourceid);
+							xml_attribute<char>* sourceid = new xml_attribute<char>(); sourceid->name("sourceid"); sourceid->value(modID.c_str()); clonedNode->append_attribute(sourceid);
 
 							XMLAttributes node;
 							for (xml_attribute<>* attr = auxnode->first_attribute(); attr; attr = attr->next_attribute())
@@ -3288,7 +3276,7 @@ char* ParseModdedXMLAttributes(char* xml, const string& filename) {
 				did += SingleValXMLParamParse(auxnode, xmldoc.get(), XMLStuff.AchievementData, "achievement");
 			}
 		} else if (filename == "items.xml") {
-			if (string(lastmodid) != "BaseGame") {
+			if (lastModID != "BaseGame") {
 				for (xml_node<char>* auxnode = root->first_node(); auxnode; auxnode = auxnode->next_sibling()) {
 					did += SingleValXMLParamParse(auxnode, xmldoc.get(), XMLStuff.AchievementData, "achievement");
 				}
@@ -3417,14 +3405,20 @@ HOOK_METHOD(ModManager, LoadConfigs, () -> void) {
 		XMLStuff.AchievementData->Clear();
 		XMLStuff.ModData->achievements.clear();
 		XMLStuff.ModData->achievlistpermod.clear();
-		char* a = BuildModdedXML(achieveemntsxmlpreload, "achievements.xml", false);//cover up the fact that achieveemnts are loaded before mods...
+		char* a = BuildModdedXML(achievementsXmlPreload, "achievements.xml", false);//cover up the fact that achieveemnts are loaded before mods...
 		xml_document<char>* xmldoc = new xml_document<char>(); 
 		if (XMLParse(xmldoc, a, "achievements.xml")) {
 			ProcessXmlNode(xmldoc->first_node("achievements"));
 		}
 
-		// Load stages.xml from mod content folders
-		char* stages = BuildModdedXML("<stages></stages>", "stages.xml", false);
+		/* Load stages.xml from mod content folders.
+		 * Deliberately leak memory here, as I have no clue how BuildModdedXML is supposed to handle its
+		 * first parameter.
+		 */
+		const char* stagesBase = "<stages></stages>";
+		char* stagesMem = new char[strlen(stagesBase) + 1];
+		strcpy(stagesMem, stagesBase);
+		char* stages = BuildModdedXML(stagesMem, "stages.xml", false);
 		xml_document<char>* stagesxmldoc = new xml_document<char>();
 		if (XMLParse(stagesxmldoc, stages, "stages.xml")) {
 			ProcessXmlNode(stagesxmldoc->first_node("stages"));
@@ -3543,8 +3537,8 @@ HOOK_METHOD(xmldocument_rep, parse, (char* xmldata)-> void) {
 			XMLStuff.ModData->achievlistpermod.clear();
 			if (!achievsloaded) {
 				achievsloaded = true;
-				achieveemntsxmlpreload = new char[strlen(xmldata) + 1];
-				strcpy(achieveemntsxmlpreload, xmldata);
+				achievementsXmlPreload = new char[strlen(xmldata) + 1];
+				strcpy(achievementsXmlPreload, xmldata);
 			}
 			else {
 				xmldata = BuildModdedXML(xmldata, "achievements.xml", false);

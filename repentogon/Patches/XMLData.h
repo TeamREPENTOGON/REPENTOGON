@@ -232,7 +232,7 @@ public:
 
 	void ClearByPath(const string &path) {
 		if (byfilepathmulti.tab.find(path) != byfilepathmulti.tab.end()) {
-			for each (int idx in byfilepathmulti.Get(path)) {
+			for (int idx: byfilepathmulti.Get(path)) {
 				XMLAttributes node = nodes[idx];
 				if (byname[node["name"]] == idx) { byname.erase(node["name"]); }
 				if (bynamemod[node["name"] + node["sourceid"]] == idx) { bynamemod.erase(node["name"] + node["sourceid"]); }
@@ -633,7 +633,7 @@ public:
 	}
 
 	void Clear() {
-		for each (auto& n in nodes) {;
+		for (auto& n: nodes) {;
 			XMLAttributes node = n.second;
 			if (strcmp(node["sourceid"].c_str(), "BaseGame") != 0) {
 				int idx = n.first;
@@ -1355,11 +1355,11 @@ inline void RegisterCustomXMLAttr(XMLDataHolder* XMLDataToUpdate, const string& 
 
 inline bool MultiValXMLParamParseLATE() {
 	bool did = false;
-	for each (auto patch in xmllatepatches) {
+	for (auto& patch: xmllatepatches) {
 		XMLDataHolder* xmldatasource = patch.first;
-		for each (auto node in xmldatasource->nodes) {
+		for (auto& node: xmldatasource->nodes) {
 			XMLAttributes auxnode = node.second;
-			for each (auto toparse in xmllatepatches[xmldatasource]) {
+			for (auto& toparse: xmllatepatches[xmldatasource]) {
 				XMLDataHolder* xmldata = toparse.second;
 				string attrname = toparse.first;
 				if (auxnode.find(attrname) != auxnode.end()) {
@@ -1397,17 +1397,10 @@ inline int xmltoint(const string& str) {
 	return 0;
 }
 
+/* xml cannot be const, because rapidxml will modify the string as it it parsed. */
 inline bool XMLParse(xml_document<char>* xmldoc, char* xml, const string& dir) {
 	try {
-		if (strlen(xml) == strlen(xml + 1)) {
-			xmldoc->parse<0>(xml);
-		}
-		else {
-			char* zeroTerminatedStr = new char[strlen(xml) + 1];
-			strcpy(zeroTerminatedStr, xml);
-			xml = zeroTerminatedStr; // for exception handler
-			xmldoc->parse<0>(zeroTerminatedStr);
-		}
+		xmldoc->parse<0>(xml);
 		return true;
 	}
 	catch (rapidxml::parse_error err) {
@@ -1424,17 +1417,14 @@ inline bool XMLParse(xml_document<char>* xmldoc, char* xml, const string& dir) {
 	return false;
 }
 
-inline char* GetResources(const string& dir, const string& filename) {
+inline std::string GetResources(const string& dir, const string& filename) {
 	vector<string> paths = { dir + "\\resources-repentogon\\", dir + "\\resources-dlc3\\" + filename, dir + "\\resources\\" + filename };
 	for (const string& path : paths) {
 		ifstream file(path.c_str());
 		if (file.is_open()) {
 			std::stringstream sbuffer;
 			sbuffer << file.rdbuf();
-			string filedata = sbuffer.str();
-			char* buffer = new char[filedata.length()];
-			strcpy(buffer, filedata.c_str());
-			return buffer;
+			return sbuffer.str();
 		}
 	}
 	return "";
@@ -1458,7 +1448,7 @@ inline bool GetContent(const string& dir, xml_document<char>* xmldoc) {
 }
 
 inline void UpdateRelEntTracker(XMLDataHolder* data, XMLRelEnt* target, const char* trgtattr) {
-	for each (auto node in data->nodes) {
+	for (auto& node: data->nodes) {
 		XMLAttributes attrs = node.second;
 		if (attrs.find(trgtattr) != attrs.end()) {
 			int entid = xmltoint(attrs[trgtattr]);

@@ -1826,8 +1826,8 @@ namespace ESSM::detail::SaveData
         template <typename T, bool RecursiveChild>
         void write_save_state(T& data, _WriteState& writeState)
         {
-            using Traits  = _WriteTraits<T, RecursiveChild>;
-            using Hijack = Traits::Hijack;
+            using Traits = _WriteTraits<T, RecursiveChild>;
+            using Hijack = typename Traits::Hijack;
 
             bool isValid = Traits::is_valid_state(data);
             assert(isValid);

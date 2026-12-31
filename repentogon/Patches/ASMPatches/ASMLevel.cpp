@@ -453,7 +453,7 @@ RoomConfig_Room* __stdcall OverrideGetRandomRoom(RoomConfig* config, unsigned in
 		minDifficulty, maxDifficulty, requiredDoors, roomSubtype, mode);
 }
 
-void PatchDealRoomVariant(char * signature, char* message) {
+void PatchDealRoomVariant(const char* signature, const char* message) {
 	SigScan scanner(signature);
 	if (!scanner.Scan()) {
 		ZHL::Log("[ERROR] Unable to find signature to patch %s deal variants\n", message);

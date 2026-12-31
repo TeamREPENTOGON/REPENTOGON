@@ -26,7 +26,7 @@ public:
 private:
 	void ReadRaw(unsigned char** raw, size_t n);
 	void WildcardRaw(unsigned char** raw, size_t n);
-	bool Signature::AddInstructionHeaderToSignature(
+	bool AddInstructionHeaderToSignature(
 		ZydisDisassembledInstruction const& instruction,
 		unsigned char** raw);
 	SignatureCheckStatus CheckSignature(const unsigned char* start,

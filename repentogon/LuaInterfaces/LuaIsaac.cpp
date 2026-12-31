@@ -315,7 +315,8 @@ MOD_EXPORT int L_Isaac_GetSubTypeByName(const char* name) {
 MOD_EXPORT void L_Isaac_PlayCutscene(unsigned int cutscene, bool shouldClear) {
 	if (cutscene > 26) {
 		string out;
-		g_Game->GetConsole()->RunCommand("cutscene " + to_string(cutscene), &out, NULL);
+		std::string command = std::string("cutscene ") + to_string(cutscene);
+		g_Game->GetConsole()->RunCommand(command, &out, NULL);
 		return;
 	}
 	g_Manager->ShowCutscene(cutscene, shouldClear, 0);

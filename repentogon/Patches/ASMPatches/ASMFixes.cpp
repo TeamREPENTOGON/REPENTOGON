@@ -238,7 +238,7 @@ static void suppress_push_render_target_stack_overflow() {
 
 // Fixes a couple of spots in MoveRandomlyAxisAligned that do not check if the pathfinding entity is a Familiar instead of an EntityNPC (so the result of the dynamic cast was nullptr).
 // This function does actually check for nullptr, but not enough apparantly.
-static void fix_familiar_pathfinder_move_randomly_axis_aligned(char* patchSig, char* jumpSig, char* testAsm, int patchSize) {
+static void fix_familiar_pathfinder_move_randomly_axis_aligned(const char* patchSig, const char* jumpSig, const char* testAsm, int patchSize) {
 	void* addr = (void*)sASMDefinitionHolder->GetDefinition(patchSig);
 	void* jumpAddr = (void*)sASMDefinitionHolder->GetDefinition(jumpSig);
 

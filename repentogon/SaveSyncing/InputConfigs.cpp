@@ -1,6 +1,7 @@
 #include "InputConfigs.h"
 
 #include <filesystem>
+#include <iterator>
 
 #include "IsaacRepentance.h"
 #include "HookSystem.h"
@@ -224,7 +225,10 @@ void TryImportInputConfigs() {
 		ZHL::Log("[InputConfigs] [INFO] - Importing input configs from %s to %s\n", vanillaPath.c_str(), rgonPath.c_str());
 
 		ZHL::Log("[InputConfigs] [INFO] - Reading vanilla file...\n");
-		std::string buffer((std::istreambuf_iterator<char>(std::ifstream(vanillaPath))), std::istreambuf_iterator<char>());
+		std::ifstream stream(vanillaPath);
+		std::istreambuf_iterator<char> begin(stream);
+		std::istreambuf_iterator<char> end;
+		std::string buffer(begin, end);
 		if (buffer.empty()) {
 			ZHL::Log("[InputConfigs] [ERROR] - Failed to read %s\n", vanillaPath.c_str());
 			return;

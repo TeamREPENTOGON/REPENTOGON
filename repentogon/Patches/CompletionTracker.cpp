@@ -963,7 +963,8 @@ HOOK_METHOD(PauseScreen, Render, () -> void) {
 				mainsprite._animState.GetNullFrameByID(0) != 0x0)
 			{
 				cmpl->CharacterId = playertype;
-				cmpl->Render(&Vector((g_WIDTH * 0.6f) + widgtpos->x, (g_HEIGHT * 0.5f) + widgtpos->y), widgtscale);
+				Vector pos((g_WIDTH * 0.6f) + widgtpos->x, (g_HEIGHT * 0.5f) + widgtpos->y);
+				cmpl->Render(&pos, widgtscale);
 			}
 		}
 		// PauseScreen class doesn't seem to handle this in REP+? Uncertain

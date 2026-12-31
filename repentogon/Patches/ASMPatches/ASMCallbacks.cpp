@@ -243,7 +243,8 @@ void PatchLaserDoDamageExtraSource(char* asmDef, int bytesToCopy) {
 		.AddRelativeJump(exitAddr);
 	sASMPatcher.PatchAt(addr, &patch);
 }
-void PatchTakeDamageWithExtraSource(char* desc, char* asmDef, ASMPatch::Registers extraSourceRegister, char* offsetAsmDef, int bytesToCopy, int addJump) {
+void PatchTakeDamageWithExtraSource(const char* desc, const char* asmDef, ASMPatch::Registers extraSourceRegister,
+	const char* offsetAsmDef, int bytesToCopy, int addJump) {
 	void* addr = sASMDefinitionHolder->GetDefinition(asmDef);
 
 	int offset = 0;
