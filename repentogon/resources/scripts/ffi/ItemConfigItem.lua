@@ -19,7 +19,7 @@ struct ItemConfigItem
     unsigned int MaxCooldown;
     short DevilPrice;
     short ShopPrice;
-    struct ItemConfigCostume Costume;
+    private struct ItemConfigCostume Costume;
     unsigned int ChargeType;
     bool Special;
     bool PassiveCache;
@@ -75,6 +75,9 @@ ItemConfigItemMT = {
     __index = function(self, key)
         if getkeys[key] ~= nil then
             return ffichecks.stdstring(ffi.getprivate(self, getkeys[key]))
+        end
+        if key == "Costume" then
+            local result = ffi.getprivate(self, "Costume") return result
         end
         return ItemConfigItemMT[key]
     end,

@@ -6,7 +6,7 @@ ffi.cdef [[
         private int SpawnFrame;
         private struct RNG RNG;
         int CollisionClass;
-        struct Sprite Sprite;
+        private struct Sprite Sprite;
     };
 
     typedef struct GridEntity* GridEntityPtr;
@@ -112,7 +112,7 @@ GridEntityMT = {
         return ffi.getprivate(self, "Desc")
     end,
     GetSprite = function(self)
-        return self.Sprite
+        local result = ffi.getprivate(self, "Sprite") return result
     end,
     GetType = function(self)
         return ffi.getprivate(self, "Desc").Type

@@ -6,7 +6,7 @@ ffi.cdef[[
         private int SpawnFrame;
         private struct RNG RNG;
         int CollisionClass;
-        struct Sprite Sprite;
+        private struct Sprite Sprite;
         private struct StdString AnimString;
         private struct StdString RubbleAnimString;
         padding char[0xc];
