@@ -436,7 +436,7 @@ RoomMT = {
     end,
     GetGridPath = function(self, index)
         index = ffichecks.checkinteger(1, index)
-        if index < 448 then
+        if index >= 0 and index < 448 then
             return ffi.getprivate(self, "GridPaths")[index]
         end
         return 0
@@ -762,7 +762,7 @@ RoomMT = {
         index = ffichecks.checkinteger(1, index)
         value = ffichecks.checkinteger(2, value)
         
-        if index < 448 then
+        if index >= 0 and index < 448 then
             ffi.getprivate(self, "GridPaths")[index] = value
             return true
         end
