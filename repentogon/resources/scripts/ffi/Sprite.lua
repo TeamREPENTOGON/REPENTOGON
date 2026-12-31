@@ -372,14 +372,14 @@ SpriteMT = {
         end
     end,
     SetLastFrame = function(self)
-        animState = ffi.getprivate(self, "AnimState")
+        local animState = ffi.getprivate(self, "AnimState")
         if animState.AnimData == nil then return end
         animState:AdvancePosition(animState.AnimData:GetLength() - 1)
     end,
     SetLayerFrame = function(self, layerId, frameNum)
         layerId = ffichecks.checknumber(1, layerId)
         frameNum = ffichecks.checknumber(2, frameNum)
-        animState = ffi.getprivate(self, "AnimState")
+        local animState = ffi.getprivate(self, "AnimState")
         if animState.AnimData == nil then return end
         animState:SetLayerFrame(layerId, frameNum)
     end,
@@ -400,7 +400,7 @@ SpriteMT = {
     SetOverlayLayerFrame = function(self, layerId, frameNum)
         layerId = ffichecks.checknumber(1, layerId)
         frameNum = ffichecks.checknumber(2, frameNum)
-        animState = ffi.getprivate(self, "OverlayAnimState")
+        local animState = ffi.getprivate(self, "OverlayAnimState")
         if animState.AnimData == nil then return end
         animState:SetLayerFrame(layerId, frameNum)
     end,
