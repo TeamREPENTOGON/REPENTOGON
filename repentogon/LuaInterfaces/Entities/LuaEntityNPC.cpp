@@ -98,7 +98,7 @@ MOD_EXPORT void L_EntityNPC_CalcTargetPosition(Entity_NPC* npc, float distanceLi
 }
 
 MOD_EXPORT bool L_EntityNPC_CanBeDamagedFromVelocity(Entity_NPC* npc, Vector* velocity) {
-	return npc->CanBeDamagedFromVelocity(velocity);
+	return npc->CanBeDamagedFromVelocity(*velocity);
 }
 
 MOD_EXPORT Entity_Projectile* L_EntityNPC_FireBossProjectiles(Entity_NPC* npc, int numProjectiles, Vector* targetPosition, float trajectoryModifier, ProjectileParams* params) {
