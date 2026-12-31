@@ -144,6 +144,16 @@ GridEntityRockMT.__index = function(self, key)
 end
 
 GridEntityRockMT.__newindex = function(self, key, value)
+    if key == "Anim" then
+        value = ffichecks.checkstring(1, value)
+        repentogon.L_StdString_Assign(ffi.getprivate(self, "AnimString"), value)
+        return
+    end
+    if key == "RubbleAnim" then
+        value = ffichecks.checkstring(1, value)
+        repentogon.L_StdString_Assign(ffi.getprivate(self, "RubbleAnimString"), value)
+        return
+    end
     baseNewindex(self, key, value)
 end
 

@@ -96,6 +96,11 @@ GridEntityPoopMT.__index = function(self, key)
 end
 
 GridEntityPoopMT.__newindex = function(self, key, value)
+    if key == "StateAnimation" then
+        value = ffichecks.checkstring(1, value)
+        repentogon.L_StdString_Assign(ffi.getprivate(self, "StateAnimationString"), value)
+        return
+    end 
     baseNewindex(self, key, value)
 end
 

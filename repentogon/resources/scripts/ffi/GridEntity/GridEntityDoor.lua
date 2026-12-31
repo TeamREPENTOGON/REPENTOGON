@@ -163,6 +163,26 @@ GridEntityDoorMT.__newindex = function(self, key, value)
         repentogon.L_GridEntityDoor_SetExtraSprite(self, value)
         return
     end
+    if key == "CloseAnimation" then
+        value = ffichecks.checkstring(1, value)
+        repentogon.L_StdString_Assign(ffi.getprivate(self, "CloseAnimationString"), value)
+        return
+    end 
+    if key == "LockedAnimation" then
+        value = ffichecks.checkstring(1, value)
+        repentogon.L_StdString_Assign(ffi.getprivate(self, "LockedAnimationString"), value)
+        return
+    end
+    if key == "OpenAnimation" then
+        value = ffichecks.checkstring(1, value)
+        repentogon.L_StdString_Assign(ffi.getprivate(self, "OpenAnimationString"), value)
+        return
+    end
+    if key == "OpenLockedAnimation" then
+        value = ffichecks.checkstring(1, value)
+        repentogon.L_StdString_Assign(ffi.getprivate(self, "OpenLockedAnimationString"), value)
+        return
+    end
     baseNewindex(self, key, value)
 end
 
