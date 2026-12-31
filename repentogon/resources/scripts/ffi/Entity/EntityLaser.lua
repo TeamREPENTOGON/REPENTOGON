@@ -72,6 +72,7 @@ local BooleanSetter = helpers.BooleanSetter
 local EntityGetter = helpers.EntityGetter
 local CopyStruct = helpers.CopyStruct
 local EntityToPointer = ffichecks.entitytopointer
+local CheckEntity = ffichecks.checkentity
 
 local TYPE_LASER = 7
 
@@ -140,7 +141,7 @@ local methods = {
         self.TearFlags = self.TearFlags | flags
     end,
     AddToHitList = function(self, entity)
-        repentogon.L_EntityLaser_AddToHitList(self, ffichecks.checkentity(1, entity))
+        repentogon.L_EntityLaser_AddToHitList(self, CheckEntity(1, entity))
     end,
     ClearTearFlags = function(self, flags)
         self.TearFlags = self.TearFlags & ~flags
@@ -172,7 +173,7 @@ local methods = {
         return (self.TearFlags & flags) ~= TearFlags.TEAR_NORMAL
     end,
     InHitList = function(self, entity)
-        local result = repentogon.L_EntityLaser_InHitList(self, ffichecks.checkentity(1, entity)) return result
+        local result = repentogon.L_EntityLaser_InHitList(self, CheckEntity(1, entity)) return result
     end,
     IsCircleLaser = function(self)
         local subType = self.SubType
@@ -185,7 +186,7 @@ local methods = {
         repentogon.L_EntityLaser_RecalculateSamplesNextUpdate(self)
     end,
     RemoveFromHitList = function(self, entity)
-        repentogon.L_EntityLaser_RemoveFromHitList(self, ffichecks.checkentity(1, entity))
+        repentogon.L_EntityLaser_RemoveFromHitList(self, CheckEntity(1, entity))
     end,
     ResetSpriteScale = function(self)
         repentogon.L_EntityLaser_ResetSpriteScale(self)
@@ -256,7 +257,7 @@ EntityLaser = setmetatable({
         ffichecks.checkcdata(1, start, "Vector")
         ffichecks.checkcdata(2, direction, "Vector")
         ffichecks.checkcdata(3, positionOffset, "Vector")
-        local parentPointer = ffichecks.checkentity(4, parent)
+        local parentPointer = CheckEntity(4, parent)
         margin = ffichecks.checknumber(5, margin)
         local result = Vector(0, 0)
         repentogon.L_EntityLaser_CalculateEndPoint(start, direction, positionOffset, parentPointer, margin, result)

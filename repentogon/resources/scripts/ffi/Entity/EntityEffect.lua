@@ -36,6 +36,8 @@ local helpers = Entity.Helpers
 local Getter = helpers.Getter
 local CopyStruct = helpers.CopyStruct
 local EntityToPointer = ffichecks.entitytopointer
+local PickupToPointer = ffichecks.pickuptopointer
+local EffectToPointer = ffichecks.effecttopointer
 
 local TYPE_EFFECT = 1000
 local effectType = ffi.typeof("struct EntityEffect*")
@@ -137,13 +139,6 @@ local EffectMT = Entity.Inherit("EntityEffect", methods, getters, setters)
 ffi.metatype("struct EntityEffect", EffectMT)
 Entity.SetClassType(TYPE_EFFECT, effectType)
 
-ffichecks.pointertoeffect = function(pointer)
-    if pointer == nil then
-        return nil
-    end
-    local result = ffi.cast(effectType, pointer) return result
-end
-
 EntityEffect = setmetatable({
     CreateLight = function(position, scale, lifespan, state, color)
         ffichecks.checkcdata(1, position, "Vector")
@@ -160,7 +155,9 @@ EntityEffect = setmetatable({
     CreateLootPreview = function(lootList, position, owner, effect)
         ffichecks.checkcdata(1, lootList, "LootList")
         ffichecks.checkcdata(2, position, "Vector")
-        local result = repentogon.L_EntityEffect_CreateLootPreview(lootList, position, ffichecks.checkentity(3, owner), ffichecks.checkentity(4, effect)) return result
+        ffichecks.checkcdata(3, owner, "EntityPickup")
+        ffichecks.checkcdata(4, effect, "EntityEffect")
+        local result = repentogon.L_EntityEffect_CreateLootPreview(lootList, position, PickupToPointer(owner), EffectToPointer(effect)) return result
     end,
     IsPlayerCreep = function(variant)
         variant = ffichecks.checkinteger(1, variant)

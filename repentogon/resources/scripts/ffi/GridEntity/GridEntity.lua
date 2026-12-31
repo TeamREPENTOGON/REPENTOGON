@@ -28,6 +28,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local CheckEntity = ffichecks.checkentity
 
 ffi.reentrant(repentogon.L_GridEntity_Destroy)
 ffi.reentrant(repentogon.L_GridEntity_Hurt)
@@ -130,7 +131,7 @@ GridEntityMT = {
         playerDamage = ffichecks.checkinteger(2, playerDamage)
         damageFlags = ffichecks.checkinteger(3, damageFlags)
         damage = ffichecks.checknumber(4, damage)
-        repentogon.L_GridEntity_HurtDamage(ffi.cast("struct GridEntity*", self), ffichecks.checkentity(1, ent), playerDamage, damageFlags, damage, ffichecks.checkboolean(5, ignoreGridCollision))
+        repentogon.L_GridEntity_HurtDamage(ffi.cast("struct GridEntity*", self), CheckEntity(1, ent), playerDamage, damageFlags, damage, ffichecks.checkboolean(5, ignoreGridCollision))
     end,
     HurtSurroundings = function(self, enemyDistance, playerDistance, enemyDamage, playerDamage, damageFlags, ignoreGridCol)
         enemyDistance = ffichecks.checknumber(1, enemyDistance)

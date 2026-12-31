@@ -62,6 +62,7 @@ local BooleanSetter = helpers.BooleanSetter
 local EntityGetter = helpers.EntityGetter
 local CopyStruct = helpers.CopyStruct
 local EntityToPointer = ffichecks.entitytopointer
+local CheckEntity = ffichecks.checkentity
 
 local TYPE_TEAR = 2
 local VARIANT_GRIDENT = 40
@@ -112,7 +113,7 @@ local methods = {
         self.TearFlags = self.TearFlags | flags
     end,
     AddToHitList = function(self, entity)
-        repentogon.L_EntityTear_AddToHitList(self, ffichecks.checkentity(1, entity))
+        repentogon.L_EntityTear_AddToHitList(self, CheckEntity(1, entity))
     end,
     ChangeVariant = function(self, variant)
         variant = ffichecks.checkinteger(1, variant)
@@ -153,7 +154,7 @@ local methods = {
         return (self.TearFlags & flags) ~= TearFlags.TEAR_NORMAL
     end,
     InHitList = function(self, entity)
-        local result = repentogon.L_EntityTear_InHitList(self, ffichecks.checkentity(1, entity)) return result
+        local result = repentogon.L_EntityTear_InHitList(self, CheckEntity(1, entity)) return result
     end,
     IsMultidimensionalTouched = Getter("MultidimensionalTouched"),
     IsPrismTouched = Getter("PrismTouched"),
@@ -161,7 +162,7 @@ local methods = {
         local result = repentogon.L_EntityTear_MakeMultidimensionalCopy(self) return result
     end,
     RemoveFromHitList = function(self, entity)
-        repentogon.L_EntityTear_RemoveFromHitList(self, ffichecks.checkentity(1, entity))
+        repentogon.L_EntityTear_RemoveFromHitList(self, CheckEntity(1, entity))
     end,
     ResetSpriteScale = function(self, force)
         repentogon.L_EntityTear_ResetSpriteScale(self, ffichecks.optboolean(force, false))

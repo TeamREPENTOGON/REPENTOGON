@@ -707,6 +707,8 @@ local BooleanSetter = helpers.BooleanSetter
 local CopyStruct = helpers.CopyStruct
 local Flags64 = helpers.Flags64
 local EntityToPointer = ffichecks.entitytopointer
+local PlayerToPointer = ffichecks.playertopointer
+local PickupToPointer = ffichecks.pickuptopointer
 local traceback = debug.traceback
 
 local TYPE_PLAYER = 1
@@ -1691,13 +1693,13 @@ local methods = {
         repentogon.L_EntityPlayer_SetControllerIndex(self, index, includePlayerOwned)
     end,
     SyncConsumableCounts = function(self, other, flags)
-        other = ffichecks.playertopointer(other)
+        other = PlayerToPointer(other)
         flags = ffichecks.checkinteger(2, flags)
         repentogon.L_EntityPlayer_SyncConsumableCounts(self, other, flags)
     end,
     TryAddToBagOfCrafting = function(self, pickup)
         if pickup == nil then ffichecks.argerror(1, "Entity expected, got nil") end
-        pickup = EntityToPointer(pickup)
+        pickup = PickupToPointer(pickup)
         local result = repentogon.L_EntityPlayer_TryAddToBagOfCrafting(self, pickup) return result
     end,
     TryDecreaseGlowingHourglassUses = function(self, unk1, unk2)
@@ -2133,11 +2135,11 @@ local methods = {
     end,
     DropCollectible = function(self, collectible, pickup, removeFromPlayerForm)
         collectible = ffichecks.checkinteger(1, collectible)
-        local result = repentogon.L_EntityPlayer_DropCollectible(self, collectible, EntityToPointer(pickup), ffichecks.optboolean(removeFromPlayerForm, false)) return result
+        local result = repentogon.L_EntityPlayer_DropCollectible(self, collectible, PickupToPointer(pickup), ffichecks.optboolean(removeFromPlayerForm, false)) return result
     end,
     DropCollectibleByHistoryIndex = function(self, index, pickup)
         index = ffichecks.checkinteger(1, index)
-        repentogon.L_EntityPlayer_DropCollectibleByHistoryIndex(self, index, EntityToPointer(pickup))
+        repentogon.L_EntityPlayer_DropCollectibleByHistoryIndex(self, index, PickupToPointer(pickup))
         return pickup
     end,
     SpawnAquariusCreep = function(self, params)

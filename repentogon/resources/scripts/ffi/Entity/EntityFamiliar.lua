@@ -71,6 +71,8 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local PlayerToPointer = ffichecks.playertopointer
+local PointerToPlayer = ffichecks.pointertoplayer
 
 ffi.reentrant(repentogon.L_EntityFamiliar_GetMultiplier)
 ffi.reentrant(repentogon.L_EntityFamiliar_AddCoins)
@@ -126,7 +128,7 @@ end
 
 local getters = {
     Player = function(self)
-        return ffichecks.pointertoplayer(ffi.getprivate(self, "Player"))
+        return PointerToPlayer(ffi.getprivate(self, "Player"))
     end,
     IsDelayed = Getter("IsDelayed"),
     IsFollower = Getter("IsFollower"),
@@ -135,7 +137,7 @@ local getters = {
 
 local setters = {
     Player = function(self, value)
-        repentogon.L_EntityFamiliar_SetPlayer(self, ffichecks.playertopointer(value))
+        repentogon.L_EntityFamiliar_SetPlayer(self, PlayerToPointer(value))
     end,
     IsDelayed = function(self, value)
         ffi.setprivate(self, "IsDelayed", not not value)

@@ -83,7 +83,7 @@ ffi.reentrant(repentogon.L_EntityPickup_UpdatePickupGhosts)
 local helpers = Entity.Helpers
 local Getter = helpers.Getter
 local BooleanSetter = helpers.BooleanSetter
-local EntityToPointer = ffichecks.entitytopointer
+local PlayerToPointer = ffichecks.playertopointer
 
 local TYPE_PICKUP = 5
 
@@ -281,7 +281,7 @@ local methods = {
         local result = repentogon.L_EntityPickup_TryInitOptionCycle(self, numCycle) return result
     end,
     TryOpenChest = function(self, player)
-        local result = repentogon.L_EntityPickup_TryOpenChest(self, EntityToPointer(player)) return result
+        local result = repentogon.L_EntityPickup_TryOpenChest(self, PlayerToPointer(player)) return result
     end,
     TryRemoveCollectible = function(self)
         local result = repentogon.L_EntityPickup_TryRemoveCollectible(self) return result

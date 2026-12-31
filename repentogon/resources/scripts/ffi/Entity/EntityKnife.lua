@@ -46,6 +46,7 @@ local Getter = helpers.Getter
 local BooleanSetter = helpers.BooleanSetter
 local CopyStruct = helpers.CopyStruct
 local EntityToPointer = ffichecks.entitytopointer
+local CheckEntity = ffichecks.checkentity
 
 local TYPE_KNIFE = 8
 
@@ -74,7 +75,7 @@ local methods = {
         self.TearFlags = self.TearFlags | flags
     end,
     AddToHitList = function(self, entity)
-        repentogon.L_EntityKnife_AddToHitList(self, ffichecks.checkentity(1, entity))
+        repentogon.L_EntityKnife_AddToHitList(self, CheckEntity(1, entity))
     end,
     ClearTearFlags = function(self, flags)
         self.TearFlags = self.TearFlags & ~flags
@@ -101,7 +102,7 @@ local methods = {
         return (self.TearFlags & flags) ~= TearFlags.TEAR_NORMAL
     end,
     InHitList = function(self, entity)
-        local result = repentogon.L_EntityKnife_InHitList(self, ffichecks.checkentity(1, entity)) return result
+        local result = repentogon.L_EntityKnife_InHitList(self, CheckEntity(1, entity)) return result
     end,
     InitHomingPath = function(self, direction, source)
         ffichecks.checkcdata(1, direction, "Vector")
@@ -111,7 +112,7 @@ local methods = {
     IsMultidimensionalTouched = Getter("MultidimensionalApplied"),
     IsPrismTouched = Getter("PrismApplied"),
     RemoveFromHitList = function(self, entity)
-        repentogon.L_EntityKnife_RemoveFromHitList(self, ffichecks.checkentity(1, entity))
+        repentogon.L_EntityKnife_RemoveFromHitList(self, CheckEntity(1, entity))
     end,
     Reset = function(self)
         repentogon.L_EntityKnife_Reset(self)

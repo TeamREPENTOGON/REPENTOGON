@@ -145,6 +145,9 @@ ffi.reentrant(repentogon.L_Game_Update)
 local LevelPtr = ffi.typeof("struct Level*")
 local GenericPromptT = ffi.typeof("struct GenericPrompt")
 local EntityToPointer = ffichecks.entitytopointer
+local PointerToEntity = ffichecks.pointertoentity
+local PointerToPlayer = ffichecks.pointertoplayer
+local PointerToEffect = ffichecks.pointertoeffect
 local PlayerToPointer = ffichecks.playertopointer
 
 local function ToBitSet128(value)
@@ -346,7 +349,7 @@ GameMT = {
         ffichecks.checkcdata(1, position, "Vector")
         baseDamage = ffichecks.optnumber(baseDamage, 3.5)
         local effect = repentogon.L_Game_ChainLightning(self, position, baseDamage, ToBitSet128(tearFlags), EntityToPointer(spawner))
-        return ffichecks.pointertoeffect(effect)
+        return PointerToEffect(effect)
     end,
     ChangeRoom = function(self, roomIndex, dimension)
         roomIndex = ffichecks.checkinteger(1, roomIndex)
@@ -445,7 +448,7 @@ GameMT = {
     end,
     GetNearestPlayer = function(self, position)
         ffichecks.checkcdata(1, position, "Vector")
-        return ffichecks.pointertoplayer(repentogon.L_Game_GetNearestPlayer(self, position))
+        return PointerToPlayer(repentogon.L_Game_GetNearestPlayer(self, position))
     end,
     GetNumEncounteredBosses = function(self)
         return ffichecks.vectorsize(ffi.getprivate(self, "EncounteredBossesBegin"), ffi.getprivate(self, "EncounteredBossesEnd"), 8)
@@ -460,12 +463,12 @@ GameMT = {
     GetPlayer = function(self, index)
         index = ffichecks.optnumber(index, 0)
         index = ffichecks.checkinteger(1, index)
-        return ffichecks.pointertoplayer(repentogon.L_Game_GetPlayer(self, index))
+        return PointerToPlayer(repentogon.L_Game_GetPlayer(self, index))
     end,
     GetRandomPlayer = function(self, position, radius)
         ffichecks.checkcdata(1, position, "Vector")
         radius = ffichecks.checknumber(2, radius)
-        return ffichecks.pointertoplayer(repentogon.L_Game_GetRandomPlayer(self, position, radius))
+        return PointerToPlayer(repentogon.L_Game_GetRandomPlayer(self, position, radius))
     end,
     GetRoom = Getter("CurrentRoom"),
     GetScreenShakeCountdown = Getter("ScreenShakeCountdown"),
@@ -604,16 +607,16 @@ GameMT = {
         ffichecks.checkcdata(4, velocity, "Vector")
         subtype = ffichecks.checkinteger(6, subtype)
         seed = ffichecks.checkinteger(7, seed)
-        return ffichecks.pointertoentity(repentogon.L_Game_Spawn(self, type, variant, position, velocity, EntityToPointer(spawner), subtype, seed))
+        return PointerToEntity(repentogon.L_Game_Spawn(self, type, variant, position, velocity, EntityToPointer(spawner), subtype, seed))
     end,
     SpawnEntityDesc = function(self, desc, position, spawner)
         ffichecks.checkcdata(1, desc, "EntityDesc")
         ffichecks.checkcdata(2, position, "Vector")
-        return ffichecks.pointertoentity(repentogon.L_Game_SpawnEntityDesc(self, desc, position, EntityToPointer(spawner)))
+        return PointerToEntity(repentogon.L_Game_SpawnEntityDesc(self, desc, position, EntityToPointer(spawner)))
     end,
     SpawnBombCrater = function(self, position, radius)
         ffichecks.checkcdata(1, position, "Vector")
-        return ffichecks.pointertoentity(repentogon.L_Game_SpawnBombCrater(self, position, ffichecks.optnumber(radius, 1)))
+        return PointerToEntity(repentogon.L_Game_SpawnBombCrater(self, position, ffichecks.optnumber(radius, 1)))
     end,
     SpawnParticles = function(self, position, variant, num, speed, color, height, subtype)
         ffichecks.checkcdata(1, position, "Vector")

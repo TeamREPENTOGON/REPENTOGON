@@ -205,8 +205,10 @@ ffi.reentrant(repentogon.L_Entity_TeleportToRandomPosition)
 ffi.reentrant(repentogon.L_Entity_TryThrow)
 
 local EntityToPointer = ffichecks.entitytopointer
+local PointerToEntity = ffichecks.pointertoentity
+local PointerToPlayer = ffichecks.pointertoplayer
+local PointerToNPC = ffichecks.pointertonpc
 local uintptrType = ffi.typeof("uintptr_t")
-local entityType = ffi.typeof("struct Entity*")
 local projectileType
 
 -- 64 bit values are numbers while they are exact, and int64_t after that
@@ -441,7 +443,7 @@ local function EntityResult(pointer)
     if pointer == nil then
         return nil
     end
-    return ffichecks.pointertoentity(pointer)
+    return PointerToEntity(pointer)
 end
 
 local TYPE_PLAYER = 1
@@ -604,9 +606,9 @@ Methods {
             return nil
         end
         if repentogon.L_Entity_ToNPC(minecart) ~= nil then
-            return ffichecks.pointertonpc(minecart)
+            return PointerToNPC(minecart)
         end
-        return ffichecks.pointertoentity(minecart)
+        return PointerToEntity(minecart)
     end,
     GetNullCapsule = function(self, nullLayerName)
         nullLayerName = ffichecks.checkstring(1, nullLayerName)
@@ -651,7 +653,7 @@ Methods {
         local position, velocity = ...
         ffichecks.checkcdata(1, position, "Vector")
         ffichecks.checkcdata(2, velocity, "Vector")
-        return ffichecks.pointertonpc(repentogon.L_Entity_GiveMinecart(self, position, velocity))
+        return PointerToNPC(repentogon.L_Entity_GiveMinecart(self, position, velocity))
     end,
     HasCommonParentWithEntity = function(self, other)
         local result = repentogon.L_Entity_HasCommonParentWithEntity(self, EntityToPointer(other)) return result
@@ -819,7 +821,7 @@ Methods {
         if npc == nil then
             return nil
         end
-        return ffichecks.pointertonpc(npc)
+        return PointerToNPC(npc)
     end,
     ToPickup = function(self)
         return ToClass(self, TYPE_PICKUP)
@@ -829,7 +831,7 @@ Methods {
         if player == nil then
             return nil
         end
-        return ffichecks.pointertoplayer(player)
+        return PointerToPlayer(player)
     end,
     ToProjectile = function(self)
         local projectile = repentogon.L_Entity_ToProjectile(self)
@@ -977,13 +979,6 @@ end
 
 local EntityMT = Entity.Inherit("Entity", methods, getters, setters)
 local EntityT = ffi.metatype("struct Entity", EntityMT)
-
-ffichecks.pointertoentity = function(pointer)
-    if pointer == nil then
-        return nil
-    end
-    local result = ffi.cast(entityType, pointer) return result
-end
 
 Entity.Class = setmetatable({}, { __class = EntityMT })
 

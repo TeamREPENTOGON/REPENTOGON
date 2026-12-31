@@ -217,38 +217,86 @@ lffi.cdef [[
 	struct Entity* L_Entity_GetResult(unsigned int);
 ]]
 
-local voidptr = lffi.typeof("void*")
+do
+	local typeof, istype, cast, tonumber, getmetatable, error = lffi.typeof, lffi.istype, lffi.cast, tonumber, getmetatable, error
+	local voidptr = typeof("void*")
 
-ffichecks.entitytopointer = function(entity)
-	if entity == nil then
-		return nil
+	local entityPointers = {}
+	for i, name in ipairs({
+		"Entity", "EntityBomb", "EntityDelirium", "EntityEffect", "EntityFamiliar", "EntityKnife", "EntityLaser",
+		"EntityNPC", "EntityPickup", "EntityPlayer", "EntityProjectile", "EntitySlot", "EntityTear",
+	}) do
+		lffi.cdef("struct " .. name .. ";")
+		entityPointers[i] = typeof("struct " .. name .. "*")
 	end
-	if not pcall(lffi.typeof, entity) then
-		error(string.format("Entity expected, got %s", type(entity)), 3)
+
+	local pointerById = {}
+	local function IsEntity(value)
+		if getmetatable(value) ~= "ffi" then
+			return false
+		end
+		local id = tonumber(typeof(value))
+		local pointer = pointerById[id]
+		if pointer == nil then
+			pointer = false
+			for i = 1, #entityPointers do
+				if istype(entityPointers[i], value) then
+					pointer = entityPointers[i]
+					break
+				end
+			end
+			pointerById[id] = pointer
+		end
+		return pointer and istype(pointer, value)
 	end
-	local result = lffi.cast(voidptr, entity) return result
-end
-ffichecks.checkentity = function(index, entity, level)
-	if entity == nil or not pcall(lffi.typeof, entity) then
-		ffichecks.argerror(index, "Entity expected, got " .. type(entity), (level or 2) + 1)
+
+	ffichecks.entitytopointer = function(entity)
+		if entity == nil then
+			return nil
+		end
+		if IsEntity(entity) then
+			local result = cast(voidptr, entity) return result
+		end
+		error("Entity expected, got " .. ffichecks.gettype(entity), 3)
 	end
-	local result = lffi.cast(voidptr, entity) return result
-end
-ffichecks.playertopointer = function(player)
-	if player == nil then
-		return nil
+	ffichecks.checkentity = function(index, entity, level)
+		if entity ~= nil and IsEntity(entity) then
+			local result = cast(voidptr, entity) return result
+		end
+		ffichecks.argerror(index, "Entity expected, got " .. ffichecks.gettype(entity), (level or 2) + 1)
 	end
-	local result = lffi.cast(voidptr, player) return result
+
+	local function ClassToPointer(name)
+		local pointer = typeof("struct " .. name .. "*")
+		return function(entity)
+			if entity == nil then
+				return nil
+			end
+			if istype(pointer, entity) then
+				local result = cast(voidptr, entity) return result
+			end
+			error(name .. " expected, got " .. ffichecks.gettype(entity), 3)
+		end
+	end
+	ffichecks.playertopointer = ClassToPointer("EntityPlayer")
+	ffichecks.pickuptopointer = ClassToPointer("EntityPickup")
+	ffichecks.effecttopointer = ClassToPointer("EntityEffect")
+
+	local function PointerToClass(name)
+		local class = typeof("struct " .. name .. "*")
+		return function(pointer)
+			if pointer == nil then
+				return nil
+			end
+			local result = cast(class, pointer) return result
+		end
+	end
+	ffichecks.pointertoentity = PointerToClass("Entity")
+	ffichecks.pointertoplayer = PointerToClass("EntityPlayer")
+	ffichecks.pointertonpc = PointerToClass("EntityNPC")
+	ffichecks.pointertoeffect = PointerToClass("EntityEffect")
 end
 
-local playerPointerType
-ffichecks.pointertoplayer = function(pointer)
-	if pointer == nil then
-		return nil
-	end
-	playerPointerType = playerPointerType or lffi.typeof("struct EntityPlayer*")
-	local result = lffi.cast(playerPointerType, pointer) return result
-end
 ffichecks.entityresults = function()
 	local results = {}
 	for i = 0, repentogon.L_Entity_GetResultsCount() - 1 do
@@ -552,5 +600,9 @@ ffichecks.ptrhash = function(CGetPtrHash)
 	end
 end
 
+ffichecks.pointertoentity = nil
+ffichecks.pointertoplayer = nil
+ffichecks.pointertonpc = nil
+ffichecks.pointertoeffect = nil
 ffi = nil
 ffidll = nil

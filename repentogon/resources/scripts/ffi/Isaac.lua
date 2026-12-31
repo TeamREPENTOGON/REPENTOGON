@@ -151,6 +151,9 @@ ffi.reentrant(repentogon.L_Isaac_SetCurrentFloorMusic)
 ffi.reentrant(repentogon.L_Isaac_Spawn)
 ffi.reentrant(repentogon.L_Isaac_SpawnBoss)
 local EntityToPointer = ffichecks.entitytopointer
+local PointerToEntity = ffichecks.pointertoentity
+local PointerToPlayer = ffichecks.pointertoplayer
+local PointerToNPC = ffichecks.pointertonpc
 
 local weaponOut = ffi.new("struct Weapon*[1]")
 local marksOut = ffi.new("int[15]")
@@ -443,7 +446,7 @@ local isaac = {
     end,
     GetPlayer = function(index)
         index = ffichecks.optinteger(index, 0)
-        return ffichecks.pointertoplayer(repentogon.L_Isaac_GetPlayer(index))
+        return PointerToPlayer(repentogon.L_Isaac_GetPlayer(index))
     end,
     GetPlayerTypeByName = function(name, isBSkin)
         name = ffichecks.checkstring(1, name)
@@ -841,7 +844,7 @@ local isaac = {
         subtype = ffichecks.checkinteger(3, subtype)
         ffichecks.checkcdata(4, position, "Vector")
         ffichecks.checkcdata(5, velocity, "Vector")
-        return ffichecks.pointertoentity(repentogon.L_Isaac_Spawn(type, variant, subtype, position, velocity, EntityToPointer(spawner)))
+        return PointerToEntity(repentogon.L_Isaac_Spawn(type, variant, subtype, position, velocity, EntityToPointer(spawner)))
     end,
     SpawnBoss = function(type, variant, subtype, position, velocity, spawner, seed)
         type = ffichecks.checkinteger(1, type)
@@ -857,7 +860,7 @@ local isaac = {
         if not (type > 9 and type < 990) then
             error("SpawnBoss only works with NPC-able entity types", 2)
         end
-        return ffichecks.pointertonpc(repentogon.L_Isaac_SpawnBoss(type, variant, subtype, position, velocity, EntityToPointer(spawner), seed))
+        return PointerToNPC(repentogon.L_Isaac_SpawnBoss(type, variant, subtype, position, velocity, EntityToPointer(spawner), seed))
     end,
     StartDailyGame = function(date)
         date = ffichecks.checkinteger(1, date)

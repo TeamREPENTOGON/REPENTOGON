@@ -123,8 +123,8 @@ local VectorSetter = helpers.VectorSetter
 local CopyStruct = helpers.CopyStruct
 local EntityGetter = helpers.EntityGetter
 local EntityToPointer = ffichecks.entitytopointer
+local PointerToPlayer = ffichecks.pointertoplayer
 
-local npcType = ffi.typeof("struct EntityNPC*")
 local pathfinderSize = ffi.sizeof("struct PathFinder")
 
 local SIREN = 904
@@ -321,7 +321,7 @@ local methods = {
     end,
     GetSirenPlayerEntity = function(self)
         if ffi.getprivate(self, "Type") == SIREN then
-            return ffichecks.pointertoplayer(ffi.getprivate(self, "SirenPlayer"))
+            return PointerToPlayer(ffi.getprivate(self, "SirenPlayer"))
         end
         return nil
     end,
@@ -426,13 +426,6 @@ methods.GetPathFinder = methods.GetPathfinder
 
 local NPCMT = Entity.Inherit("EntityNPC", methods, getters, setters)
 ffi.metatype("struct EntityNPC", NPCMT)
-
-ffichecks.pointertonpc = function(pointer)
-    if pointer == nil then
-        return nil
-    end
-    local result = ffi.cast(npcType, pointer) return result
-end
 
 EntityNPC = setmetatable({
     ShootMaggotProjectile = function(origin, target, velocity, yOffset)

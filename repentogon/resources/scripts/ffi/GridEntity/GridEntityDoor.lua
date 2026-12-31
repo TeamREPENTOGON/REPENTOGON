@@ -47,6 +47,7 @@ ffi.cdef[[
     
 local ffi = ffi
 local repentogon = ffidll
+local EntityToPointer = ffichecks.entitytopointer
 
 ffi.reentrant(repentogon.L_GridEntityDoor_Bar)
 ffi.reentrant(repentogon.L_GridEntityDoor_Render)
@@ -124,7 +125,7 @@ GridEntityDoorMT = {
         repentogon.L_GridEntityDoor_Update(self)
     end,
     TryBlowOpen = function(self, fromExplosion, source)
-        local result = repentogon.L_GridEntityDoor_TryBlowOpen(self, ffichecks.checkboolean(1, fromExplosion), ffichecks.entitytopointer(source)) return result
+        local result = repentogon.L_GridEntityDoor_TryBlowOpen(self, ffichecks.checkboolean(1, fromExplosion), EntityToPointer(source)) return result
     end,
     TryUnlock = function(self, player, force)
         ffichecks.checkcdata(1, player, "EntityPlayer")
