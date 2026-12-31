@@ -792,7 +792,7 @@ RoomMT = {
         gridIndex = ffichecks.checkinteger(1, gridIndex)
         railVariant = ffichecks.checkinteger(2, railVariant)
 
-        if gridIndex < 0 or gridIndex >= self:GetGridSize() then
+        if gridIndex < 0 or gridIndex >= ffi.getprivate(self, "GridHeight") * ffi.getprivate(self, "GridWidth") then
             ffichecks.argerror(1, string.format("Invalid grid index %d", gridIndex))
         end
         if not repentogon.L_Room_IsValidRailType(railVariant) then

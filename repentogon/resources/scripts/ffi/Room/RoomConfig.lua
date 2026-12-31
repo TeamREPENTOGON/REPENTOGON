@@ -24,7 +24,7 @@ local STB_THE_VOID = 26
 local function CheckStageAndMode(stage, mode)
     stage = ffichecks.checkinteger(1, stage, 3)
     mode = ffichecks.checkinteger(2, mode, 3)
-    if stage < 0 or stage >= RoomConfig.GetNumStages() then
+    if stage < 0 or stage >= repentogon.L_RoomConfig_GetNumStages() then
         ffichecks.argerror(1, string.format("invalid stage %d", stage), 3)
     end
     if mode < -1 or mode > 1 then
@@ -43,7 +43,7 @@ RoomConfig = {
         seed = ffichecks.checkinteger(1, seed)
         reduceWeight = ffichecks.checkboolean(2, reduceWeight)
         stage = ffichecks.checkinteger(3, stage)
-        if stage < 0 or (stage >= STB_UNUSED1 and stage <= STB_ULTRA_GREED) or stage == STB_THE_VOID or stage >= RoomConfig.GetNumStages() then
+        if stage < 0 or (stage >= STB_UNUSED1 and stage <= STB_ULTRA_GREED) or stage == STB_THE_VOID or stage >= repentogon.L_RoomConfig_GetNumStages() then
             ffichecks.argerror(3, string.format("invalid stage %d", stage))
         end
         roomType = ffichecks.checkinteger(4, roomType)
@@ -87,7 +87,7 @@ RoomConfig = {
         end
         local stage, roomType, variant, mode = ...
         stage = ffichecks.checkinteger(1, stage)
-        local numStages = RoomConfig.GetNumStages()
+        local numStages = repentogon.L_RoomConfig_GetNumStages()
         if stage < 0 or stage >= numStages then
             ffichecks.argerror(1, string.format("StageID must be between 0 and %d (both inclusive), got %d", numStages-1, stage))
         end
@@ -107,7 +107,7 @@ RoomConfig = {
     end,
     GetStage = function(stage)
         stage = ffichecks.checkinteger(1, stage)
-        local numStages = RoomConfig.GetNumStages()
+        local numStages = repentogon.L_RoomConfig_GetNumStages()
         if stage < 0 or stage > numStages then
             ffichecks.argerror(1, string.format("StageID must be between 0 and %d (both inclusive), got %d", numStages-1, stage))
         end

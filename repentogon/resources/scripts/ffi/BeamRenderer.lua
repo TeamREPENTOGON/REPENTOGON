@@ -112,15 +112,15 @@ local RENDER_ERRORS = {
 }
 
 local function GetLayerByName(sprite, idx, name, level)
-    local layer = sprite:GetLayer(name)
-    if not layer then
+    local layer = repentogon.L_Sprite_GetLayerByName(sprite, name)
+    if layer == nil then
         ffichecks.argerror(idx, string.format("invalid layer name %s", name), level)
     end
-    return layer:GetLayerID()
+    return ffi.getprivate(layer, "LayerData").ID
 end
 
 local function CheckLayerID(sprite, idx, layerID, level)
-    if layerID < 0 or layerID >= sprite:GetLayerCount() then
+    if layerID < 0 or layerID >= ffi.getprivate(sprite, "LayerCount") then
         ffichecks.argerror(idx, string.format("invalid layer ID %d", layerID), level)
     end
     return layerID

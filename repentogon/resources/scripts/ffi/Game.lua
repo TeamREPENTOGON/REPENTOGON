@@ -355,7 +355,7 @@ GameMT = {
     end,
     ChangeRoom = function(self, roomIndex, dimension)
         roomIndex = ffichecks.checkinteger(1, roomIndex)
-        if self:GetLevel():GetRoomByIdx(roomIndex).Data == nil then
+        if repentogon.L_Level_GetRoomByIdx(ffi.cast(LevelPtr, self), roomIndex, -1).Data == nil then
             -- The game would crash
             ffichecks.argerror(1, "Invalid room index " .. roomIndex)
         end

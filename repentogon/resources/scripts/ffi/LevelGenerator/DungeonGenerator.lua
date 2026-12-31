@@ -89,7 +89,7 @@ DungeonGeneratorMT = {
         ffichecks.checktable(optidx, opt)
 
         local stage = ExtractOption(opt, "Stage", -1)
-        if stage < -1 or (stage >= STB_UNUSED1 and stage <= STB_ULTRA_GREED) or stage == STB_THE_VOID or stage >= RoomConfig.GetNumStages() then
+        if stage < -1 or (stage >= STB_UNUSED1 and stage <= STB_ULTRA_GREED) or stage == STB_THE_VOID or stage >= repentogon.L_RoomConfig_GetNumStages() then
             ffichecks.argerror(optidx, string.format("invalid Stage %d", stage))
         end
 
