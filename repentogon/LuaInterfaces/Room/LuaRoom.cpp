@@ -429,7 +429,7 @@ static bool IsDoorSlotAvailable(Room* room, int doorSlot) {
 MOD_EXPORT GridEntity_Door* L_Room_TrySpawnCustomSpecialDoor(Room* room, int roomIndex, int doorSlot) {
 	RoomDescriptor* targetRoom = g_Game->GetLevel()->GetRoomByIdx(roomIndex, -1);
 
-	if (!targetRoom || !targetRoom->Data) {
+	if (!targetRoom || !targetRoom->Data || !room->_descriptor->Data) {
 		return nullptr;
 	}
 
@@ -458,7 +458,7 @@ MOD_EXPORT GridEntity_Door* L_Room_TrySpawnCustomSpecialDoor(Room* room, int roo
 	GridEntity_Door* door = room->GetDoor(doorSlot);
 	if (door) {
 		door->_targetRoomIdx = roomIndex;
-		door->SetRoomTypes(ROOM_DEFAULT, targetRoom->Data->Type);
+		door->SetRoomTypes(room->_descriptor->Data->Type, targetRoom->Data->Type);
 	}
 	return door;
 }
