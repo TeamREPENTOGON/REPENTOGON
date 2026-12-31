@@ -40,11 +40,11 @@ end
 ffi.metatype("struct RoomConfigSpawns", RoomConfigSpawnsMT)
 RoomConfigSpawns = setmetatable({}, { __class = RoomConfigSpawnsMT })
 
-function __RoomConfigSpawns_wrap(ptr, count)
-    local s = ffi.new("struct RoomConfigSpawns")
-    ffi.setprivate(s, "_begin", ptr)
-    ffi.setprivate(s, "_size", count)
-    return s
+local function wrapEntries(ptr, count)
+    local e = ffi.new("struct RoomConfigEntries")
+    ffi.setprivate(e, "_begin", ptr)
+    ffi.setprivate(e, "_size", count)
+    return e
 end
 
 ------------------
@@ -62,7 +62,7 @@ RoomConfigSpawnMT = {
 
 RoomConfigSpawnMT.__index = function(self, key)
     if key == "Entries" then
-        return __RoomConfigEntries_wrap(ffi.getprivate(self, "Entries"), self.EntryCount)
+        return wrapEntries(ffi.getprivate(self, "Entries"), self.EntryCount)
     end
     return RoomConfigSpawnMT[key]
 end

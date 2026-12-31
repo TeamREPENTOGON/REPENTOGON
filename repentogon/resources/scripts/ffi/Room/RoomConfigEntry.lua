@@ -37,13 +37,6 @@ end
 ffi.metatype("struct RoomConfigEntries", RoomConfigEntriesMT)
 RoomConfigEntries = setmetatable({}, { __class = RoomConfigEntriesMT })
 
-function __RoomConfigEntries_wrap(ptr, count)
-    local e = ffi.new("struct RoomConfigEntries")
-    ffi.setprivate(e, "_begin", ptr)
-    ffi.setprivate(e, "_size", count)
-    return e
-end
-
 ------------------
 
 local RoomConfigEntryMT

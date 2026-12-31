@@ -30,11 +30,18 @@ RoomConfigRoomMT = {
     __type = "RoomConfigRoom",
 }
 
+local function wrapSpawns(ptr, count)
+    local s = ffi.new("struct RoomConfigSpawns")
+    ffi.setprivate(s, "_begin", ptr)
+    ffi.setprivate(s, "_size", count)
+    return s
+end
+
 RoomConfigRoomMT.__index = function(self, key)
     if key == "Name" then
         return ffichecks.stdstring(ffi.getprivate(self, "NameString"))
     elseif key == "Spawns" then
-        return __RoomConfigSpawns_wrap(ffi.getprivate(self, "Spawns"), self.SpawnCount)
+        return wrapSpawns(ffi.getprivate(self, "Spawns"), self.SpawnCount)
     end
     return RoomConfigRoomMT[key]
 end
