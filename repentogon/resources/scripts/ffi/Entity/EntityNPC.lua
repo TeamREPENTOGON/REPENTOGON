@@ -133,6 +133,16 @@ local pathfinderSize = ffi.sizeof("struct PathFinder")
 
 local SIREN = 904
 
+local npcType = ffi.typeof("struct EntityNPC*")
+local deliriumType = ffi.typeof("struct EntityDelirium*")
+
+local function ToNPC(self)
+    if ffi.istype(deliriumType, self) then
+        local result = ffi.cast(npcType, self) return result
+    end
+    return self
+end
+
 local function QueryResults(count)
     local results = {}
     if count > 0 then
@@ -179,10 +189,10 @@ local getters = {
 
 local setters = {
     CanShutDoors = function(self, value)
-        repentogon.L_EntityNPC_SetCanShutDoors(self, not not value)
+        repentogon.L_EntityNPC_SetCanShutDoors(ToNPC(self), not not value)
     end,
     EntityRef = function(self, value)
-        repentogon.L_EntityNPC_SetEntityRef(self, EntityToPointer(value))
+        repentogon.L_EntityNPC_SetEntityRef(ToNPC(self), EntityToPointer(value))
     end,
     Pathfinder = function(self, value)
         ffichecks.checkcdata(1, value, "PathFinder")
@@ -190,7 +200,7 @@ local setters = {
     end,
     Scale = function(self, value)
         value = ffichecks.checknumber(1, value)
-        repentogon.L_EntityNPC_SetScale(self, value)
+        repentogon.L_EntityNPC_SetScale(ToNPC(self), value)
     end,
     V1 = VectorSetter("V1"),
     V2 = VectorSetter("V2"),
@@ -201,7 +211,7 @@ local methods = {
         horizontalAnim = ffichecks.checkstring(1, horizontalAnim)
         verticalAnim = ffichecks.checkstring(2, verticalAnim)
         threshold = ffichecks.checknumber(3, threshold)
-        repentogon.L_EntityNPC_AnimWalkFrame(self, horizontalAnim, verticalAnim, threshold)
+        repentogon.L_EntityNPC_AnimWalkFrame(ToNPC(self), horizontalAnim, verticalAnim, threshold)
     end,
     ApplyTearflagEffects = function(self, position, flags, source, damage)
         ffichecks.checkcdata(1, position, "Vector")
@@ -210,23 +220,23 @@ local methods = {
         if damage < 0 then
             damage = 0
         end
-        repentogon.L_EntityNPC_ApplyTearflagEffects(self, position, flags, EntityToPointer(source), damage)
+        repentogon.L_EntityNPC_ApplyTearflagEffects(ToNPC(self), position, flags, EntityToPointer(source), damage)
     end,
     CalcTargetPosition = function(self, distanceLimit)
         distanceLimit = ffichecks.checknumber(1, distanceLimit)
         local result = Vector(0, 0)
-        repentogon.L_EntityNPC_CalcTargetPosition(self, distanceLimit, result)
+        repentogon.L_EntityNPC_CalcTargetPosition(ToNPC(self), distanceLimit, result)
         return result
     end,
     CanBeDamagedFromVelocity = function(self, velocity)
         ffichecks.checkcdata(1, velocity, "Vector")
-        local result = repentogon.L_EntityNPC_CanBeDamagedFromVelocity(self, velocity) return result
+        local result = repentogon.L_EntityNPC_CanBeDamagedFromVelocity(ToNPC(self), velocity) return result
     end,
     CanReroll = function(self)
-        local result = repentogon.L_EntityNPC_CanReroll(self) return result
+        local result = repentogon.L_EntityNPC_CanReroll(ToNPC(self)) return result
     end,
     ClearFlyingOverride = function(self)
-        repentogon.L_EntityNPC_ClearFlyingOverride(self)
+        repentogon.L_EntityNPC_ClearFlyingOverride(ToNPC(self))
     end,
     FireBossProjectiles = function(self, numProjectiles, targetPosition, trajectoryModifier, params)
         numProjectiles = ffichecks.checkinteger(1, numProjectiles)
@@ -236,7 +246,7 @@ local methods = {
         ffichecks.checkcdata(2, targetPosition, "Vector")
         trajectoryModifier = ffichecks.checknumber(3, trajectoryModifier)
         ffichecks.checkcdata(4, params, "ProjectileParams")
-        local result = repentogon.L_EntityNPC_FireBossProjectiles(self, numProjectiles, targetPosition, trajectoryModifier, params) return result
+        local result = repentogon.L_EntityNPC_FireBossProjectiles(ToNPC(self), numProjectiles, targetPosition, trajectoryModifier, params) return result
     end,
     FireBossProjectilesEx = function(self, numProjectiles, targetPosition, trajectoryModifier, params)
         numProjectiles = ffichecks.checkinteger(1, numProjectiles)
@@ -246,7 +256,7 @@ local methods = {
         ffichecks.checkcdata(2, targetPosition, "Vector")
         trajectoryModifier = ffichecks.checknumber(3, trajectoryModifier)
         ffichecks.checkcdata(4, params, "ProjectileParams")
-        return ProjectileResults(repentogon.L_EntityNPC_FireBossProjectilesEx(self, numProjectiles, targetPosition, trajectoryModifier, params))
+        return ProjectileResults(repentogon.L_EntityNPC_FireBossProjectilesEx(ToNPC(self), numProjectiles, targetPosition, trajectoryModifier, params))
     end,
     FireGridEntity = function(self, sprite, desc, velocity, backdrop)
         ffichecks.checkcdata(1, sprite, "Sprite")
@@ -257,7 +267,7 @@ local methods = {
         else
             backdrop = ffichecks.checkinteger(4, backdrop)
         end
-        local result = repentogon.L_EntityNPC_FireGridEntity(self, sprite, desc, velocity, math.min(backdrop, 1)) return result
+        local result = repentogon.L_EntityNPC_FireGridEntity(ToNPC(self), sprite, desc, velocity, math.min(backdrop, 1)) return result
     end,
     FireProjectiles = function(self, position, velocity, mode, params)
         ffichecks.checkcdata(1, position, "Vector")
@@ -267,7 +277,7 @@ local methods = {
             error(string.format("Invalid projectile mode %d\n", mode % 4294967296), 2)
         end
         ffichecks.checkcdata(4, params, "ProjectileParams")
-        repentogon.L_EntityNPC_FireProjectiles(self, position, velocity, mode, params)
+        repentogon.L_EntityNPC_FireProjectiles(ToNPC(self), position, velocity, mode, params)
     end,
     FireProjectilesEx = function(self, position, velocity, mode, params)
         ffichecks.checkcdata(1, position, "Vector")
@@ -277,10 +287,10 @@ local methods = {
             error(string.format("Invalid projectile mode %d\n", mode % 4294967296), 2)
         end
         ffichecks.checkcdata(4, params, "ProjectileParams")
-        return ProjectileResults(repentogon.L_EntityNPC_FireProjectilesEx(self, position, velocity, mode, params))
+        return ProjectileResults(repentogon.L_EntityNPC_FireProjectilesEx(ToNPC(self), position, velocity, mode, params))
     end,
     GetAliveEnemyCount = function(self)
-        local result = repentogon.L_EntityNPC_GetAliveEnemyCount(self) return result
+        local result = repentogon.L_EntityNPC_GetAliveEnemyCount(ToNPC(self)) return result
     end,
     GetBossColorIdx = Getter("BossColorIdx"),
     GetChampionColorIdx = Getter("ChampionColorIdx"),
@@ -291,11 +301,11 @@ local methods = {
     end,
     GetFireplaceLoot = function(self, shouldAdvance)
         local list = LootList()
-        repentogon.L_EntityNPC_GetFireplaceLoot(self, ffichecks.optboolean(shouldAdvance, false), list)
+        repentogon.L_EntityNPC_GetFireplaceLoot(ToNPC(self), ffichecks.optboolean(shouldAdvance, false), list)
         return list
     end,
     GetFlyingOverride = function(self)
-        local override = repentogon.L_EntityNPC_GetFlyingOverride(self)
+        local override = repentogon.L_EntityNPC_GetFlyingOverride(ToNPC(self))
         if override < 0 then
             return nil
         end
@@ -303,24 +313,24 @@ local methods = {
     end,
     GetHitList = function(self)
         local result = {}
-        for i = 1, repentogon.L_EntityNPC_GetHitListSize(self) do
-            result[i] = repentogon.L_EntityNPC_GetHitListEntry(self, i - 1)
+        for i = 1, repentogon.L_EntityNPC_GetHitListSize(ToNPC(self)) do
+            result[i] = repentogon.L_EntityNPC_GetHitListEntry(ToNPC(self), i - 1)
         end
         return result
     end,
     GetLootList = function(self, shouldAdvance)
         local list = LootList()
-        repentogon.L_EntityNPC_GetLootList(self, ffichecks.optboolean(shouldAdvance, false), list)
+        repentogon.L_EntityNPC_GetLootList(ToNPC(self), ffichecks.optboolean(shouldAdvance, false), list)
         return list
     end,
     GetPathfinder = Getter("Pathfinder"),
     GetPlayerTarget = function(self)
-        local result = repentogon.L_EntityNPC_GetPlayerTarget(self) return result
+        local result = repentogon.L_EntityNPC_GetPlayerTarget(ToNPC(self)) return result
     end,
     GetShieldStrength = Getter("ShieldStrength"),
     GetShopkeeperLoot = function(self, shouldAdvance)
         local list = LootList()
-        repentogon.L_EntityNPC_GetShopkeeperLoot(self, ffichecks.optboolean(shouldAdvance, false), list)
+        repentogon.L_EntityNPC_GetShopkeeperLoot(ToNPC(self), ffichecks.optboolean(shouldAdvance, false), list)
         return list
     end,
     GetSirenPlayerEntity = function(self)
@@ -330,11 +340,11 @@ local methods = {
         return nil
     end,
     IsBossColor = function(self)
-        local result = repentogon.L_EntityNPC_IsBossColor(self) return result
+        local result = repentogon.L_EntityNPC_IsBossColor(ToNPC(self)) return result
     end,
     IsChampion = Getter("IsChampion"),
     KillUnique = function(self)
-        repentogon.L_EntityNPC_KillUnique(self)
+        repentogon.L_EntityNPC_KillUnique(ToNPC(self))
     end,
     MakeChampion = function(self, seed, championColorIdx, init)
         seed = ffichecks.checkinteger(1, seed)
@@ -343,45 +353,45 @@ local methods = {
         else
             championColorIdx = ffichecks.checkinteger(2, championColorIdx)
         end
-        repentogon.L_EntityNPC_MakeChampion(self, seed, championColorIdx, not not init)
+        repentogon.L_EntityNPC_MakeChampion(ToNPC(self), seed, championColorIdx, not not init)
     end,
     MakeSplat = function(self, scale)
         scale = ffichecks.checknumber(1, scale)
-        local result = repentogon.L_EntityNPC_MakeSplat(self, scale) return result
+        local result = repentogon.L_EntityNPC_MakeSplat(ToNPC(self), scale) return result
     end,
     Morph = function(self, entityType, variant, subType, championColorIdx)
         entityType = ffichecks.checkinteger(1, entityType)
         variant = ffichecks.checkinteger(2, variant)
         subType = ffichecks.checkinteger(3, subType)
         championColorIdx = ffichecks.checkinteger(4, championColorIdx)
-        repentogon.L_EntityNPC_Morph(self, entityType, variant, subType, championColorIdx)
+        repentogon.L_EntityNPC_Morph(ToNPC(self), entityType, variant, subType, championColorIdx)
     end,
     PlaySound = function(self, id, volume, frameDelay, loop, pitch)
         id = ffichecks.checkinteger(1, id)
-        repentogon.L_EntityNPC_PlaySound(self, id, ffichecks.optnumber(volume, 1.0), ffichecks.optnumber(frameDelay, 2),
+        repentogon.L_EntityNPC_PlaySound(ToNPC(self), id, ffichecks.optnumber(volume, 1.0), ffichecks.optnumber(frameDelay, 2),
             ffichecks.optboolean(loop, false), ffichecks.optnumber(pitch, 1.0))
     end,
     QueryNPCsGroup = function(self, groupIdx)
         groupIdx = ffichecks.checkinteger(1, groupIdx)
-        return QueryResults(repentogon.L_EntityNPC_QueryNPCsGroup(self, groupIdx))
+        return QueryResults(repentogon.L_EntityNPC_QueryNPCsGroup(ToNPC(self), groupIdx))
     end,
     QueryNPCsSpawnerType = function(self, entityType, variant, onlyEnemies)
         entityType = ffichecks.checkinteger(1, entityType)
         variant = ffichecks.checkinteger(2, variant)
-        return QueryResults(repentogon.L_EntityNPC_QueryNPCsSpawnerType(self, entityType, variant, not not onlyEnemies))
+        return QueryResults(repentogon.L_EntityNPC_QueryNPCsSpawnerType(ToNPC(self), entityType, variant, not not onlyEnemies))
     end,
     QueryNPCsType = function(self, entityType, variant)
         entityType = ffichecks.checkinteger(1, entityType)
         variant = ffichecks.checkinteger(2, variant)
-        return QueryResults(repentogon.L_EntityNPC_QueryNPCsType(self, entityType, variant))
+        return QueryResults(repentogon.L_EntityNPC_QueryNPCsType(ToNPC(self), entityType, variant))
     end,
     ReplaceSpritesheet = function(self, layerId, spritesheet, loadGraphics)
         layerId = ffichecks.checkinteger(1, layerId)
         spritesheet = ffichecks.checkstring(2, spritesheet)
-        local result = repentogon.L_EntityNPC_ReplaceSpritesheet(self, layerId, spritesheet, ffichecks.optboolean(loadGraphics, false)) return result
+        local result = repentogon.L_EntityNPC_ReplaceSpritesheet(ToNPC(self), layerId, spritesheet, ffichecks.optboolean(loadGraphics, false)) return result
     end,
     ResetPathFinderTarget = function(self)
-        repentogon.L_EntityNPC_ResetPathFinderTarget(self)
+        repentogon.L_EntityNPC_ResetPathFinderTarget(ToNPC(self))
     end,
     SetControllerId = function(self, controllerId)
         controllerId = ffichecks.checknumber(1, controllerId)
@@ -389,7 +399,7 @@ local methods = {
     end,
     SetFlyingOverride = function(self, isFlying)
         isFlying = ffichecks.checkboolean(1, isFlying)
-        repentogon.L_EntityNPC_SetFlyingOverride(self, isFlying)
+        repentogon.L_EntityNPC_SetFlyingOverride(ToNPC(self), isFlying)
     end,
     SetShieldStrength = function(self, strength)
         strength = ffichecks.checknumber(1, strength)
@@ -398,10 +408,10 @@ local methods = {
     SpawnBloodCloud = function(self, position, color)
         ffichecks.checkcdata(1, position, "Vector", true)
         ffichecks.checkcdata(2, color, "Color", true)
-        local result = repentogon.L_EntityNPC_MakeBloodCloud(self, position, color) return result
+        local result = repentogon.L_EntityNPC_MakeBloodCloud(ToNPC(self), position, color) return result
     end,
     SpawnBloodSplash = function(self)
-        repentogon.L_EntityNPC_MakeBloodSplash(self)
+        repentogon.L_EntityNPC_MakeBloodSplash(ToNPC(self))
     end,
     TryForceTarget = function(self, target, duration)
         local pointer = EntityToPointer(target)
@@ -409,19 +419,19 @@ local methods = {
             ffichecks.argerror(1, "Entity expected, got " .. ffichecks.gettype(target), 3)
         end
         duration = ffichecks.checkinteger(2, duration)
-        local result = repentogon.L_EntityNPC_TryForceTarget(self, pointer, duration) return result
+        local result = repentogon.L_EntityNPC_TryForceTarget(ToNPC(self), pointer, duration) return result
     end,
     TrySplit = function(self, defaultDamage, source, doScreenEffects)
         defaultDamage = ffichecks.checknumber(1, defaultDamage)
         ffichecks.checkcdata(2, source, "EntityRef")
-        local result = repentogon.L_EntityNPC_TrySplit(self, defaultDamage, source, ffichecks.optboolean(doScreenEffects, true)) return result
+        local result = repentogon.L_EntityNPC_TrySplit(ToNPC(self), defaultDamage, source, ffichecks.optboolean(doScreenEffects, true)) return result
     end,
     UpdateDirtColor = function(self, lerp)
         lerp = ffichecks.checkboolean(1, lerp)
-        repentogon.L_EntityNPC_UpdateDirtColor(self, lerp)
+        repentogon.L_EntityNPC_UpdateDirtColor(ToNPC(self), lerp)
     end,
     UpdatePickupGhosts = function(self)
-        repentogon.L_EntityNPC_UpdatePickupGhosts(self)
+        repentogon.L_EntityNPC_UpdatePickupGhosts(ToNPC(self))
     end,
 }
 
