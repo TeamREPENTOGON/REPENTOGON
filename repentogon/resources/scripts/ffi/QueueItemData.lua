@@ -1,6 +1,6 @@
 ffi.cdef[[
 struct QueueItemData {
-    struct ItemConfigItem* Item;
+    private struct ItemConfigItem* Item;
     int Charge;
     private unsigned int _flags;
     padding char[0x4];
@@ -22,11 +22,20 @@ QueueItemDataMT.__index = function(self, key)
     if key == "Touched" then
         return ffi.getprivate(self, "_flags") & TOUCHED_FLAG ~= 0
     end
+    if key == "Item" then
+        local result = ffi.getprivate(self, "Item") return result
+    end
 
     return QueueItemDataMT[key]
 end
 
 QueueItemDataMT.__newindex = function(self, key, value)
+    if key == "Item" then
+        ffichecks.checkcdata(1, value, "ItemConfigItem", true)
+        ffi.setprivate(self, "Item", value)
+        return
+    end
+
     if key == "Touched" then
         local currentFlag = ffi.getprivate(self, "_flags")
 
