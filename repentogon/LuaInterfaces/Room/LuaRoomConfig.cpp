@@ -2,6 +2,7 @@
 #include "Log.h"
 #include "../../VirtualRoomConfig/VirtualRoomSetManager.h"
 #include "../../Patches/Stages/StageManager.h"
+#include "../../Patches/MinimapPatches.h"
 
 MOD_EXPORT RoomConfig_Room* L_RoomConfig_GetRoomByStageTypeAndVariant(uint32_t stage, uint32_t type, uint32_t variant, int mode) {
 	return VirtualRoomSetManager::GetRoomByStageTypeAndVariant_IgnoreStageOverride(stage, type, variant, mode);
@@ -43,4 +44,25 @@ MOD_EXPORT int L_RoomConfig_GetDoorFromPosition(int16_t x, int16_t y, int shape)
 
 MOD_EXPORT void L_RoomConfig_Log(const char* message) {
 	ZHL::Log("%s", message);
+}
+
+MOD_EXPORT bool L_RoomConfig_GetMinimapIcon(int type, int subtype, int stageid, MinimapIcon* out) {
+	if (MinimapIcon* icon = GetRoomMinimapIcon(type, subtype, stageid); icon && icon->IsValid()) {
+		new (out) MinimapIcon(*icon);
+		return true;
+	}
+	return false;
+}
+
+MOD_EXPORT bool L_RoomConfig_SetMinimapIcon(int type, int subtype, int stageid, const char* anim, int frame, const char* modpath) {
+	MinimapIcon icon = MinimapIcon::RoomIcon(anim, frame, REPENTOGON::GetModByPath(modpath));
+	if (icon.IsValid()) {
+		AddRoomMinimapIcon(type, subtype, stageid, std::move(icon));
+		return true;
+	}
+	return false;
+}
+
+MOD_EXPORT void L_RoomConfig_HideMinimapIcon(int type, int subtype, int stageid) {
+	AddRoomMinimapIcon(type, subtype, stageid, MinimapIcon::CreateNullIcon());
 }

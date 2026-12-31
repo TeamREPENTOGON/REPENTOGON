@@ -3,10 +3,14 @@ ffi.cdef [[
     struct RoomConfigRoom* L_RoomConfig_GetRandomRoom(unsigned int, bool, int, int, int, unsigned int, int, int, int, unsigned int, int, int);
     struct RoomConfigStage* L_RoomConfig_GetStage(int);
     int L_RoomConfig_GetNumStages();
+    bool L_RoomConfig_GetMinimapIcon(int, int, int, struct MinimapIcon*);
+    bool L_RoomConfig_SetMinimapIcon(int, int, int, const char*, int, const char*);
+    void L_RoomConfig_HideMinimapIcon(int, int, int);
 ]]
 
 local repentogon = ffidll
 local ffi = ffi
+local GetModId = _CBindings.GetModId
 
 local RoomConfigSetT = ffi.typeof("struct RoomConfigSet")
 
@@ -110,5 +114,40 @@ RoomConfig = {
         stage, mode = CheckStageAndMode(stage, mode)
         filename = ffichecks.checkstring(3, filename)
         return RoomConfigSetT(nil, repentogon.L_RoomConfig_GetRoomSetID(stage, mode)):LoadStb(filename)
+    end,
+    GetMinimapIcon = function(roomType, subType, stage)
+        roomType = ffichecks.checkinteger(1, roomType)
+        local icon = ffi.new("struct MinimapIcon")
+        if repentogon.L_RoomConfig_GetMinimapIcon(roomType, ffichecks.optnumber(subType, -1), ffichecks.optnumber(stage, -1), icon) then
+            return icon
+        end
+    end,
+    SetMinimapIcon = function(roomType, subType, stage, anim, frame, mod)
+        roomType = ffichecks.checkinteger(1, roomType)
+        subType = ffichecks.checkinteger(2, subType)
+        stage = ffichecks.checkinteger(3, stage)
+        anim = ffichecks.checkstring(4, anim)
+        if anim == "" then
+            ffichecks.argerror(4, "Animation name must be non-empty")
+        end
+        frame = ffichecks.checkinteger(5, frame)
+        if frame < 0 then
+            ffichecks.argerror(5, "Invalid animation frame")
+        end
+        local modid = nil
+        if type(mod) == "table" then
+            modid = GetModId(mod)
+        elseif mod then
+            ffichecks.argerror(6, "Expected a Mod Reference table, got " .. type(mod))
+        end
+        if not repentogon.L_RoomConfig_SetMinimapIcon(roomType, subType, stage, anim, frame, modid) then
+            error("Failed to load icon\n", 2)
+        end
+    end,
+    HideMinimapIcon = function(roomType, subType, stage)
+        roomType = ffichecks.checkinteger(1, roomType)
+        subType = ffichecks.checkinteger(2, subType)
+        stage = ffichecks.checkinteger(3, stage)
+        repentogon.L_RoomConfig_HideMinimapIcon(roomType, subType, stage)
     end,
 }

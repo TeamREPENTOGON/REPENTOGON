@@ -52,18 +52,27 @@ Added:
 		Returns the GridEntityDoor on success, or nil otherwise.
 * RoomConfig:
 	- GetNumStages()
+	- GetMinimapIcon(RoomType, int SubType = -1, StbType = -1)
+	- SetMinimapIcon(RoomType, int SubType, StbType, string Animation, int Frame, ModReference = nil)
+	- HideMinimapIcon(RoomType, int SubType, StbType)
+* RoomDescriptor:
+	- GetMinimapIcon()
+	- GetMinimapIconOverride()
+	- SetMinimapIconOverride(string Animation, int Frame, ModReference = nil)
+	- HideMinimapIcon()
+	- ClearMinimapIconOverride()
 * ModReference:
 	- Added overloads for the Data functions that accept a custom filename.
 * EntitySaveState:
 	- GetMinimapIcon()
 	- GetMinimapIconOverride()
-	- SetMinimapIconOverride()
+	- SetMinimapIconOverride(string Group, int Priority, string Animation, int Frame, ModReference = nil)
 	- HideMinimapIcon()
 	- ClearMinimapIconOverride()
 * Entity:
 	- GetMinimapIcon()
 	- GetMinimapIconOverride()
-	- SetMinimapIconOverride()
+	- SetMinimapIconOverride(string Group, int Priority, string Animation, int Frame, ModReference = ni)
 	- HideMinimapIcon()
 	- ClearMinimapIconOverride()
 * EntityPlayer:
@@ -91,7 +100,7 @@ Added:
 	- GetBoss(int bossID)
 	- GetMaxBossID()
 	- GetMinimapIcon(int Type, int Variant, int SubType)
-	- SetMinimapIcon(int Type, int Variant, int SubType, string Animation, int Frame, string Group, int Priority, ModReference)
+	- SetMinimapIcon(int Type, int Variant, int SubType, string Animation, int Frame, string Group, int Priority, ModReference = nil)
 	- HideMinimapIcon(int Type, int Variant, int SubType)
 * Input:
 	- GetActionButtons(int ButtonAction, int ControllerIndex)

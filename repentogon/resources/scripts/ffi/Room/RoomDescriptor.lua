@@ -45,10 +45,16 @@ ffi.cdef [[
     int L_RoomDescriptor_GetRestrictedGridIndexes(struct RoomDescriptor*, int*, int);
     int L_RoomDescriptor_GetValidNeighborPlacementLocationsCount(struct RoomDescriptor*, int, int, bool, bool);
     int L_RoomDescriptor_GetValidNeighborPlacementLocations(struct RoomDescriptor*, int, int, bool, bool, int*, int);
+    bool L_RoomDescriptor_GetMinimapIcon(struct RoomDescriptor*, struct MinimapIcon*);
+    bool L_RoomDescriptor_GetMinimapIconOverride(struct RoomDescriptor*, struct MinimapIcon*);
+    bool L_RoomDescriptor_SetMinimapIconOverride(struct RoomDescriptor*, const char*, int, const char*);
+    void L_RoomDescriptor_ClearMinimapIconOverride(struct RoomDescriptor*);
+    void L_RoomDescriptor_HideMinimapIcon(struct RoomDescriptor*);
 ]]
 
 local ffi = ffi
 local repentogon = ffidll
+local GetModId = _CBindings.GetModId
 
 local RoomDescriptorListMT; RoomDescriptorListMT = { __type = "RoomDescriptorList" }
 
@@ -167,6 +173,43 @@ RoomDescriptorMT = {
     SetTaintedKeeperCoinSpawns = function(self, num)
         num = ffichecks.checkinteger(1, num)
         ffi.setprivate(self, "TaintedKeeperCoinSpawns", num)
+    end,
+    GetMinimapIcon = function(self)
+        local icon = ffi.new("struct MinimapIcon")
+        if repentogon.L_RoomDescriptor_GetMinimapIcon(self, icon) then
+            return icon
+        end
+    end,
+    GetMinimapIconOverride = function(self)
+        local icon = ffi.new("struct MinimapIcon")
+        if repentogon.L_RoomDescriptor_GetMinimapIconOverride(self, icon) then
+            return icon
+        end
+    end,
+    SetMinimapIconOverride = function(self, anim, frame, mod)
+        anim = ffichecks.checkstring(1, anim)
+        if anim == "" then
+            ffichecks.argerror(1, "Animation name must be non-empty")
+        end
+        frame = ffichecks.checkinteger(2, frame)
+        if frame < 0 then
+            ffichecks.argerror(2, "Invalid animation frame")
+        end
+        local modid = nil
+        if type(mod) == "table" then
+            modid = GetModId(mod)
+        elseif mod then
+            ffichecks.argerror(3, "Expected a Mod Reference table, got " .. type(mod))
+        end
+        if not repentogon.L_RoomDescriptor_SetMinimapIconOverride(self, anim, frame, modid) then
+            error("Failed to load icon\n", 2)
+        end
+    end,
+    ClearMinimapIconOverride = function(self)
+        repentogon.L_RoomDescriptor_ClearMinimapIconOverride(self)
+    end,
+    HideMinimapIcon = function(self)
+        repentogon.L_RoomDescriptor_HideMinimapIcon(self)
     end,
 }
 

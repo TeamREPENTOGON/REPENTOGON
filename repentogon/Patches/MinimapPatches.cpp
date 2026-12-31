@@ -4,6 +4,10 @@
 #include <tuple>
 #include <map>
 
+#include "document.h" // rapidjson
+#include "writer.h" // rapidjson
+#include "stringbuffer.h" // rapidjson
+
 #include "IsaacRepentance.h"
 #include "ASMDefinition.h"
 #include "ASMPatcher.hpp"
@@ -14,11 +18,13 @@
 #include "../SaveStateManagement/EntitySaveStateEx.h"
 #include "EntityPlus.h"
 #include "ItemConfigEx.h"
+#include "../SaveStateManagement/ExtraGameState.h"
 
 namespace {
 
 using EntityMinimapIconMap = std::map<std::tuple<int, int, int>, MinimapIcon>;
 using GridMinimapIconMap = std::map<std::tuple<int, int>, MinimapIcon>;
+using RoomMinimapIconMap = std::map<std::tuple<int, int, int>, MinimapIcon>;
 
 MinimapIcon& GetDefaultRuneMinimapIcon() {
 	static MinimapIcon s_RuneMinimapIcon{"runes", "IconRune", 0, 11000};
@@ -133,6 +139,35 @@ GridMinimapIconMap& GetGridMinimapIcons() {
 	return s_GridMinimapIcons;
 }
 
+RoomMinimapIconMap& GetRoomMinimapIcons() {
+	assert(g_Game && g_Game->_minimap._iconsSprite._loaded);
+	static RoomMinimapIconMap s_RoomMinimapIcons = {
+		{ { ROOM_SHOP, -1, -1 },		MinimapIcon::RoomIcon("IconShop") },
+		{ { ROOM_TREASURE, -1, -1 },	MinimapIcon::RoomIcon("IconTreasureRoom") },
+		{ { ROOM_BOSS, -1, -1 },		MinimapIcon::RoomIcon("IconBoss") },
+		{ { ROOM_MINIBOSS, -1, -1 },	MinimapIcon::RoomIcon("IconMiniboss") },
+		{ { ROOM_SECRET, -1, -1 },		MinimapIcon::RoomIcon("IconSecretRoom") },
+		{ { ROOM_SUPERSECRET, -1, -1 },	MinimapIcon::RoomIcon("IconSuperSecretRoom") },
+		{ { ROOM_ARCADE, -1, -1 },		MinimapIcon::RoomIcon("IconArcade") },
+		{ { ROOM_CURSE, -1, -1 },		MinimapIcon::RoomIcon("IconCurseRoom") },
+		{ { ROOM_CHALLENGE, -1, -1 },	MinimapIcon::RoomIcon("IconAmbushRoom") },
+		{ { ROOM_CHALLENGE, 1, -1 },	MinimapIcon::RoomIcon("IconBossAmbushRoom") },
+		{ { ROOM_LIBRARY, -1, -1 },		MinimapIcon::RoomIcon("IconLibrary") },
+		{ { ROOM_SACRIFICE, -1, -1 },	MinimapIcon::RoomIcon("IconSacrificeRoom") },
+		{ { ROOM_DEVIL, -1, -1 },		MinimapIcon::RoomIcon("IconDevilRoom") },
+		{ { ROOM_ANGEL, -1, -1 },		MinimapIcon::RoomIcon("IconAngelRoom") },
+		{ { ROOM_ISAACS, -1, -1 },		MinimapIcon::RoomIcon("IconIsaacsRoom") },
+		{ { ROOM_BARREN, -1, -1 },		MinimapIcon::RoomIcon("IconBarrenRoom") },
+		{ { ROOM_CHEST, -1, -1 },		MinimapIcon::RoomIcon("IconChestRoom") },
+		{ { ROOM_DICE, -1, -1 },		MinimapIcon::RoomIcon("IconDiceRoom") },
+		{ { ROOM_PLANETARIUM, -1, -1 },	MinimapIcon::RoomIcon("IconPlanetarium") },
+		{ { ROOM_TELEPORTER, -1, -1 },	MinimapIcon::RoomIcon("IconTeleporterRoom") },
+		{ { ROOM_TELEPORTER_EXIT,-1,-1},MinimapIcon::RoomIcon("IconTeleporterRoom") },
+		{ { ROOM_ULTRASECRET, -1, -1 },	MinimapIcon::RoomIcon("IconUltraSecretRoom") },
+	};
+	return s_RoomMinimapIcons;
+}
+
 }  // namespace
 
 template <typename Map, typename... Args>
@@ -218,6 +253,70 @@ void AddEntityMinimapIcon(int id, int variant, int subtype, const MinimapIcon& i
 	GetEntityMinimapIcons().insert_or_assign(std::tuple{ id, variant, subtype }, icon);
 }
 
+MinimapIcon* GetRoomMinimapIcon(int type, int subtype, int stageid) {
+	RoomMinimapIconMap& icons = GetRoomMinimapIcons();
+
+	if (std::optional<MinimapIcon*> icon = TryGetMinimapIcon(icons, type, subtype, stageid)) {
+		return icon.value();
+	}
+	if (std::optional<MinimapIcon*> icon = TryGetMinimapIcon(icons, type, -1, stageid)) {
+		return icon.value();
+	}
+	if (std::optional<MinimapIcon*> icon = TryGetMinimapIcon(icons, type, subtype, -1)) {
+		return icon.value();
+	}
+	if (std::optional<MinimapIcon*> icon = TryGetMinimapIcon(icons, type, -1, -1)) {
+		return icon.value();
+	}
+
+	return nullptr;
+}
+
+MinimapIcon* GetRoomMinimapIcon(RoomDescriptor* room) {
+	if (!room) {
+		return nullptr;
+	}
+
+	if (auto* ex = ExtraGameState::GetRoomData(room, false); ex && ex->_minimapIconOverride.has_value()) {
+		return ex->_minimapIconOverride->IsValid() ? &ex->_minimapIconOverride.value() : nullptr;
+	}
+
+	if (!room->Data) {
+		return nullptr;
+	}
+
+	if (room->Data->Type == ROOM_DEFAULT && room->VisitedCount > 0 && g_Game->GetDimension() != DIMENSION_DEATH_CERTIFICATE) {
+		if (room->Data->Subtype == 34 && g_Game->GetLevel()->HasMirrorDimension()) {
+			static MinimapIcon s_IconMirrorRoom = MinimapIcon::RoomIcon("IconMirrorRoom");
+			return &s_IconMirrorRoom;
+		}
+		if (room->Data->Subtype == 10 && g_Game->GetLevel()->HasAbandonedMineshaft()) {
+			static MinimapIcon s_IconMinecartRoom = MinimapIcon::RoomIcon("IconMinecartRoom");
+			return &s_IconMinecartRoom;
+		}
+	}
+
+	if (room->Data->Type == ROOM_TREASURE) {
+		constexpr uint32_t FLAG_DEVIL_TREASURE = 1 << 11;
+		if (g_Game->IsGreedMode() && room->GridIndex != g_Game->GetLevel()->_silverTreasureRoomIdx) {
+			static MinimapIcon s_IconTreasureRoomGreed = MinimapIcon::RoomIcon("IconTreasureRoomGreed");
+			return &s_IconTreasureRoomGreed;
+		} else if (room->Flags & FLAG_DEVIL_TREASURE) {
+			static MinimapIcon s_IconTreasureRoomRed = MinimapIcon::RoomIcon("IconTreasureRoomRed");
+			return &s_IconTreasureRoomRed;
+		}
+	}
+
+	if (MinimapIcon* icon = GetRoomMinimapIcon(room->Data->Type, room->Data->Subtype, room->Data->StageId)) {
+		return icon->IsValid() ? icon : nullptr;
+	}
+	return nullptr;
+}
+
+void AddRoomMinimapIcon(int type, int subtype, int stageid, const MinimapIcon& icon) {
+	GetRoomMinimapIcons().insert_or_assign(std::tuple{ type, subtype, stageid }, icon);
+}
+
 MinimapIcon* GetGridMinimapIcon(const GridEntityDesc& grid) {
 	GridMinimapIconMap& icons = GetGridMinimapIcons();
 
@@ -280,6 +379,50 @@ void MinimapIcon::Render(Vector pos) {
 	_anm2->Render(&pos, &zerovec, &zerovec);
 }
 
+void SerializeMinimapIcon(const MinimapIcon& icon, rapidjson::Value& node, rapidjson::Document::AllocatorType& allocator) {
+	rapidjson::Value entry(rapidjson::kObjectType);
+	entry.AddMember("group", rapidjson::StringRef(icon.GetGroup().c_str()), allocator);
+	entry.AddMember("animation", rapidjson::StringRef(icon.GetAnimation().c_str()), allocator);
+	entry.AddMember("frame", icon.GetFrame(), allocator);
+	entry.AddMember("priority", icon.GetPriority(), allocator);
+	if (!icon.GetModID().empty()) {
+		entry.AddMember("mod", rapidjson::StringRef(icon.GetModID().c_str()), allocator);
+	}
+	node.AddMember("minimapIconOverride", entry, allocator);
+}
+
+std::optional<MinimapIcon> DeserializeMinimapIcon(const rapidjson::Value& node) {
+	if (!node.HasMember("minimapIconOverride") || !node["minimapIconOverride"].IsObject())
+		return std::nullopt;
+
+	auto& jsonIcon = node["minimapIconOverride"];
+	const bool valid = jsonIcon.HasMember("group") && jsonIcon["group"].IsString()
+		&& jsonIcon.HasMember("animation") && jsonIcon["animation"].IsString()
+		&& jsonIcon.HasMember("frame") && jsonIcon["frame"].IsInt()
+		&& jsonIcon.HasMember("priority") && jsonIcon["priority"].IsInt();
+
+	if (!valid) return std::nullopt;
+
+	ModEntry* mod = nullptr;
+
+	if (jsonIcon.HasMember("mod")) {
+		if (jsonIcon["mod"].IsString()) {
+			std::string modid = jsonIcon["mod"].GetString();
+			mod = GetModByXMLDataID(modid);
+		}
+		if (!mod) {
+			return std::nullopt;
+		}
+	}
+
+	MinimapIcon icon(jsonIcon["group"].GetString(), jsonIcon["animation"].GetString(), jsonIcon["frame"].GetInt(), jsonIcon["priority"].GetInt(), mod);
+
+	if (icon.IsValid()) {
+		return icon;
+	}
+	return std::nullopt;
+}
+
 // MinimapIcons are passed to the lua API by copy, due to potentially unsafe memory, especially with overrides.
 // This binding enables proper garbage collection for the copy.
 MOD_EXPORT void L_MinimapIcon_Delete(MinimapIcon* icon) {
@@ -291,10 +434,11 @@ MOD_EXPORT void L_MinimapIcon_Delete(MinimapIcon* icon) {
 static void __stdcall RenderMinimapIcons(MinimapConfig* map, RoomDescriptor* room, const char* roomIconName, Vector roomPos, Vector* singleIconOffset, Vector* twoIconsOffsets, Vector* fourIconsOffsets) {
 	std::vector<MinimapIcon*> icons;
 
-	// Add the room's icon first, if applicable.
-	MinimapIcon roomIcon("", roomIconName ? roomIconName : "", 0, 0);
-	if (roomIcon.IsValid()) {
-		icons.push_back(&roomIcon);
+	constexpr uint32_t SHOW_ICON = 4;
+	if (room->DisplayFlags & SHOW_ICON) {
+		if (MinimapIcon* roomIcon = GetRoomMinimapIcon(room)) {
+			icons.push_back(roomIcon);
+		}
 	}
 
 	if (room->DisplayFlags != 0) {
