@@ -4,6 +4,7 @@ typedef struct BitSet128* BitSet128Ptr;
 ]]
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local U64_ONE = ffi.new("uint64_t", 1)
 

@@ -12,6 +12,7 @@ typedef struct QueueItemData* QueueItemDataPtr;
 local TOUCHED_FLAG = 0x1
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 local QueueItemDataMT
 QueueItemDataMT = {

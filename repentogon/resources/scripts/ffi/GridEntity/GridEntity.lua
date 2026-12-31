@@ -28,6 +28,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 local CheckEntity = ffichecks.checkentity
 
 ffi.reentrant(repentogon.L_GridEntity_Destroy)

@@ -10,6 +10,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 local GetModId = _CBindings.GetModId
 
 local RoomConfigSetT = ffi.typeof("struct RoomConfigSet")

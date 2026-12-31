@@ -29,6 +29,7 @@ ffi.cdef[[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_MusicManager_Crossfade)
 ffi.reentrant(repentogon.L_MusicManager_DisableLayer)

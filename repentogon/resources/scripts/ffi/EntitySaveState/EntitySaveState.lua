@@ -44,6 +44,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 local GetModId = _CBindings.GetModId
 
 local function GetData(self)

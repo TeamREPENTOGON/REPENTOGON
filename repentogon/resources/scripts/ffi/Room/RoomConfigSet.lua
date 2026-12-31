@@ -52,6 +52,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local ROOM_DEFAULT = 1
 local NUM_ROOMTYPES = 31

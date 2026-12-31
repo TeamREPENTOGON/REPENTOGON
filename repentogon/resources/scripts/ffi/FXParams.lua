@@ -16,6 +16,7 @@ struct FXParams {
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local FXParamsMT
 FXParamsMT = {

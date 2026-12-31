@@ -13,6 +13,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local ImageT = ffi.typeof("struct Image")
 local BlendModeT = ffi.typeof("struct BlendMode")

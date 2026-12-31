@@ -16,6 +16,7 @@ ffi.cdef[[
 ]]
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_GridEntityFire_Hurt)
 ffi.reentrant(repentogon.L_GridEntityFire_Render)

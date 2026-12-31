@@ -68,6 +68,7 @@ void L_Sprite_Update(struct Sprite*);
 ]]
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_Sprite_ReplaceSpritesheet)
 

@@ -11,6 +11,7 @@ typedef struct SourceQuad* SourceQuadPtr;
 ]]
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 local CoordinateSpace = {
     PIXEL = 0,

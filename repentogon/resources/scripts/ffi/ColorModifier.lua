@@ -13,6 +13,7 @@ typedef struct ColorModifier* ColorModifierPtr;
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local ColorModifierMT
 ColorModifierMT = {

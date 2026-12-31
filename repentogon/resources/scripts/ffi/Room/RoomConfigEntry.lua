@@ -14,6 +14,7 @@ ffi.cdef [[
 
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 local RoomConfigEntriesMT; RoomConfigEntriesMT = { __type = "RoomConfigEntries" }
 

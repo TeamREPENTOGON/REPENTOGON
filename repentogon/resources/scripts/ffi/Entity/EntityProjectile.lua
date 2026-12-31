@@ -24,6 +24,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 local MAX_EXACT = 9007199254740992LL
 local function Flags64(value)

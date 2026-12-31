@@ -35,6 +35,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_EntityKnife_AddToHitList)
 ffi.reentrant(repentogon.L_EntityKnife_InHitList)

@@ -10,6 +10,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local function GetProceduralItemCount()
     local manager = repentogon.L_ProceduralItemManager_Get()

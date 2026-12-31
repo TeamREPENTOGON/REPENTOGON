@@ -16,6 +16,8 @@ typedef struct Color* ColorPtr;
 typedef struct const Color ConstColor;
 ]]
 
+local ffichecks = ffichecks
+
 local ColorMT = {
     __type = "Color",
 

@@ -38,6 +38,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 -- The maximum here is arbitrary and completely impossible as is, but I needed to set SOME sort of max to make overflow impossible.
 local MAX_DEAD_ENDS = 50

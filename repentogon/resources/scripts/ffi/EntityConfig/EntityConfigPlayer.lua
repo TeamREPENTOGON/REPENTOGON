@@ -40,6 +40,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local HIDDEN_VANILLA_CHARACTERS = { [11] = true, [12] = true, [17] = true, [20] = true, [38] = true, [39] = true, [40] = true }
 

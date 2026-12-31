@@ -29,6 +29,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local function OptColor(color)
     return ffichecks.optcdata(color, "Color") or Color()

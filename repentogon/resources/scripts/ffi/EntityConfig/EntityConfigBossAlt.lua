@@ -7,6 +7,7 @@ ffi.cdef [[
 ]]
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 local EntityConfigBossAltMT
 EntityConfigBossAltMT = {

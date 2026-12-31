@@ -28,6 +28,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local TRINKET_ID_MASK = 0x7fff
 

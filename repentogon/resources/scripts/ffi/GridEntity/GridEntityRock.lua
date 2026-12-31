@@ -32,6 +32,7 @@ ffi.cdef[[
 ]]
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_GridEntityRock_RegisterRocksDestroyed)
 ffi.reentrant(repentogon.L_GridEntityRock_PlayBreakSound)

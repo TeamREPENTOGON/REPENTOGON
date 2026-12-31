@@ -26,6 +26,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 ffi.reentrant(repentogon.L_ItemConfigCard_IsAvailable)
 
 local conditions = {}

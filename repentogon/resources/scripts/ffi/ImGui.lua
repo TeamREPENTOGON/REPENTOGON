@@ -72,6 +72,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local cfuncs = {
     Ref = __Lua_ImGui_Ref,

@@ -19,6 +19,7 @@ void L_ItemConfigCostume_SetAnm2Path(struct ItemConfigCostume*, const char*);
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 
 local ItemConfigCostumeMT

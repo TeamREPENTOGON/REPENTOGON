@@ -23,6 +23,7 @@ ffi.cdef [[
 ]]
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 -- For the same reason we're not doing typechecking (by the time they get here, they're already checked)
 local AnimationStateMT

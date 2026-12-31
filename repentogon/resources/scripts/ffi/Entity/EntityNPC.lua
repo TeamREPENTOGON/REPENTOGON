@@ -87,6 +87,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_EntityNPC_ApplyTearflagEffects)
 ffi.reentrant(repentogon.L_EntityNPC_CalcTargetPosition)

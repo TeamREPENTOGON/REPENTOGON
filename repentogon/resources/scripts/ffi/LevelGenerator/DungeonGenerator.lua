@@ -21,6 +21,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local STB_UNUSED1 = 18
 local STB_ULTRA_GREED = 25

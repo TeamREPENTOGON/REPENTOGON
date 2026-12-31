@@ -14,6 +14,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local function CheckChampionId(arg, id) 
     if id < -1 or id > 25 then

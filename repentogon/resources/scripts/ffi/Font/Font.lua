@@ -18,6 +18,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local ALIGN_TOP_LEFT = 0
 local ALIGN_TOP_CENTER = 1

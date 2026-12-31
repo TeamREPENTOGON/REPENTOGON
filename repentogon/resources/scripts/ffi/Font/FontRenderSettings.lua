@@ -11,6 +11,7 @@ ffi.cdef [[
 ]]
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 local WRAP_NONE = 0
 local WRAP_AUTO = 1

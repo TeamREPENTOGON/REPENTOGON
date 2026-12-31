@@ -6,6 +6,7 @@ ffi.cdef[[
 ]]
 
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 MainMenu = {
     GetGameMenuSprite = function()

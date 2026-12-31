@@ -28,6 +28,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_EntityEffect_CreateLight)
 ffi.reentrant(repentogon.L_EntityEffect_CreateLootPreview)

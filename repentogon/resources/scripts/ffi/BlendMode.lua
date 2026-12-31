@@ -10,6 +10,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 -- We load before enums, forgive the magic numbers
 local blendModes = {

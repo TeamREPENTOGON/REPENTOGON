@@ -54,6 +54,7 @@ void L_ItemConfigItem_RemoveCustomCacheTag(struct ItemConfigItem*, const char*);
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 
 local getkeys = {

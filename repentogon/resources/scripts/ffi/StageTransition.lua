@@ -7,6 +7,7 @@ ffi.cdef[[
 ]]
 
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 local StageTransitionMT
 StageTransitionMT = {

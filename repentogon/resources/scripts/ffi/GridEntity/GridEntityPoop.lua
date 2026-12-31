@@ -23,6 +23,7 @@ ffi.cdef[[
 ]]
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_GridEntityPoop_Hurt)
 ffi.reentrant(repentogon.L_GridEntityPoop_PostInit)

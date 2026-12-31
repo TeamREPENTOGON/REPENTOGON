@@ -60,6 +60,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_EntityPickup_GetCoinValue)
 ffi.reentrant(repentogon.L_EntityPickup_GetLootList)

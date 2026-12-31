@@ -5,6 +5,7 @@ ffi.cdef[[
 ]]
 
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ControllerSelectMenu = {
     GetSprite = function()

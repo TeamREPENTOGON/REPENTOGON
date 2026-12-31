@@ -8,6 +8,7 @@ typedef struct VectorList* VectorListPtr;
 ]]
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 local VectorListMT; VectorListMT = { __type = "VectorList" }
 

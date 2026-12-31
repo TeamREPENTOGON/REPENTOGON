@@ -15,6 +15,7 @@ ffi.cdef[[
 ]]
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_GridEntityTeleporter_Render)
 ffi.reentrant(repentogon.L_GridEntityTeleporter_Update)

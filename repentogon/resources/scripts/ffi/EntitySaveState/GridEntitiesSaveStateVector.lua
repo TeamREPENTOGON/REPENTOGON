@@ -8,6 +8,7 @@ ffi.cdef [[
 ]]
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 local function GetSize(self)
     return ffichecks.vectorsize(ffi.getprivate(self, "First"), ffi.getprivate(self, "Last"), ffi.sizeof("struct GridEntityDesc"))

@@ -5,6 +5,7 @@ ffi.cdef[[
 ]]
 
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 SpecialSeedsMenu = {
     GetSprite = function()

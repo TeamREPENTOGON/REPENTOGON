@@ -33,6 +33,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local RoomConfigSetT = ffi.typeof("struct RoomConfigSet")
 

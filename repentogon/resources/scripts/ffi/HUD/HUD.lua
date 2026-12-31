@@ -34,6 +34,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_HUD_ShowFortuneText)
 ffi.reentrant(repentogon.L_HUD_ShowStackedItemText)

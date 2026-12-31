@@ -5,6 +5,7 @@ ffi.cdef[[
 ]]
 
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 CutscenesMenu = {
     GetSprite = function()

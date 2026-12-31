@@ -21,6 +21,7 @@ void L_WeightedOutcomePicker_RemoveOutcome(struct WeightedOutcomePicker* self, u
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 local function DeleteWeightedOutcomePicker(self)
     repentogon.L_WeightedOutcomePicker_Delete(self)

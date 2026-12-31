@@ -10,6 +10,7 @@ typedef struct TemporaryEffect* TemporaryEffectPtr;
 ]]
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 local TemporaryEffectMT
 TemporaryEffectMT = {

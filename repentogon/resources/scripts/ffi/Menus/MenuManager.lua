@@ -15,6 +15,7 @@ ffi.cdef [[
 ]]
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffichecks.checkmainmenu = function(className)
 	if not repentogon.L_MenuManager_IsActive() then

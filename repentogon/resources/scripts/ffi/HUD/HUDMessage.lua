@@ -14,6 +14,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_HUDMessage_Show)
 

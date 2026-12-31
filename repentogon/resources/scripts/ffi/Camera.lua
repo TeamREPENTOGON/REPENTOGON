@@ -11,6 +11,7 @@ void L_Camera_Update(struct Camera*, bool);
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local CameraMT
 CameraMT = {

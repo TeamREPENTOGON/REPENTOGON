@@ -21,6 +21,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_PathFinder_EvadeTarget)
 ffi.reentrant(repentogon.L_PathFinder_FindGridPath)

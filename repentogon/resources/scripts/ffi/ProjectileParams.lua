@@ -33,6 +33,7 @@ typedef struct ProjectileParams* ProjectileParamsPtr;
 ]]
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 local function CopyStruct(ctype, reference)
     local copy = ffi.new(ctype)

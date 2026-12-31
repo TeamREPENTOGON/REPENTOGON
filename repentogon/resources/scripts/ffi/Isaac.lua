@@ -127,6 +127,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 local getregistry = debug.getregistry
 local next = next
 

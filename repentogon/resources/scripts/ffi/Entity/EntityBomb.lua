@@ -27,6 +27,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 local helpers = Entity.Helpers
 local Getter = helpers.Getter

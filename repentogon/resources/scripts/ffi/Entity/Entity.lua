@@ -168,6 +168,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 local GetModId = _CBindings.GetModId
 
 ffi.reentrant(repentogon.L_Entity_Update)

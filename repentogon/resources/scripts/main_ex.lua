@@ -96,6 +96,7 @@ end
 io = nil
 
 GetPtrHash = ffichecks.ptrhash(GetPtrHash)
+ffichecks = nil
 
 do
 	local _orig_getmetatable = getmetatable

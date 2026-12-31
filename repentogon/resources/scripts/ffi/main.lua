@@ -1,6 +1,7 @@
 -- Aw yeah, this is happening!
 ffidll = ffi.load("zhlREPENTOGON")
 ffichecks = {}
+local ffichecks = ffichecks
 local lffi = ffi
 local pcall = pcall
 

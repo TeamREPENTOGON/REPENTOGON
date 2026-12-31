@@ -43,6 +43,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local function HasFlags(value, flags)
     if flags <= 0 then
