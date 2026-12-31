@@ -1400,7 +1400,14 @@ inline int xmltoint(const string& str) {
 /* xml cannot be const, because rapidxml will modify the string as it it parsed. */
 inline bool XMLParse(xml_document<char>* xmldoc, char* xml, const string& dir) {
 	try {
-		xmldoc->parse<0>(xml);
+		if (strlen(xml) == strlen(xml + 1)) {
+			xmldoc->parse<0>(xml);
+		} else {
+			char* zeroTerminatedStr = new char[strlen(xml) + 1];
+			strcpy(zeroTerminatedStr, xml);
+			xml = zeroTerminatedStr; // for exception handler
+			xmldoc->parse<0>(zeroTerminatedStr);
+		}
 		return true;
 	}
 	catch (rapidxml::parse_error err) {
