@@ -392,13 +392,7 @@ local function get_entity_save_state_params(mod, ess, errLevel)
     end
 
     local metatable = getmetatable(ess)
-    local userdataName
-    if metatable == "ffi" then
-        local ok, typeName = pcall(function() return ess.__type end)
-        userdataName = ok and typeName or nil
-    else
-        userdataName = metatable.__name
-    end
+    local userdataName = metatable.__name or metatable.__type
     if userdataName ~= "EntitySaveState" then
         error(string_format("bad argument #2 (expected EntitySaveState, got %s)", userdataName), errLevel + 1)
     end
