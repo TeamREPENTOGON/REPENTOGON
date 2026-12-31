@@ -22,12 +22,13 @@ void L_WeightedOutcomePicker_RemoveOutcome(struct WeightedOutcomePicker* self, u
 local ffi = ffi
 local repentogon = ffidll
 
+local function DeleteWeightedOutcomePicker(self)
+    repentogon.L_WeightedOutcomePicker_Delete(self)
+end
+
 local WeightedOutcomePickerMT
 WeightedOutcomePickerMT = {
     __type = "WeightedOutcomePicker",
-    __gc = function(self)
-        repentogon.L_WeightedOutcomePicker_Delete(self)
-    end,
     __len = function(self)
         local first = ffi.cast("const char*", ffi.getprivate(self, "_first"))
         local last = ffi.cast("const char*", ffi.getprivate(self, "_last"))
@@ -76,6 +77,6 @@ local WeightedOutcomePickerT = ffi.metatype("struct WeightedOutcomePicker", Weig
 WeightedOutcomePicker = setmetatable({}, {
         __class = WeightedOutcomePickerMT,
         __call = function()
-            return ffi.gc(repentogon.L_WeightedOutcomePicker_New(), WeightedOutcomePickerMT.__gc)
+            return ffi.gc(repentogon.L_WeightedOutcomePicker_New(), DeleteWeightedOutcomePicker)
         end,
 })

@@ -85,12 +85,13 @@ local function GetLayerFrameDataInternal(animState, layerId)
         return animLayer:GetFrame(animFrameIndex)
 end
 
+local function DeleteSprite(self)
+    repentogon.L_Sprite_Delete(self)
+end
+
 local SpriteMT
 SpriteMT = {
     __type = "Sprite",
-    __gc = function(self)
-        repentogon.L_Sprite_Delete(self)
-    end,
     ClearCustomChampionShader = function(self)
         repentogon.L_Sprite_ClearCustomShader(self, true)
     end,
@@ -108,7 +109,7 @@ SpriteMT = {
         ffi.getprivate(self, "OverlayAnimState"):Play()
     end,
     Copy = function(self)
-        return ffi.gc(repentogon.L_Sprite_Copy(self), SpriteMT.__gc)
+        return ffi.gc(repentogon.L_Sprite_Copy(self), DeleteSprite)
     end,
     GetAllAnimationData = function(self)
         local ret = {}
@@ -461,7 +462,7 @@ Sprite = setmetatable({}, {
         loadGraphics = ffichecks.optboolean(loadGraphics, true)
         local isLoaded = false
 
-        local sprite = ffi.gc(repentogon.L_Sprite_New(), SpriteMT.__gc)
+        local sprite = ffi.gc(repentogon.L_Sprite_New(), DeleteSprite)
 
         if anm2Path ~= "" then
             sprite:Load(anm2Path, loadGraphics)

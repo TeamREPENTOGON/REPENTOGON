@@ -209,6 +209,26 @@ local metatypes = {}
 local ffi_metatype = lffi.metatype
 lffi.metatype = function(ct, mt)
 	metatypes[#metatypes + 1] = mt
+	local finalizer = rawget(mt, "__gc")
+	if finalizer then
+		local class, type = mt, type
+		class.__gc = nil
+		mt = {}
+		for key, value in pairs(class) do
+			if type(key) == "string" and key:sub(1, 2) == "__" then
+				mt[key] = value
+			end
+		end
+		mt.__gc = finalizer
+		mt.__index = function(self, key)
+			local index = class.__index
+			if type(index) == "function" then
+				return index(self, key)
+			end
+			return index[key]
+		end
+		metatypes[#metatypes + 1] = mt
+	end
 	return ffi_metatype(ct, mt)
 end
 
