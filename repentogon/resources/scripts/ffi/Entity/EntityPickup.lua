@@ -61,6 +61,7 @@ ffi.cdef [[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local math_max, math_min = math.max, math.min
 
 ffi.reentrant(repentogon.L_EntityPickup_GetCoinValue)
 ffi.reentrant(repentogon.L_EntityPickup_GetLootList)
@@ -120,7 +121,7 @@ local setters = {
     end,
     ShopItemId = function(self, value)
         value = ffichecks.checkinteger(1, value)
-        ffi.setprivate(self, "ShopItemId", math.min(math.max(value, -2), 7))
+        ffi.setprivate(self, "ShopItemId", math_min(math_max(value, -2), 7))
     end,
     Touched = function(self, value)
         ffi.setprivate(self, "Touched", not not value)

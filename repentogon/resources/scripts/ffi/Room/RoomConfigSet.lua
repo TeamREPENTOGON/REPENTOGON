@@ -53,6 +53,8 @@ ffi.cdef [[
 local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
+local type = type
+local tostring = tostring
 
 local ROOM_DEFAULT = 1
 local NUM_ROOMTYPES = 31
@@ -91,7 +93,7 @@ end
 
 local function ReadInteger(tbl, fieldName, context, optional, kind)
     local value = tbl[fieldName]
-    if math.type(value) ~= "integer" then
+    if ffichecks.mathtype(value) ~= "integer" then
         if not optional or value ~= nil then
             LogInvalidArg(context, TypeMessage(value, "integer"), fieldName)
         end

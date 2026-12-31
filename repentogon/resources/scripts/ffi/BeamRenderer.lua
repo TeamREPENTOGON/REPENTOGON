@@ -30,6 +30,8 @@ ffi.cdef [[
 local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
+local error = error
+local type = type
 
 local function OptColor(color)
     return ffichecks.optcdata(color, "Color") or Color()
@@ -206,7 +208,7 @@ BeamMT = {
             local layerID = ffi.getprivate(self, "Layer")
             if type(layer) == "string" then
                 layerID = GetLayerByName(sprite, 2, layer, 3)
-            elseif math.type(layer) == "integer" then
+            elseif ffichecks.mathtype(layer) == "integer" then
                 layerID = CheckLayerID(sprite, 2, layer, 3)
             end
             useOverlay = ffichecks.checkboolean(3, useOverlay)

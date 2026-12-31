@@ -55,6 +55,8 @@ ffi.cdef [[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local error = error
+local type = type
 local GetModId = _CBindings.GetModId
 
 local RoomDescriptorListMT; RoomDescriptorListMT = { __type = "RoomDescriptorList" }

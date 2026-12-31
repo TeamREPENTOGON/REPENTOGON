@@ -19,6 +19,7 @@ typedef struct TearParams* TearParamsPtr;
 
 local ffi = ffi
 local ffichecks = ffichecks
+local error = error
 
 local function CopyStruct(ctype, reference)
     local copy = ffi.new(ctype)

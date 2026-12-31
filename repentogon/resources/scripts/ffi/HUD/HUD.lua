@@ -35,6 +35,10 @@ ffi.cdef [[
 local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
+local type = type
+local tostring = tostring
+local select = select
+local math_min = math.min
 
 ffi.reentrant(repentogon.L_HUD_ShowFortuneText)
 ffi.reentrant(repentogon.L_HUD_ShowStackedItemText)
@@ -160,7 +164,7 @@ HUDMT = {
     end,
     ShowFortuneText = function(self, ...)
         local lines = {}
-        for i = 1, math.min(select("#", ...), MAX_FORTUNE_LINES) do
+        for i = 1, math_min(select("#", ...), MAX_FORTUNE_LINES) do
             local line = select(i, ...)
             if type(line) ~= "string" then
                 break

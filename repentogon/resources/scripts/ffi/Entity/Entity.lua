@@ -169,6 +169,9 @@ ffi.cdef [[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local error = error
+local type = type
+local math_max = math.max
 local GetModId = _CBindings.GetModId
 
 ffi.reentrant(repentogon.L_Entity_Update)
@@ -732,7 +735,7 @@ Methods {
     SetColorParams = function(self, params)
         ffichecks.checktable(1, params)
         local count = #params
-        local list = ffi.new("struct ColorParams[?]", math.max(count, 1))
+        local list = ffi.new("struct ColorParams[?]", math_max(count, 1))
         for i = 1, count do
             ffichecks.checkcdata(1, params[i], "ColorParams")
             list[i - 1] = params[i]

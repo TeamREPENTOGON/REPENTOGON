@@ -72,6 +72,7 @@ ffi.cdef [[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local type = type
 local PlayerToPointer = ffichecks.playertopointer
 local PointerToPlayer = ffichecks.pointertoplayer
 

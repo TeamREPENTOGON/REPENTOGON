@@ -155,6 +155,7 @@ ffi.cdef [[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local error = error
 
 ffi.reentrant(repentogon.L_Room_CanSpawnObstacleAtPosition)
 ffi.reentrant(repentogon.L_Room_ClearBossHazards)

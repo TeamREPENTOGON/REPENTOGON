@@ -11,6 +11,7 @@ typedef struct DestinationQuad* DestinationQuadPtr;
 
 local ffi = ffi
 local ffichecks = ffichecks
+local type = type
 
 local function get_render_matrix(index, val, level)
     if type(val) ~= "table" then

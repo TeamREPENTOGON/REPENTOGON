@@ -128,6 +128,9 @@ ffi.cdef [[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local error = error
+local type = type
+local tostring = tostring
 local getregistry = debug.getregistry
 local next = next
 
@@ -814,7 +817,7 @@ local isaac = {
     end,
     SetIcon = function(icon, ignoreCap)
         ignoreCap = ffichecks.optboolean(ignoreCap, false)
-        if math.type(icon) == "integer" then
+        if ffichecks.mathtype(icon) == "integer" then
             repentogon.L_Isaac_SetIconID(icon, ignoreCap)
             return
         end

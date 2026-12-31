@@ -18,6 +18,7 @@ ffi.cdef [[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local type = type
 
 local CapsuleMT
 CapsuleMT = {

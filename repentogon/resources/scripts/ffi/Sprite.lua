@@ -69,6 +69,8 @@ void L_Sprite_Update(struct Sprite*);
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local error = error
+local math_floor, math_max, math_min = math.floor, math.max, math.min
 
 ffi.reentrant(repentogon.L_Sprite_ReplaceSpritesheet)
 
@@ -82,7 +84,7 @@ local function GetLayerFrameDataInternal(animState, layerId)
         if layerIndex < 0 or not animLayer then
             return nil
         end
-        local animFrameIndex = math.max(0, math.min(ffi.getprivate(animLayer, "FrameCount") - 1, animState.LayerFrames[layerIndex]))
+        local animFrameIndex = math_max(0, math_min(ffi.getprivate(animLayer, "FrameCount") - 1, animState.LayerFrames[layerIndex]))
         return animLayer:GetFrame(animFrameIndex)
 end
 
@@ -169,7 +171,7 @@ SpriteMT = {
         if ffichecks.isnullptr(state.AnimData) then
             return -1
         end
-        local result = math.floor(state.AnimFrame) return result
+        local result = math_floor(state.AnimFrame) return result
     end,
     GetLayer = function(self, param)
         local layerState = nil

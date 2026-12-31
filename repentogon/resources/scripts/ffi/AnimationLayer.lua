@@ -11,6 +11,7 @@ ffi.cdef [[
 local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
+local error = error
 
 local function FindAnimationFrame(layer, frame)
     local frames = ffi.getprivate(layer, "AnimFrames")

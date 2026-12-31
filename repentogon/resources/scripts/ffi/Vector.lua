@@ -6,6 +6,7 @@ typedef struct Vector* VectorPtr;
 local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
+local error = error
 
 local function DistanceSquared(self, second)
 	ffichecks.checkcdata(1, second, "Vector")

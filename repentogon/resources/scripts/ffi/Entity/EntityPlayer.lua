@@ -523,6 +523,8 @@ ffi.cdef [[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local type = type
+local math_max, math_min = math.max, math.min
 
 ffi.reentrant(repentogon.L_EntityPlayer_CheckFamiliar)
 ffi.reentrant(repentogon.L_EntityPlayer_CheckFamiliarEx)
@@ -783,7 +785,7 @@ local function SetInnateGroup(self, trinket, groupKey, items, addCostumes)
 
     local ids, counts = {}, {}
     for id, count in pairs(items) do
-        if math.type(id) == "integer" and math.type(count) == "integer" then
+        if ffichecks.mathtype(id) == "integer" and ffichecks.mathtype(count) == "integer" then
             ids[#ids + 1] = id
             counts[#counts + 1] = count
         end
@@ -2453,7 +2455,7 @@ local methods = {
     end,
     SetImmaculateConceptionState = function(self, state)
         state = ffichecks.checkinteger(1, state)
-        ffi.setprivate(self, "ImmaculateConceptionState", math.max(0, math.min(14, state)))
+        ffi.setprivate(self, "ImmaculateConceptionState", math_max(0, math_min(14, state)))
     end,
     SetTearDisplacement = function(self, displacement)
         displacement = ffichecks.checkinteger(1, displacement)

@@ -25,6 +25,7 @@ ffi.cdef [[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local error = error
 local PointerToPlayer = ffichecks.pointertoplayer
 
 ffi.reentrant(repentogon.L_PlayerManager_GetNumCollectibles)

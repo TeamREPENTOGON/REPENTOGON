@@ -4,6 +4,8 @@ ffichecks = {}
 local ffichecks = ffichecks
 local lffi = ffi
 local pcall = pcall
+local error, type, tonumber, tostring = error, type, tonumber, tostring
+local math_floor = math.floor
 
 local debug_getinfo = debug.getinfo
 
@@ -90,10 +92,10 @@ ffichecks.checkboolean = function(index, val, level)
 end
 ffichecks.checktable = function(index, val, level) ffichecks.checktype(index, val, "table", (level or 2)+1) end
 ffichecks.checkinteger = function(index, val, level)
-	if type(val) == "number" and val == math.floor(val) then return val end
+	if type(val) == "number" and val == math_floor(val) then return val end
 	if type(val) == "string" then
 		local n = tonumber(val)
-		if type(n) == "number" and n == math.floor(n) then return n end
+		if type(n) == "number" and n == math_floor(n) then return n end
 	end
 	error(string.format("bad argument #%d to '%s' (integer expected, got %s)", index, debug_getinfo(level or 2).name, type(val)), (level or 2)+1)
 end
@@ -127,13 +129,18 @@ ffichecks.optnumber = function(var, opt)
 	end
 	return type(var) == "string" and tonumber(var) or opt
 end
+local MAX_INTEGER = 9007199254740992
+ffichecks.mathtype = function(val)
+	if type(val) ~= "number" then return nil end
+	return (val <= MAX_INTEGER and val >= -MAX_INTEGER and val % 1 == 0) and "integer" or "float"
+end
 ffichecks.optinteger = function(var, opt)
-	if math.type(var) == "integer" then
+	if ffichecks.mathtype(var) == "integer" then
 		return var
 	end
 	if type(var) == "string" then
 		local n = tonumber(var)
-		if math.type(n) == "integer" then return n end
+		if ffichecks.mathtype(n) == "integer" then return n end
 	end
 	return opt
 end

@@ -22,6 +22,8 @@ float* L_Image_SubmitQuadForShader(struct Image*, struct SourceQuad*, struct Des
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local error = error
+local type = type
 
 local FMT_SIZE = { [1]=1, [2]=2, [3]=3, [4]=4, [5]=3, [6]=4, [7]=2, [8]=1 }
 

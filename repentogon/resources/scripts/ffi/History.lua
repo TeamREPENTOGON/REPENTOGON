@@ -23,6 +23,7 @@ ffi.cdef [[
 local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
+local type = type
 
 ffi.reentrant(repentogon.L_History_RemoveHistoryItemByIndex)
 
@@ -79,7 +80,7 @@ local function SearchHistory(self, trinkets, ids)
     local filterIDs = {}
     if type(ids) == "table" then
         for _, v in pairs(ids) do
-            if math.type(v) == "integer" then
+            if ffichecks.mathtype(v) == "integer" then
                 filterIDs[v] = true
                 filterIDs[trinkets and (v & TRINKET_ID_MASK) or v] = true
             end

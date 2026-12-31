@@ -22,6 +22,9 @@ ffi.cdef [[
 local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
+local error = error
+local type = type
+local math_floor = math.floor
 
 local STB_UNUSED1 = 18
 local STB_ULTRA_GREED = 25
@@ -33,7 +36,7 @@ local function ExtractOption(tab, name, defaultValue)
         return defaultValue
     end
     tab[name] = nil
-    if type(value) == "number" and value == math.floor(value) then
+    if type(value) == "number" and value == math_floor(value) then
         return value
     end
     error(string.format("bad option '%s' for 'PlaceRandomRoom' (integer expected, got %s)", name, type(value)), 3)

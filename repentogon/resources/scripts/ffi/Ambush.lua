@@ -16,6 +16,8 @@ ffi.cdef[[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local error = error
+local math_min = math.min
 
 ffi.reentrant(repentogon.L_Ambush_SpawnBossrushWave)
 ffi.reentrant(repentogon.L_Ambush_SpawnWave)
@@ -68,7 +70,7 @@ Ambush = {
     end,
     SetMaxBossrushWaves = function(waves)
         waves = ffichecks.checkinteger(1, waves)
-        waves = math.min(25, waves);
+        waves = math_min(25, waves);
         repentogon.L_Ambush_SetMaxBossrushWaves(waves)
     end,
     SetMaxChallengeWaves = function(waves)

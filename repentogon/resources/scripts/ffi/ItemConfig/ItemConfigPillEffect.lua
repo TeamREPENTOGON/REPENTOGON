@@ -19,6 +19,7 @@ ffi.cdef [[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local error = error
 
 local ItemConfigPillEffectMT
 ItemConfigPillEffectMT = {

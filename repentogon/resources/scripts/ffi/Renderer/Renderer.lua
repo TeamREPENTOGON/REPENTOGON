@@ -14,6 +14,9 @@ ffi.cdef [[
 local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
+local error = error
+local type = type
+local tostring = tostring
 
 local ImageT = ffi.typeof("struct Image")
 local BlendModeT = ffi.typeof("struct BlendMode")
@@ -117,7 +120,7 @@ Renderer = {
             end
             name = tostring(name)
             local format = rawget(attribute, 2)
-            if math.type(format) ~= "integer" then
+            if ffichecks.mathtype(format) ~= "integer" then
                 error(string.format("Invalid format for vertex attribute \"%s\" (integer expected)", name), 2)
             end
             if format < 1 or format > 8 then

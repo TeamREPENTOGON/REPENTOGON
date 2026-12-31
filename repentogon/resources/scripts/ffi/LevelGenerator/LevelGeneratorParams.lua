@@ -39,6 +39,7 @@ ffi.cdef [[
 local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
+local math_min = math.min
 
 -- The maximum here is arbitrary and completely impossible as is, but I needed to set SOME sort of max to make overflow impossible.
 local MAX_DEAD_ENDS = 50
@@ -95,7 +96,7 @@ LevelGeneratorParamsMT = {
             num = 1
         end
         local current = ffi.getprivate(self, "NumDeadEnds")
-        local new = math.min(current + num, MAX_DEAD_ENDS)
+        local new = math_min(current + num, MAX_DEAD_ENDS)
         ffi.setprivate(self, "NumDeadEnds", new)
     end,
     GetHighPriorityExtraSpecialRooms = function(self)

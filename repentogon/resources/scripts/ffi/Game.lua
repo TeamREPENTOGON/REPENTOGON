@@ -113,6 +113,7 @@ ffi.cdef [[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local error = error
 
 ffi.reentrant(repentogon.L_Game_AddDevilRoomDeal)
 ffi.reentrant(repentogon.L_Game_AddShopVisits)
