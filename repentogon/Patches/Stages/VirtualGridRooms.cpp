@@ -661,11 +661,30 @@ static void Patch_GameStartRoomTransition_GridIndexCheck() {
     sASMPatcher.FlatPatch((char*)addr + 0x5, "\x0f\x84", 2); // convert JA into a JZ
 }
 
-bool __stdcall IsDevilRoomOrCustomOffGridRoom(int idx) {
+static bool __stdcall IsAnyOffGridRoom(RoomDescriptor* room) {
+	return room->GridIndex < 0;
+}
+static void PatchLoadRoomInitDoorsA() {
+	void* addr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Level_LoadRoom_OffGridRoomDoors_A);
+
+	ZHL::Log("[REPENTOGON] Patching Level::LoadRoom to properly load custom off-grid room doors @ %p\n", addr);
+
+	ASMPatch::SavedRegisters savedRegisters(ASMPatch::SavedRegisters::Registers::GP_REGISTERS_STACKLESS, true);
+	ASMPatch patch;
+	patch.PreserveRegisters(savedRegisters)
+		.Push(ASMPatch::Registers::ESI)
+		.AddInternalCall(IsAnyOffGridRoom)
+		.AddBytes("\x3C\x01") // cmp al, 0x1
+		.RestoreRegisters(savedRegisters)
+		.AddRelativeJump((char*)addr + 0x7);
+	sASMPatcher.PatchAt(addr, &patch);
+}
+
+static bool __stdcall IsDevilRoomOrCustomOffGridRoom(int idx) {
 	return idx == -1 || idx < -NUM_OFF_GRID_ROOMS;
 }
-static void PatchLoadRoomInitDoors() {
-	void* addr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Level_LoadRoom_OffGridRoomDoors);
+static void PatchLoadRoomInitDoorsB() {
+	void* addr = sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Level_LoadRoom_OffGridRoomDoors_B);
 
 	ZHL::Log("[REPENTOGON] Patching Level::LoadRoom to properly load custom off-grid room doors @ %p\n", addr);
 
@@ -686,5 +705,6 @@ void VirtualGridRooms::ApplyPatches() {
 	sASMPatcher.FlatPatch(sASMDefinitionHolder->GetDefinition(&AsmDefinitions::Level_ChangeRoom_NegativeGridRoomCheck), "\x90\x90\x90", 3);
 
     Patch_GameStartRoomTransition_GridIndexCheck();
-	PatchLoadRoomInitDoors();
+	PatchLoadRoomInitDoorsA();
+	PatchLoadRoomInitDoorsB();
 }

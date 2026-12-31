@@ -413,7 +413,8 @@ asm Level_PlaceRooms_VoidCheck "8bb5????????833e0c";
 asm EntityNPC_DeathSpawnChampion_VoidCheck "833e0c894c24";
 asm Game_StartRoomTransition_GridIndexCheck "3dbc0000000f87"; // EBX: gridIdx
 asm Level_ChangeRoom_NegativeGridRoomCheck "0f4ec1b9a8000000";
-asm Level_LoadRoom_OffGridRoomDoors "897d??83f8ff0f84";
+asm Level_LoadRoom_OffGridRoomDoors_A "817e??fb010000";
+asm Level_LoadRoom_OffGridRoomDoors_B "897d??83f8ff0f84";
 asm BossPool_GetBossId_Harbingers_StageCheck "83ff0174??83ff03";
 asm BossPool_GetBossId_Harbingers_Continue "8b4c24??b8cdccccccf7e1c1ea038d04??03c02bc875??6a16";
 asm BossPool_GetBossId_Harbingers_Skip "8b4424??8b48??85c974??a1";
