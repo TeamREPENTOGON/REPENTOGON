@@ -6,7 +6,7 @@ local ENTITY_FIELDS = [[
     private uint32_t Type : 0x28;
     private uint32_t Variant : 0x2c;
     uint32_t SubType : 0x30;
-    uint32_t SpawnerType : 0x34;
+    int SpawnerType : 0x34;
     uint32_t SpawnerVariant : 0x38;
     private struct Vector SpriteOffset : 0xdc;
     private struct Vector SpriteScale : 0xe4;

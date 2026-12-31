@@ -1,7 +1,7 @@
 ffi.cdef [[
     struct EntityRef {
         int Type;
-        int Variant;
+        unsigned int Variant;
         int SpawnerType;
         unsigned int SpawnerVariant;
         private struct Vector Position;

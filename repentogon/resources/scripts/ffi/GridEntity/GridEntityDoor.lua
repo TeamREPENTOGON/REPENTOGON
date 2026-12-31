@@ -18,9 +18,9 @@ ffi.cdef[[
         private bool CanOpenChallengeRoom;
         padding char;
         int TargetRoomIndex;
-        int PreviousState;
-        int PreviousVariant;
-        private int BehaviorFlags;
+        uint32_t PreviousState;
+        uint32_t PreviousVariant;
+        private uint32_t BehaviorFlags;
         private struct StdString OpenAnimationString;
         private struct StdString CloseAnimationString;
         private struct StdString LockedAnimationString;

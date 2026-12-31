@@ -3,8 +3,8 @@ ffi.cdef[[
     struct GridEntityDesc
     {
         int Type;
-        int Variant;
-        int State;
+        unsigned int Variant;
+        unsigned int State;
         int SpawnCount;
         unsigned int SpawnSeed;
         int VarData;

@@ -1,6 +1,6 @@
 ffi.cdef [[
     struct RoomConfigEntry {
-        uint32_t Type : 0x0;
+        int32_t Type : 0x0;
         uint16_t Variant : 0x4;
         uint16_t Subtype : 0x6;
         float Weight : 0x8;

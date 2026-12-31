@@ -1,9 +1,9 @@
 ffi.cdef[[
 struct ItemConfigCostume
 {
-    unsigned int ID;
+    int ID;
     private struct StdString Anm2PathString;
-    unsigned int Priority;
+    int Priority;
     bool HasOverlay;
     bool IsFlying;
     bool HasSkinAlt;
