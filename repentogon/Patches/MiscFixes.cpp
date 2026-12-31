@@ -634,3 +634,11 @@ HOOK_METHOD_PRIORITY(ModManager, UpdateRooms, -9999, (int id, int mode) -> void)
 
     super(id, mode);
 }
+
+// _queuedCutscene is not initialized as part of this constructor.
+// If REPENTOGON's "Skip Intro Cutscene" option is enabled, this can leak uninitialized memory to a
+// `_cutscenes[_queuedCutscene]` access in Manager::Update, which may rarely cause an access violation.
+HOOK_METHOD(Manager, constructor, () -> void) {
+	super();
+	this->_cutsceneManager._queuedCutscene = 0;
+}
