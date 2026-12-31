@@ -53,8 +53,10 @@ WeightedOutcomePickerMT = {
     GetNumOutcomes = function(self) return #self end,
     GetOutcomes = function(self)
         local ret = {}
+        local first = ffi.getprivate(self, "_first")
         for i = 0, #self - 1 do
-            table.insert(ret, ffi.getprivate(self, "_first")[i])
+            local outcome = first[i]
+            ret[i + 1] = { Value = outcome.Value, Weight = outcome.Weight }
         end
         return ret
     end,
