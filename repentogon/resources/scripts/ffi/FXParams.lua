@@ -38,7 +38,7 @@ FXParamsMT.__newindex = function(self, key, value)
         -- It was discovered in rep+ that FXParams does not actually contain a ColorModState, its KColor+floats, and KColor gained a new field.
         -- This logic provides backwards compatability.
 
-        ffichecks.checkcdata(value, "ColorModifier")
+        ffichecks.checkcdata(2, value, "ColorModifier")
         ffi.setprivate(self, "RoomColor", KColor(value.R, value.G, value.B, value.A))
         ffi.setprivate(self, "Brightness", value.Brightness)
         ffi.setprivate(self, "Contrast", value.Contrast)
