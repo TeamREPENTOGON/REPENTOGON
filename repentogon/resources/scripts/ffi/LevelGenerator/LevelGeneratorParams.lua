@@ -41,6 +41,8 @@ local ffi = ffi
 local ffichecks = ffichecks
 local math_min = math.min
 
+local NUM_ROOMTYPES = 31
+
 -- The maximum here is arbitrary and completely impossible as is, but I needed to set SOME sort of max to make overflow impossible.
 local MAX_DEAD_ENDS = 50
 
@@ -122,14 +124,14 @@ LevelGeneratorParamsMT = {
     end,
     BlockRoomType = function(self, roomType)
         roomType = ffichecks.checkinteger(1, roomType)
-        if roomType <= 0 or roomType >= RoomType.NUM_ROOMTYPES then
+        if roomType <= 0 or roomType >= NUM_ROOMTYPES then
             ffichecks.argerror(1, "Invalid RoomType!")
         end
         repentogon.L_LevelGeneratorParams_BlockRoomType(self, roomType)
     end,
     IsRoomTypeBlocked = function(self, roomType)
         roomType = ffichecks.checkinteger(1, roomType)
-        if roomType <= 0 or roomType >= RoomType.NUM_ROOMTYPES then
+        if roomType <= 0 or roomType >= NUM_ROOMTYPES then
             ffichecks.argerror(1, "Invalid RoomType!")
         end
         local result = repentogon.L_LevelGeneratorParams_IsRoomTypeBlocked(self, roomType) return result

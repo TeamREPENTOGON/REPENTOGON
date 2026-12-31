@@ -157,6 +157,8 @@ local repentogon = ffidll
 local ffichecks = ffichecks
 local error = error
 
+local NUM_DOOR_SLOTS = 8
+
 ffi.reentrant(repentogon.L_Room_CanSpawnObstacleAtPosition)
 ffi.reentrant(repentogon.L_Room_ClearBossHazards)
 ffi.reentrant(repentogon.L_Room_DamageGrid)
@@ -911,7 +913,7 @@ RoomMT = {
     TrySpawnCustomSpecialDoor = function(self, roomIndex, doorSlot)
         roomIndex = ffichecks.checkinteger(1, roomIndex)
         doorSlot = ffichecks.optinteger(doorSlot, -1)
-        if doorSlot < -1 or doorSlot >= DoorSlot.NUM_DOOR_SLOTS then
+        if doorSlot < -1 or doorSlot >= NUM_DOOR_SLOTS then
            ffichecks.argerror(2, "Invalid DoorSlot")
         end
         local result = repentogon.L_Room_TrySpawnCustomSpecialDoor(self, roomIndex, doorSlot) return result

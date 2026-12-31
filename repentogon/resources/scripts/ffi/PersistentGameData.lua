@@ -22,6 +22,9 @@ local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
 
+local NUM_EVENT_COUNTERS = 523
+local NUM_COLLECTIBLES = 733
+
 ffi.reentrant(repentogon.L_PersistentGameData_AddBestiaryKill)
 ffi.reentrant(repentogon.L_PersistentGameData_AddBossKilled)
 ffi.reentrant(repentogon.L_PersistentGameData_IncreaseEventCounter)
@@ -40,8 +43,8 @@ local function CheckBossID(arg, id)
 end
 
 local function CheckEventCounter(arg, counter)
-    if counter >= EventCounter.NUM_EVENT_COUNTERS then
-        ffichecks.argerror(arg, string.format("EventCounter cannot be higher than %d", EventCounter.NUM_EVENT_COUNTERS), 3)
+    if counter >= NUM_EVENT_COUNTERS then
+        ffichecks.argerror(arg, string.format("EventCounter cannot be higher than %d", NUM_EVENT_COUNTERS), 3)
     end
 end
 
@@ -95,8 +98,8 @@ PersistentGameDataMT = {
     end,
     IsItemInCollection = function(self, item)
         item = ffichecks.checkinteger(1, item)
-        if item >= CollectibleType.NUM_COLLECTIBLES then
-            ffichecks.argerror(1, string.format("CollectibleType cannot be higher than %d", CollectibleType.NUM_COLLECTIBLES - 1))
+        if item >= NUM_COLLECTIBLES then
+            ffichecks.argerror(1, string.format("CollectibleType cannot be higher than %d", NUM_COLLECTIBLES - 1))
         end
         return ffi.getprivate(self, "ItemsCollection")[item]
     end,

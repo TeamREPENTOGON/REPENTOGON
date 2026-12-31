@@ -29,6 +29,11 @@ local math_floor = math.floor
 local STB_UNUSED1 = 18
 local STB_ULTRA_GREED = 25
 local STB_THE_VOID = 26
+local ROOM_DEFAULT = 1
+local NUM_ROOMTYPES = 31
+local ROOMSHAPE_1x1 = 1
+local NUM_ROOMSHAPES = 13
+local NUM_OFF_GRID_ROOMS = 20
 
 local function ExtractOption(tab, name, defaultValue)
     local value = tab[name]
@@ -88,13 +93,13 @@ DungeonGeneratorMT = {
             ffichecks.argerror(optidx, string.format("invalid Stage %d", stage))
         end
 
-        local roomType = ExtractOption(opt, "Type", RoomType.ROOM_DEFAULT)
-        if roomType < RoomType.ROOM_DEFAULT or roomType >= RoomType.NUM_ROOMTYPES then
+        local roomType = ExtractOption(opt, "Type", ROOM_DEFAULT)
+        if roomType < ROOM_DEFAULT or roomType >= NUM_ROOMTYPES then
             ffichecks.argerror(optidx, string.format("invalid RoomType %d", roomType))
         end
 
-        local roomShape = ExtractOption(opt, "Shape", RoomShape.ROOMSHAPE_1x1)
-        if roomShape < RoomShape.ROOMSHAPE_1x1 or roomShape >= RoomShape.NUM_ROOMSHAPES then
+        local roomShape = ExtractOption(opt, "Shape", ROOMSHAPE_1x1)
+        if roomShape < ROOMSHAPE_1x1 or roomShape >= NUM_ROOMSHAPES then
             ffichecks.argerror(optidx, string.format("invalid RoomShape %d", roomShape))
         end
 
@@ -141,7 +146,7 @@ DungeonGeneratorMT = {
     end,
     PlaceOffGridRoom = function(self, idx, room)
         idx = ffichecks.checkinteger(1, idx)
-        if idx < -GridRooms.NUM_OFF_GRID_ROOMS or idx >=0 then
+        if idx < -NUM_OFF_GRID_ROOMS or idx >=0 then
             ffichecks.argerror(1, string.format("invalid off-grid index %d", idx))
         end
         ffichecks.checkcdata(2, room, "RoomConfigRoom")
