@@ -1,5 +1,6 @@
 ffi.cdef [[
     struct RoomSet {
+        private struct StdString FilePath : 0x0;
         private struct RoomConfigRoom* Configs : 0x18;
         private unsigned int Count : 0x1c;
         private bool Loaded : 0x28;

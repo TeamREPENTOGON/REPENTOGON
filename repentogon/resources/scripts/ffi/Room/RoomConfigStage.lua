@@ -27,8 +27,6 @@ ffi.cdef [[
     void L_RoomConfigStage_SetSuffix(struct RoomConfigStage*, const char*);
     void L_RoomConfigStage_SetBackdrop(struct RoomConfigStage*, int);
     void L_RoomConfigStage_SetMusic(struct RoomConfigStage*, int);
-    const char* L_RoomConfigStage_GetXMLName(struct RoomConfigStage*);
-    void L_RoomConfigStage_SetXMLName(struct RoomConfigStage*, const char*);
     struct RoomSet* L_RoomConfigStage_LoadVanillaRoomSet(struct RoomConfigStage*, int);
     struct RoomSet* L_RoomConfigStage_GetVanillaRoomSet(struct RoomConfigStage*, int);
 ]]
@@ -97,7 +95,9 @@ RoomConfigStageMT = {
     end,
     GetXMLName = function(self)
         CheckVanillaStage(self)
-        local result = ffi.string(repentogon.L_RoomConfigStage_GetXMLName(self)) return result
+        local vanillaSet = repentogon.L_RoomConfigStage_GetVanillaRoomSet(self, 0)
+        local result = ffichecks.stdstring(ffi.getprivate(vanillaSet, "FilePath"))
+        return result:sub(7)  -- remove "rooms/"
     end,
     IsLoaded = function(self, mode)
         mode = CheckMode(mode)
@@ -137,7 +137,14 @@ RoomConfigStageMT = {
     SetXMLName = function(self, value)
         CheckVanillaStage(self)
         value = ffichecks.checkstring(1, value)
-        repentogon.L_RoomConfigStage_SetXMLName(self, value)
+
+        local normalPath = "rooms/" .. value
+        local normalSet = repentogon.L_RoomConfigStage_GetVanillaRoomSet(self, 0)
+        repentogon.L_StdString_Assign(ffi.getprivate(normalSet, "FilePath"), normalPath)
+
+        local greedPath = "rooms/greed/" .. value
+        local greedSet = repentogon.L_RoomConfigStage_GetVanillaRoomSet(self, 1)
+        repentogon.L_StdString_Assign(ffi.getprivate(greedSet, "FilePath"), greedPath)
     end,
 }
 
