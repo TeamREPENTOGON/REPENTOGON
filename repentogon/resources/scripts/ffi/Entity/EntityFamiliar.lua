@@ -92,7 +92,8 @@ ffi.reentrant(repentogon.L_EntityFamiliar_SetPlayer)
 ffi.reentrant(repentogon.L_EntityFamiliar_Shoot)
 ffi.reentrant(repentogon.L_EntityFamiliar_TriggerRoomClear)
 
-local helpers = Entity.Helpers
+local helpers = Entity.HelpersFor("EntityFamiliar")
+local GetField = helpers.GetField
 local Getter = helpers.Getter
 local VectorGetter = helpers.VectorGetter
 local VectorSetter = helpers.VectorSetter
@@ -130,7 +131,7 @@ end
 
 local getters = {
     Player = function(self)
-        return PointerToPlayer(ffi.getprivate(self, "Player"))
+        return PointerToPlayer(GetField(self, "Player"))
     end,
     IsDelayed = Getter("IsDelayed"),
     IsFollower = Getter("IsFollower"),
@@ -181,13 +182,13 @@ local methods = {
         local result = repentogon.L_EntityFamiliar_GetActiveWeaponEntity(self) return result
     end,
     GetActiveWeaponNumFired = function(self)
-        if ffi.getprivate(self, "Weapon") == nil then
+        if GetField(self, "Weapon") == nil then
             return nil
         end
         local result = repentogon.L_EntityFamiliar_GetActiveWeaponNumFired(self) return result
     end,
     GetDirtColor = function(self)
-        return CopyStruct("struct Color", ffi.getprivate(self, "DirtColor"))
+        return CopyStruct("struct Color", GetField(self, "DirtColor"))
     end,
     GetFollowerPriority = function(self)
         local result = repentogon.L_EntityFamiliar_GetFollowerPriority(self) return result

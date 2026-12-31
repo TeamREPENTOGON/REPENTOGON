@@ -702,7 +702,10 @@ ffi.reentrant(repentogon.L_EntityPlayer_UsePill)
 ffi.reentrant(repentogon.L_EntityPlayer_UsePoopSpell)
 ffi.reentrant(repentogon.L_EntityPlayer_WillPlayerRevive)
 
-local helpers = Entity.Helpers
+local helpers = Entity.HelpersFor("EntityPlayer")
+local GetField = helpers.GetField
+local CheckSelf = ffichecks.checkself
+local EntityPlayerPtr = ffi.typeof("struct EntityPlayer*")
 local Getter = helpers.Getter
 local VectorGetter = helpers.VectorGetter
 local VectorSetter = helpers.VectorSetter
@@ -818,13 +821,13 @@ local function HeartStatUps(self, soulLocket)
 end
 
 local function SmeltedTrinketDesc(self, trinket)
-    local entry = ffi.getprivate(self, "SmeltedTrinketsFirst")[trinket]
+    local entry = GetField(self, "SmeltedTrinketsFirst")[trinket]
     return { trinketAmount = entry.TrinketAmount, goldenTrinketAmount = entry.GoldenTrinketAmount }
 end
 
 local function ColorGetter(field)
     return function(self)
-        return CopyStruct("struct Color", ffi.getprivate(self, field))
+        return CopyStruct("struct Color", GetField(self, field))
     end
 end
 
@@ -845,15 +848,15 @@ local getters = {
     TearsOffset = Getter("TearsOffset"),
     SpriteScale = VectorGetter("PlayerSpriteScale"),
     TearFlags = function(self)
-        return CopyStruct("struct BitSet128", ffi.getprivate(self, "TearFlags"))
+        return CopyStruct("struct BitSet128", GetField(self, "TearFlags"))
     end,
     TearColor = ColorGetter("TearColor"),
     LaserColor = ColorGetter("LaserColor"),
     QueuedItem = function(self)
-        return CopyStruct("struct QueueItemData", ffi.getprivate(self, "QueuedItem"))
+        return CopyStruct("struct QueueItemData", GetField(self, "QueuedItem"))
     end,
     FriendBallEnemy = function(self)
-        return CopyStruct("struct EntityDesc", ffi.getprivate(self, "FriendBallEnemy"))
+        return CopyStruct("struct EntityDesc", GetField(self, "FriendBallEnemy"))
     end,
 }
 
@@ -2013,18 +2016,18 @@ local methods = {
         local result = repentogon.L_EntityPlayer_GetPlayerHUD(self) return result
     end,
     GetCostumeSpriteDescs = function(self)
-        return ffichecks.vectortotable(ffi.getprivate(self, "CostumeSpriteDescsFirst"), ffi.getprivate(self, "CostumeSpriteDescsLast"), COSTUME_SPRITE_DESC_SIZE)
+        return ffichecks.vectortotable(GetField(self, "CostumeSpriteDescsFirst"), GetField(self, "CostumeSpriteDescsLast"), COSTUME_SPRITE_DESC_SIZE)
     end,
     GetCollectiblesList = function(self)
         local result = {}
-        local first = ffi.getprivate(self, "CollectibleCountsFirst")
-        for i = 1, ffichecks.vectorsize(first, ffi.getprivate(self, "CollectibleCountsLast"), 4) - 1 do
+        local first = GetField(self, "CollectibleCountsFirst")
+        for i = 1, ffichecks.vectorsize(first, GetField(self, "CollectibleCountsLast"), 4) - 1 do
             result[i] = first[i]
         end
         return result
     end,
     GetVoidedCollectiblesList = function(self)
-        return ffichecks.vectortotable(ffi.getprivate(self, "VoidedCollectiblesFirst"), ffi.getprivate(self, "VoidedCollectiblesLast"), 4)
+        return ffichecks.vectortotable(GetField(self, "VoidedCollectiblesFirst"), GetField(self, "VoidedCollectiblesLast"), 4)
     end,
     GetWispCollectiblesList = function(self)
         return SnapshotPairs(repentogon.L_EntityPlayer_SnapshotWispCollectibles(self))
@@ -2080,8 +2083,8 @@ local methods = {
                 end
             end
         else
-            local first = ffi.getprivate(self, "SmeltedTrinketsFirst")
-            for i = 1, ffichecks.vectorsize(first, ffi.getprivate(self, "SmeltedTrinketsLast"), 4) - 1 do
+            local first = GetField(self, "SmeltedTrinketsFirst")
+            for i = 1, ffichecks.vectorsize(first, GetField(self, "SmeltedTrinketsLast"), 4) - 1 do
                 result[i] = { trinketAmount = first[i].TrinketAmount, goldenTrinketAmount = first[i].GoldenTrinketAmount }
             end
         end
@@ -2267,7 +2270,7 @@ local methods = {
         repentogon.L_EntityPlayer_SetFootprintColor(self, color, ffichecks.optboolean(unk, false))
     end,
     GetLaserColor = function(self)
-        return CopyStruct("struct Color", ffi.getprivate(self, "LaserColor"))
+        return CopyStruct("struct Color", GetField(self, "LaserColor"))
     end,
     SetLaserColor = function(self, color)
         ffichecks.checkcdata(1, color, "Color")
@@ -2297,7 +2300,7 @@ local methods = {
     AddCacheFlags = function(self, flags, evaluateItems)
         flags = ffichecks.checkinteger(1, flags)
         evaluateItems = ffichecks.optboolean(evaluateItems, false)
-        ffi.setprivate(self, "CacheFlags", ffi.getprivate(self, "CacheFlags") | flags)
+        ffi.setprivate(self, "CacheFlags", GetField(self, "CacheFlags") | flags)
         if evaluateItems then
             repentogon.L_EntityPlayer_EvaluateItems(self)
         end
@@ -2738,33 +2741,34 @@ local methods = {
     end,
 
     GetName = function(self)
-        return ffichecks.stdstring(ffi.getprivate(self, "Name"))
+        return ffichecks.stdstring(GetField(self, "Name"))
     end,
     HasFullHeartsAndSoulHearts = function(self)
-        return ffi.getprivate(self, "SoulHearts") + ffi.getprivate(self, "RedHearts") >= ffi.getprivate(self, "MaxHearts")
+        return GetField(self, "SoulHearts") + GetField(self, "RedHearts") >= GetField(self, "MaxHearts")
     end,
     RemoveBlueSpider = function(self)
-        ffi.setprivate(self, "NumBlueSpiders", ffi.getprivate(self, "NumBlueSpiders") - 1)
+        ffi.setprivate(self, "NumBlueSpiders", GetField(self, "NumBlueSpiders") - 1)
     end,
     RemoveBlueFly = function(self)
-        ffi.setprivate(self, "NumBlueFlies", ffi.getprivate(self, "NumBlueFlies") - 1)
+        ffi.setprivate(self, "NumBlueFlies", GetField(self, "NumBlueFlies") - 1)
     end,
     IsItemQueueEmpty = function(self)
-        return ffi.getprivate(self, "QueuedItem").Item == nil
+        return GetField(self, "QueuedItem").Item == nil
     end,
     GetTrinket = function(self, slot)
         slot = ffichecks.checkinteger(1, slot)
         if slot == 0 then
-            local result = ffi.getprivate(self, "Trinket0") return result
+            local result = GetField(self, "Trinket0") return result
         elseif slot == 1 then
-            local result = ffi.getprivate(self, "Trinket1") return result
+            local result = GetField(self, "Trinket1") return result
         end
         return 0
     end,
     IsExtraAnimationFinished = function(self)
-        return not (ffi.getprivate(self, "ExtraAnimationA") or ffi.getprivate(self, "ExtraAnimationB"))
+        return not (GetField(self, "ExtraAnimationA") or GetField(self, "ExtraAnimationB"))
     end,
     StopExtraAnimation = function(self)
+        CheckSelf(self, EntityPlayerPtr, "EntityPlayer")
         ffi.setprivate(self, "ExtraAnimationA", false)
         ffi.setprivate(self, "ExtraAnimationB", false)
     end,
@@ -2773,19 +2777,19 @@ local methods = {
         self.ControlsCooldown = self.ControlsCooldown + cooldown
     end,
     ResetDamageCooldown = function(self)
-        ffi.setprivate(self, "DamageCooldown", 0)
+        ffi.setprivate(CheckSelf(self, EntityPlayerPtr, "EntityPlayer"), "DamageCooldown", 0)
     end,
     GetLastDamageFlags = function(self)
-        return Flags64(ffi.getprivate(self, "LastDamageFlags"))
+        return Flags64(GetField(self, "LastDamageFlags"))
     end,
     IsP2Appearing = function(self)
-        return ffi.getprivate(self, "Variant") == 1 and ffi.getprivate(self, "DamageCooldown") > 0
+        return GetField(self, "Variant") == 1 and GetField(self, "DamageCooldown") > 0
     end,
     CanTurnHead = function(self)
-        return ffi.getprivate(self, "HeadDirectionTime") < 0
+        return GetField(self, "HeadDirectionTime") < 0
     end,
     IsSubPlayer = function(self)
-        return ffi.getprivate(self, "PlayerIndex") < 0
+        return GetField(self, "PlayerIndex") < 0
     end,
     GetBlinkLockTime = function(self)
         return self.HeadFrameDelay
@@ -2795,7 +2799,7 @@ local methods = {
         self.HeadFrameDelay = time
     end,
     GetNumDeadCatLives = function(self)
-        return ffi.getprivate(self, "DeadCatCounter")
+        return GetField(self, "DeadCatCounter")
     end,
     SetNumDeadCatLives = function(self, lives)
         lives = ffichecks.checkinteger(1, lives)

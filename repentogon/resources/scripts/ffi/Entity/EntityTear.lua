@@ -55,7 +55,8 @@ ffi.reentrant(repentogon.L_EntityTear_InHitList)
 ffi.reentrant(repentogon.L_EntityTear_MakeMultidimensionalCopy)
 ffi.reentrant(repentogon.L_EntityTear_RemoveFromHitList)
 
-local helpers = Entity.Helpers
+local helpers = Entity.HelpersFor("EntityTear")
+local GetField = helpers.GetField
 local Getter = helpers.Getter
 local VectorGetter = helpers.VectorGetter
 local VectorSetter = helpers.VectorSetter
@@ -73,7 +74,7 @@ local getters = {
     Scale = Getter("Scale"),
     BaseScale = Getter("BaseScale"),
     TearFlags = function(self)
-        return CopyStruct("struct BitSet128", ffi.getprivate(self, "TearFlags"))
+        return CopyStruct("struct BitSet128", GetField(self, "TearFlags"))
     end,
     ContinueVelocity = VectorGetter("ContinueVelocity"),
     TearIndex = Getter("TearIndex"),
@@ -129,8 +130,8 @@ local methods = {
     FireSplitTear = Entity.Helpers.FireSplitTear,
     GetBackdropType = function(self)
         -- only grid entity tears store a backdrop type in the tear index
-        if ffi.getprivate(self, "Variant") == VARIANT_GRIDENT then
-            return ffi.getprivate(self, "TearIndex")
+        if GetField(self, "Variant") == VARIANT_GRIDENT then
+            return GetField(self, "TearIndex")
         end
         return 0 -- BACKDROP_NULL
     end,
@@ -170,7 +171,7 @@ local methods = {
     end,
     SetBackdropType = function(self, backdrop)
         backdrop = ffichecks.checkinteger(1, backdrop)
-        if backdrop >= 0 and ffi.getprivate(self, "Variant") == VARIANT_GRIDENT then
+        if backdrop >= 0 and GetField(self, "Variant") == VARIANT_GRIDENT then
             ffi.setprivate(self, "TearIndex", backdrop)
         end
     end,

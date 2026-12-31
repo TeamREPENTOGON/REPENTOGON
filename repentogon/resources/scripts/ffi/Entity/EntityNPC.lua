@@ -119,7 +119,9 @@ ffi.reentrant(repentogon.L_EntityNPC_ThrowStrider)
 ffi.reentrant(repentogon.L_EntityNPC_TrySplit)
 ffi.reentrant(repentogon.L_EntityNPC_UpdatePickupGhosts)
 
-local helpers = Entity.Helpers
+local helpers = Entity.HelpersFor("EntityNPC")
+local GetField = helpers.GetField
+local CheckSelf = helpers.CheckSelf
 local Getter = helpers.Getter
 local VectorSetter = helpers.VectorSetter
 local CopyStruct = helpers.CopyStruct
@@ -154,7 +156,7 @@ end
 
 local getters = {
     CanShutDoors = function(self)
-        local result = repentogon.L_Entity_CanShutDoors(self) return result
+        local result = repentogon.L_Entity_CanShutDoors(CheckSelf(self)) return result
     end,
     ChildNPC = function(self)
         local child = self.Child
@@ -167,7 +169,7 @@ local getters = {
     end,
     Pathfinder = function(self)
         local copy = ffi.new("struct PathFinder")
-        ffi.copy(copy, ffi.getprivate(self, "Pathfinder"), pathfinderSize)
+        ffi.copy(copy, GetField(self, "Pathfinder"), pathfinderSize)
         return copy
     end,
     Scale = Getter("Scale"),
@@ -184,7 +186,7 @@ local setters = {
     end,
     Pathfinder = function(self, value)
         ffichecks.checkcdata(1, value, "PathFinder")
-        ffi.copy(ffi.getprivate(self, "Pathfinder"), value, pathfinderSize)
+        ffi.copy(GetField(self, "Pathfinder"), value, pathfinderSize)
     end,
     Scale = function(self, value)
         value = ffichecks.checknumber(1, value)
@@ -285,7 +287,7 @@ local methods = {
     GetControllerId = Getter("ControllerId"),
     GetDarkRedChampionRegenTimer = Getter("ChampionRegenTimer"),
     GetDirtColor = function(self)
-        return CopyStruct("struct Color", ffi.getprivate(self, "DirtColor"))
+        return CopyStruct("struct Color", GetField(self, "DirtColor"))
     end,
     GetFireplaceLoot = function(self, shouldAdvance)
         local list = LootList()
@@ -322,8 +324,8 @@ local methods = {
         return list
     end,
     GetSirenPlayerEntity = function(self)
-        if ffi.getprivate(self, "Type") == SIREN then
-            return PointerToPlayer(ffi.getprivate(self, "SirenPlayer"))
+        if GetField(self, "Type") == SIREN then
+            return PointerToPlayer(GetField(self, "SirenPlayer"))
         end
         return nil
     end,

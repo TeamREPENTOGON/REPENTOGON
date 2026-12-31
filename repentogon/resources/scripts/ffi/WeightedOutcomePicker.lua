@@ -22,12 +22,15 @@ void L_WeightedOutcomePicker_RemoveOutcome(struct WeightedOutcomePicker* self, u
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local CheckSelf = ffichecks.checkself
+local PickerPtr = ffi.typeof("struct WeightedOutcomePicker*")
 
 local function DeleteWeightedOutcomePicker(self)
     repentogon.L_WeightedOutcomePicker_Delete(self)
 end
 
 local function GetSize(self)
+    CheckSelf(self, PickerPtr, "WeightedOutcomePicker")
     return ffichecks.vectorsize(ffi.getprivate(self, "_first"), ffi.getprivate(self, "_last"), ffi.sizeof("struct WeightedOutcomePicker_Outcome"))
 end
 
@@ -49,12 +52,13 @@ WeightedOutcomePickerMT = {
         repentogon.L_WeightedOutcomePicker_AddOutcomeWeight(self, outcome)
     end,
     ClearOutcomes = function(self)
+        CheckSelf(self, PickerPtr, "WeightedOutcomePicker")
         ffi.setprivate(self, "_last", ffi.getprivate(self, "_first"))
     end,
     GetNumOutcomes = GetSize,
     GetOutcomes = function(self)
         local ret = {}
-        local first = ffi.getprivate(self, "_first")
+        local first = ffi.getprivate(CheckSelf(self, PickerPtr, "WeightedOutcomePicker"), "_first")
         for i = 0, GetSize(self) - 1 do
             local outcome = first[i]
             ret[i + 1] = { Value = outcome.Value, Weight = outcome.Weight }

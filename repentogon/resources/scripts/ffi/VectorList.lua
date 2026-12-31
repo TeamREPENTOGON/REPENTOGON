@@ -9,10 +9,13 @@ typedef struct VectorList* VectorListPtr;
 
 local ffi = ffi
 local ffichecks = ffichecks
+local CheckSelf = ffichecks.checkself
+local VectorListPtr = ffi.typeof("struct VectorList*")
 
 local VectorListMT; VectorListMT = { __type = "VectorList" }
 
 local function el_size(self)
+    CheckSelf(self, VectorListPtr, "VectorList")
     return ffichecks.vectorsize(ffi.getprivate(self, "_first"), ffi.getprivate(self, "_last"), ffi.sizeof("struct Vector"))
 end
 

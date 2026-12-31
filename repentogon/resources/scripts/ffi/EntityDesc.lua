@@ -15,6 +15,8 @@ ffi.cdef [[
 local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
+local CheckSelf = ffichecks.checkself
+local EntityDescPtr = ffi.typeof("struct EntityDesc*")
 
 local function CheckChampionId(arg, id) 
     if id < -1 or id > 25 then
@@ -56,31 +58,31 @@ EntityDescMT = {
     end,
     SetChampionId = function(self, id)
         id = ffichecks.checkinteger(1, id)
-        ffi.setprivate(self, "ChampionId", CheckChampionId(1, id))
+        ffi.setprivate(CheckSelf(self, EntityDescPtr, "EntityDesc"), "ChampionId", CheckChampionId(1, id))
     end,
     SetHealth = function(self, health)
         health = ffichecks.checknumber(1, health)
-        ffi.setprivate(self, "Health", health)
+        ffi.setprivate(CheckSelf(self, EntityDescPtr, "EntityDesc"), "Health", health)
     end,
     SetMaxHealth = function(self, maxHealth)
         maxHealth = ffichecks.checknumber(1, maxHealth)
-        ffi.setprivate(self, "MaxHealth", maxHealth)
+        ffi.setprivate(CheckSelf(self, EntityDescPtr, "EntityDesc"), "MaxHealth", maxHealth)
     end,
     SetPlayerControlled = function(self, playerControlled)
         playerControlled = ffichecks.checkboolean(1, playerControlled)
-        ffi.setprivate(self, "PlayerControlled", playerControlled)
+        ffi.setprivate(CheckSelf(self, EntityDescPtr, "EntityDesc"), "PlayerControlled", playerControlled)
     end,
     SetSubtype = function(self, subtype)
         subtype = ffichecks.checkinteger(1, subtype)
-        ffi.setprivate(self, "Subtype", subtype)
+        ffi.setprivate(CheckSelf(self, EntityDescPtr, "EntityDesc"), "Subtype", subtype)
     end,    
     SetType = function(self, entityType)
         entityType = ffichecks.checkinteger(1, entityType)
-        ffi.setprivate(self, "Type", CheckEntityType(1, entityType))
+        ffi.setprivate(CheckSelf(self, EntityDescPtr, "EntityDesc"), "Type", CheckEntityType(1, entityType))
     end,
     SetVariant = function(self, variant)
         variant = ffichecks.checkinteger(1, variant)
-        ffi.setprivate(self, "Variant", variant)
+        ffi.setprivate(CheckSelf(self, EntityDescPtr, "EntityDesc"), "Variant", variant)
     end,
 }
 

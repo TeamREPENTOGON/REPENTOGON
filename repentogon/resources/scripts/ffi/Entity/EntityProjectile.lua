@@ -25,6 +25,7 @@ ffi.cdef [[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local GetField = ffichecks.fieldgetter("EntityProjectile")
 
 local MAX_EXACT = 9007199254740992LL
 local function Flags64(value)
@@ -52,16 +53,16 @@ end
 local function FlagsAdder(field)
     return function(self, flags)
         flags = ffichecks.checkinteger64(1, flags)
-        ffi.setprivate(self, field, ffi.getprivate(self, field) | flags)
+        ffi.setprivate(self, field, GetField(self, field) | flags)
     end
 end
 
 local getters = {
     ProjectileFlags = function(self)
-        return Flags64(ffi.getprivate(self, "ProjectileFlags"))
+        return Flags64(GetField(self, "ProjectileFlags"))
     end,
     ChangeFlags = function(self)
-        return Flags64(ffi.getprivate(self, "ChangeFlags"))
+        return Flags64(GetField(self, "ChangeFlags"))
     end,
 }
 
@@ -79,7 +80,7 @@ local methods = {
     AddScale = Adder("Scale"),
     ClearProjectileFlags = function(self, flags)
         flags = ffichecks.checkinteger64(1, flags)
-        ffi.setprivate(self, "ProjectileFlags", ffi.getprivate(self, "ProjectileFlags") & ~ffi.cast("uint64_t", flags))
+        ffi.setprivate(self, "ProjectileFlags", GetField(self, "ProjectileFlags") & ~ffi.cast("uint64_t", flags))
     end,
     Deflect = function(self, velocity)
         ffichecks.checkcdata(1, velocity, "Vector")
@@ -87,7 +88,7 @@ local methods = {
     end,
     HasProjectileFlags = function(self, flags)
         flags = ffichecks.checkinteger64(1, flags)
-        return (ffi.getprivate(self, "ProjectileFlags") & ffi.cast("uint64_t", flags)) ~= 0
+        return (GetField(self, "ProjectileFlags") & ffi.cast("uint64_t", flags)) ~= 0
     end,
 }
 

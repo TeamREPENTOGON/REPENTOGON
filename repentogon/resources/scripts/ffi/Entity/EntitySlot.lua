@@ -27,7 +27,7 @@ local ffichecks = ffichecks
 ffi.reentrant(repentogon.L_EntitySlot_CreateDropsFromExplosion)
 ffi.reentrant(repentogon.L_EntitySlot_SetPrizeCollectible)
 
-local Getter = Entity.Helpers.Getter
+local Getter = Entity.HelpersFor("EntitySlot").Getter
 
 local TYPE_SLOT = 6
 

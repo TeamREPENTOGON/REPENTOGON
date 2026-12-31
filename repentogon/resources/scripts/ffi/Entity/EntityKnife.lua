@@ -42,7 +42,9 @@ ffi.reentrant(repentogon.L_EntityKnife_InHitList)
 ffi.reentrant(repentogon.L_EntityKnife_RemoveFromHitList)
 ffi.reentrant(repentogon.L_EntityKnife_Shoot)
 
-local helpers = Entity.Helpers
+local helpers = Entity.HelpersFor("EntityKnife")
+local GetField = helpers.GetField
+local CheckSelf = helpers.CheckSelf
 local Getter = helpers.Getter
 local BooleanSetter = helpers.BooleanSetter
 local CopyStruct = helpers.CopyStruct
@@ -60,7 +62,7 @@ end
 
 local getters = {
     TearFlags = function(self)
-        return CopyStruct("struct BitSet128", ffi.getprivate(self, "TearFlags"))
+        return CopyStruct("struct BitSet128", GetField(self, "TearFlags"))
     end,
 }
 
@@ -97,7 +99,7 @@ local methods = {
     GetKnifeDistance = Getter("KnifeDistance"),
     GetKnifeVelocity = Getter("KnifeVelocity"),
     GetRenderZ = function(self)
-        local result = repentogon.L_Entity_GetRenderZ(self) return result
+        local result = repentogon.L_Entity_GetRenderZ(CheckSelf(self)) return result
     end,
     HasTearFlags = function(self, flags)
         return (self.TearFlags & flags) ~= TearFlags.TEAR_NORMAL

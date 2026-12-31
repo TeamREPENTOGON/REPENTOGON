@@ -33,6 +33,7 @@ ffi.cdef[[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local GetField = ffichecks.fieldgetter("GridEntityRock")
 
 ffi.reentrant(repentogon.L_GridEntityRock_RegisterRocksDestroyed)
 ffi.reentrant(repentogon.L_GridEntityRock_PlayBreakSound)
@@ -61,13 +62,13 @@ GridEntityRockMT = {
         local result = repentogon.L_GridEntityRock_GetAltRockType(backdrop) return result
     end,
     GetBigRockFrame = function(self)
-        if ffi.getprivate(self, "Desc").Variant < 1000 then
+        if GetField(self, "Desc").Variant < 1000 then
             return -1
         end
-        return ffi.getprivate(self, "Desc").Variant - 1000
+        return GetField(self, "Desc").Variant - 1000
     end,
     GetRubbleAnim = function(self)
-        return ffichecks.stdstring(ffi.getprivate(self, "RubbleAnimString"))
+        return ffichecks.stdstring(GetField(self, "RubbleAnimString"))
     end,
     PlayBreakSound = function(self, gridType, backdrop)
         gridType = ffichecks.checkinteger(1, gridType)
@@ -103,16 +104,16 @@ GridEntityRockMT = {
         repentogon.L_GridEntityRock_Update(self)
     end,
     UpdateAnimFrame = function(self)
-        if ffi.getprivate(self, "Desc").Variant < 1000 then
+        if GetField(self, "Desc").Variant < 1000 then
             return
         end
 
-        local sprite = ffi.getprivate(self, "Sprite")
+        local sprite = GetField(self, "Sprite")
         local animState = ffi.getprivate(sprite, "AnimState")
-        local name = ffichecks.stdstring(ffi.getprivate(self, "AnimString"))
+        local name = ffichecks.stdstring(GetField(self, "AnimString"))
 
         if sprite:SetAnimation(name, true) and not ffichecks.isnullptr(animState.AnimData) then
-            animState:SetPosition(ffi.getprivate(self, "Desc").Variant - 1000)
+            animState:SetPosition(GetField(self, "Desc").Variant - 1000)
             if not ffichecks.isnullptr(animState.AnimData) then
                 animState.IsPlaying = false
             end
@@ -133,10 +134,10 @@ local baseNewindex = getmetatable(GridEntity).__class.__newindex
 
 GridEntityRockMT.__index = function(self, key)
     if key == "Anim" then
-        return ffichecks.stdstring(ffi.getprivate(self, "AnimString"));
+        return ffichecks.stdstring(GetField(self, "AnimString"));
     end
     if key == "RubbleAnim" then
-        return ffichecks.stdstring(ffi.getprivate(self, "RubbleAnimString"));
+        return ffichecks.stdstring(GetField(self, "RubbleAnimString"));
     end
     if GridEntityRockMT[key] ~= nil then
         return GridEntityRockMT[key]

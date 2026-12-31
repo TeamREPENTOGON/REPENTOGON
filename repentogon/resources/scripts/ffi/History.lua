@@ -23,6 +23,8 @@ ffi.cdef [[
 local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
+local CheckSelf = ffichecks.checkself
+local HistoryPtr = ffi.typeof("struct History*")
 local type = type
 
 ffi.reentrant(repentogon.L_History_RemoveHistoryItemByIndex)
@@ -65,6 +67,7 @@ HistoryItem = setmetatable({}, {
 local TRINKET_ID_MASK = 0x7fff
 
 local function CopyItems(self, filter)
+    CheckSelf(self, HistoryPtr, "History")
     local first = ffi.getprivate(self, "First")
     local result = {}
     for i = 0, ffichecks.vectorsize(first, ffi.getprivate(self, "Last"), ffi.sizeof(HistoryItemT)) - 1 do

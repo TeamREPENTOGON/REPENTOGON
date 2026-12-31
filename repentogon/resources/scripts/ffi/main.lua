@@ -3,9 +3,11 @@ ffidll = ffi.load("zhlREPENTOGON")
 ffichecks = {}
 local ffichecks = ffichecks
 local lffi = ffi
+local lffi_istype = ffi.istype
 local pcall = pcall
 local error, type, tonumber, tostring = error, type, tonumber, tostring
 local math_floor = math.floor
+local string_match = string.match
 
 local debug_getinfo = debug.getinfo
 
@@ -50,6 +52,37 @@ end
 
 ffichecks.istype = function(var, typ)
 	return type(var) == typ
+end
+
+ffichecks.selferror = function(name, self)
+	local got = ffichecks.gettype(self)
+	got = string_match(got, "struct ([%w_]+)") or got
+	local level = 2
+	local info = debug_getinfo(level, "S")
+	while info and (info.what == "C" or string_match(info.source, "scripts[/\\]ffi[/\\]")) do
+		level = level + 1
+		info = debug_getinfo(level, "S")
+	end
+	error(name .. " expected, got " .. got, info and level or 0)
+end
+
+local SelfError = ffichecks.selferror
+ffichecks.checkself = function(self, ctype, name)
+	if not lffi_istype(ctype, self) then
+		SelfError(name, self)
+	end
+	return self
+end
+
+local lffi_getprivate = lffi.getprivate
+ffichecks.fieldgetter = function(name)
+	return function(self, field)
+		local ok, result = pcall(lffi_getprivate, self, field)
+		if not ok then
+			SelfError(name, self)
+		end
+		return result
+	end
 end
 
 ffichecks.isnil = function(var) return ffichecks.istype(var, "nil") end

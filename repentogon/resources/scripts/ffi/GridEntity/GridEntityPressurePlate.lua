@@ -21,6 +21,7 @@ ffi.cdef[[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local GetField = ffichecks.fieldgetter("GridEntityPressurePlate")
 
 ffi.reentrant(repentogon.L_GridEntityPressurePlate_Render)
 ffi.reentrant(repentogon.L_GridEntityPressurePlate_Reward)
@@ -51,15 +52,15 @@ GridEntityPressurePlateMT.__index = function(self, key)
         return GridEntityPressurePlateMT[key]
     end
     if key == "TimerPlate" then
-        return ffi.getprivate(self, "TimerPlate"):Copy()
+        return GetField(self, "TimerPlate"):Copy()
     end
     if key == "NextGreedAnimation" then
-        local animation = ffi.getprivate(self, "NextGreedAnimation")
+        local animation = GetField(self, "NextGreedAnimation")
         return animation ~= nil and ffi.string(animation) or nil
     end
     if key == "GreedModeRNG" then
         local copy = ffi.new("struct RNG")
-        ffi.copy(copy, ffi.getprivate(self, "GreedModeRNG"), ffi.sizeof("struct RNG"))
+        ffi.copy(copy, GetField(self, "GreedModeRNG"), ffi.sizeof("struct RNG"))
         return copy
     end
     return baseIndex(self, key)

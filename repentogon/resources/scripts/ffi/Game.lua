@@ -145,6 +145,8 @@ ffi.reentrant(repentogon.L_Game_StartStageTransition)
 ffi.reentrant(repentogon.L_Game_Update)
 
 local LevelPtr = ffi.typeof("struct Level*")
+local GamePtr = ffi.typeof("struct Game*")
+local CheckSelf = ffichecks.checkself
 local GenericPromptT = ffi.typeof("struct GenericPrompt")
 local EntityToPointer = ffichecks.entitytopointer
 local PointerToEntity = ffichecks.pointertoentity
@@ -355,7 +357,7 @@ GameMT = {
     end,
     ChangeRoom = function(self, roomIndex, dimension)
         roomIndex = ffichecks.checkinteger(1, roomIndex)
-        if repentogon.L_Level_GetRoomByIdx(ffi.cast(LevelPtr, self), roomIndex, -1).Data == nil then
+        if repentogon.L_Level_GetRoomByIdx(ffi.cast(LevelPtr, CheckSelf(self, GamePtr, "Game")), roomIndex, -1).Data == nil then
             -- The game would crash
             ffichecks.argerror(1, "Invalid room index " .. roomIndex)
         end
@@ -446,7 +448,7 @@ GameMT = {
     GetLastLevelWithoutHalfHp = Getter("LastLevelWithoutHalfHp"),
     GetLerpColorModifier = ColorModifierGetter("LerpColorModifier"),
     GetLevel = function(self)
-        local result = ffi.cast(LevelPtr, self) return result
+        local result = ffi.cast(LevelPtr, CheckSelf(self, GamePtr, "Game")) return result
     end,
     GetNearestPlayer = function(self, position)
         ffichecks.checkcdata(1, position, "Vector")

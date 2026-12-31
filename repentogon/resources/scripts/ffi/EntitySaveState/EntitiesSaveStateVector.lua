@@ -12,6 +12,8 @@ ffi.cdef [[
 local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
+local CheckSelf = ffichecks.checkself
+local VectorPtr = ffi.typeof("struct EntitiesSaveStateVector*")
 
 ffi.reentrant(repentogon.L_EntitiesSaveStateVector_Clear)
 
@@ -19,6 +21,7 @@ local EntitySaveStateT = ffi.typeof("struct EntitySaveState")
 local DATA_SIZE = ffi.sizeof("struct EntitySaveStateData")
 
 local function GetSize(self)
+    CheckSelf(self, VectorPtr, "EntitiesSaveStateVector")
     return ffichecks.vectorsize(ffi.getprivate(self, "First"), ffi.getprivate(self, "Last"), DATA_SIZE)
 end
 
@@ -51,7 +54,7 @@ EntitiesSaveStateVectorMT = {
         subType = ffichecks.optnumber(subType, 0)
 
         local result = {}
-        local first = ffi.getprivate(self, "First")
+        local first = ffi.getprivate(CheckSelf(self, VectorPtr, "EntitiesSaveStateVector"), "First")
         for i = 0, GetSize(self) - 1 do
             local data = first[i]
             if data.Type == type and (variant == -1 or data.Variant == variant) and (subType == -1 or data.SubType == subType) then

@@ -65,7 +65,9 @@ ffi.reentrant(repentogon.L_EntityLaser_InHitList)
 ffi.reentrant(repentogon.L_EntityLaser_RemoveFromHitList)
 ffi.reentrant(repentogon.L_EntityLaser_ShootAngle)
 
-local helpers = Entity.Helpers
+local helpers = Entity.HelpersFor("EntityLaser")
+local GetField = helpers.GetField
+local CheckSelf = helpers.CheckSelf
 local Getter = helpers.Getter
 local VectorGetter = helpers.VectorGetter
 local VectorSetter = helpers.VectorSetter
@@ -95,7 +97,7 @@ local getters = {
         return self.AngleDegrees
     end,
     TearFlags = function(self)
-        return CopyStruct("struct BitSet128", ffi.getprivate(self, "TearFlags"))
+        return CopyStruct("struct BitSet128", GetField(self, "TearFlags"))
     end,
     ParentOffset = VectorGetter("ParentOffset"),
     EndPoint = VectorGetter("EndPoint"),
@@ -162,7 +164,7 @@ local methods = {
     GetNumChainedLasers = Getter("ChainedLasers"),
     GetOneHit = Getter("OneHit"),
     GetRenderZ = function(self)
-        local result = repentogon.L_Entity_GetRenderZ(self) return result
+        local result = repentogon.L_Entity_GetRenderZ(CheckSelf(self)) return result
     end,
     GetSamples = Getter("Samples"),
     GetScale = Getter("Scale"),

@@ -24,6 +24,7 @@ ffi.cdef[[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local GetField = ffichecks.fieldgetter("GridEntityPoop")
 
 ffi.reentrant(repentogon.L_GridEntityPoop_Hurt)
 ffi.reentrant(repentogon.L_GridEntityPoop_PostInit)
@@ -53,17 +54,17 @@ GridEntityPoopMT = {
         repentogon.L_GridEntityPoop_PostInit(self)
     end,
     ReduceSpawnRate = function(self)
-        ffi.getprivate(self, "Desc").VarData = 1
+        GetField(self, "Desc").VarData = 1
     end,
     RespawnRedPoop = function(self)
         -- Crazy that we're already at the point where we can just reimplement functions and they'll be close to C speed.
         -- Original C speed after 1,000,000 iters: {320ms}, direct C exposure {90 ms}, this reimplementation {150 ms}
-        if ffi.getprivate(self, "Desc").Variant == 1 then
-            ffi.getprivate(self, "Desc").State = 1000
+        if GetField(self, "Desc").Variant == 1 then
+            GetField(self, "Desc").State = 1000
             self.ReviveTimer = 120
             self.CollisionClass = 0
 
-            local sprite = ffi.getprivate(self, "Sprite")
+            local sprite = GetField(self, "Sprite")
             local anim = sprite:SetAnimation("State5")
             local animState = ffi.getprivate(sprite, "AnimState")
             if anim && not ffichecks.isnullptr(animState.AnimData) then
@@ -88,7 +89,7 @@ local baseNewindex = getmetatable(GridEntity).__class.__newindex
 
 GridEntityPoopMT.__index = function(self, key)
     if key == "StateAnimation" then
-        return ffichecks.stdstring(ffi.getprivate(self, "StateAnimationString"))
+        return ffichecks.stdstring(GetField(self, "StateAnimationString"))
     end 
     if GridEntityPoopMT[key] ~= nil then
         return GridEntityPoopMT[key]

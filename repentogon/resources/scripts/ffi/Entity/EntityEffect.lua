@@ -34,7 +34,8 @@ local type = type
 ffi.reentrant(repentogon.L_EntityEffect_CreateLight)
 ffi.reentrant(repentogon.L_EntityEffect_CreateLootPreview)
 
-local helpers = Entity.Helpers
+local helpers = Entity.HelpersFor("EntityEffect")
+local GetField = helpers.GetField
 local Getter = helpers.Getter
 local CopyStruct = helpers.CopyStruct
 local EntityToPointer = ffichecks.entitytopointer
@@ -63,7 +64,7 @@ end
 local getters = {
     IsFollowing = Getter("IsFollowing"),
     ParentOffset = function(self)
-        local offset = ffi.getprivate(self, "ParentOffset")
+        local offset = GetField(self, "ParentOffset")
         local vector = Vector(offset.X, offset.Y)
         return vector
     end,
@@ -83,13 +84,13 @@ local methods = {
     AddTearFlags = function(self, flags)
         ffichecks.checkcdata(1, flags, "BitSet128")
         if CanAccessTearFlags(self) then
-            ffi.setprivate(self, "VarData", ffi.getprivate(self, "VarData") | flags)
+            ffi.setprivate(self, "VarData", GetField(self, "VarData") | flags)
         end
     end,
     ClearTearFlags = function(self, flags)
         ffichecks.checkcdata(1, flags, "BitSet128")
         if CanAccessTearFlags(self) then
-            ffi.setprivate(self, "VarData", ffi.getprivate(self, "VarData") & ~flags)
+            ffi.setprivate(self, "VarData", GetField(self, "VarData") & ~flags)
         end
     end,
     FollowParent = function(self, parent)
@@ -100,13 +101,13 @@ local methods = {
     end,
     GetTearFlags = function(self)
         if CanAccessTearFlags(self) then
-            return CopyStruct("struct BitSet128", ffi.getprivate(self, "VarData"))
+            return CopyStruct("struct BitSet128", GetField(self, "VarData"))
         end
         return nil
     end,
     HasTearFlags = function(self, flags)
         ffichecks.checkcdata(1, flags, "BitSet128")
-        return CanAccessTearFlags(self) and (ffi.getprivate(self, "VarData") & flags) ~= TearFlags.TEAR_NORMAL
+        return CanAccessTearFlags(self) and (GetField(self, "VarData") & flags) ~= TearFlags.TEAR_NORMAL
     end,
     SetDamageSource = function(self, source)
         source = ffichecks.checkinteger(1, source)

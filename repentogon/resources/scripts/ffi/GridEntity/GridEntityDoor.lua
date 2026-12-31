@@ -48,6 +48,7 @@ ffi.cdef[[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local GetField = ffichecks.fieldgetter("GridEntityDoor")
 local EntityToPointer = ffichecks.entitytopointer
 
 ffi.reentrant(repentogon.L_GridEntityDoor_Bar)
@@ -73,22 +74,22 @@ GridEntityDoorMT = {
         repentogon.L_GridEntityDoor_Close(self, force)
     end,
     GetExtraSprite = function(self)
-        local result = ffi.getprivate(self, "ExtraSprite") return result
+        local result = GetField(self, "ExtraSprite") return result
     end,
     GetSpriteOffset = function(self)
-        return ffi.getprivate(self, "Sprite").Offset
+        return GetField(self, "Sprite").Offset
     end,
     IsBusted = function(self)
         return self.Busted
     end,
     IsKeyFamiliarTarget = function(self)
-        return ffi.getprivate(self, "Desc").Variant == 5
+        return GetField(self, "Desc").Variant == 5
     end,
     IsLocked = function(self)
         local result = repentogon.L_GridEntityDoor_IsLocked(self) return result
     end,
     IsOpen = function(self)
-        return ffi.getprivate(self, "Desc").State == 2
+        return GetField(self, "Desc").State == 2
     end,
     IsRoomType = function(self, roomType)
         roomType = ffichecks.checkinteger(1, roomType)
@@ -139,19 +140,19 @@ local baseNewindex = getmetatable(GridEntity).__class.__newindex
 
 GridEntityDoorMT.__index = function(self, key)
     if key == "ExtraSprite" then
-        return ffi.getprivate(self, "ExtraSprite"):Copy()
+        return GetField(self, "ExtraSprite"):Copy()
     end
     if key == "CloseAnimation" then
-        return ffichecks.stdstring(ffi.getprivate(self, "CloseAnimationString"))
+        return ffichecks.stdstring(GetField(self, "CloseAnimationString"))
     end 
     if key == "LockedAnimation" then
-        return ffichecks.stdstring(ffi.getprivate(self, "LockedAnimationString"))
+        return ffichecks.stdstring(GetField(self, "LockedAnimationString"))
     end
     if key == "OpenAnimation" then
-        return ffichecks.stdstring(ffi.getprivate(self, "OpenAnimationString"))
+        return ffichecks.stdstring(GetField(self, "OpenAnimationString"))
     end
     if key == "OpenLockedAnimation" then
-        return ffichecks.stdstring(ffi.getprivate(self, "OpenLockedAnimationString"))
+        return ffichecks.stdstring(GetField(self, "OpenLockedAnimationString"))
     end
     if GridEntityDoorMT[key] ~= nil then
         return GridEntityDoorMT[key]

@@ -82,7 +82,8 @@ ffi.reentrant(repentogon.L_EntityPickup_TryOpenChest)
 ffi.reentrant(repentogon.L_EntityPickup_TryRemoveCollectible)
 ffi.reentrant(repentogon.L_EntityPickup_UpdatePickupGhosts)
 
-local helpers = Entity.Helpers
+local helpers = Entity.HelpersFor("EntityPickup")
+local GetField = helpers.GetField
 local Getter = helpers.Getter
 local BooleanSetter = helpers.BooleanSetter
 local PlayerToPointer = ffichecks.playertopointer
@@ -166,9 +167,9 @@ local methods = {
         local result = repentogon.L_EntityPickup_GetCoinValue(self) return result
     end,
     GetCollectibleCycle = function(self)
-        local list = ffi.getprivate(self, "CycleCollectibleList")
+        local list = GetField(self, "CycleCollectibleList")
         local result = {}
-        for i = 0, ffi.getprivate(self, "CycleCollectibleCount") - 1 do
+        for i = 0, GetField(self, "CycleCollectibleCount") - 1 do
             result[i + 1] = list[i]
         end
         return result
@@ -187,11 +188,11 @@ local methods = {
     end,
     GetMegaChestLeftCollectible = Getter("MegaChestLeft"),
     GetMegaChestOtherCollectible = function(self)
-        local left = ffi.getprivate(self, "MegaChestLeft")
+        local left = GetField(self, "MegaChestLeft")
         if left ~= nil then
             return left, false
         end
-        local right = ffi.getprivate(self, "MegaChestRight")
+        local right = GetField(self, "MegaChestRight")
         if right ~= nil then
             return right, true
         end
@@ -221,7 +222,7 @@ local methods = {
         local result = repentogon.L_EntityPickup_IsBlind(self, ffichecks.optboolean(checkForcedBlindOnly, true)) return result
     end,
     IsShopItem = function(self)
-        return ffi.getprivate(self, "Price") ~= 0
+        return GetField(self, "Price") ~= 0
     end,
     MakeShopItem = function(self, shopItemId)
         shopItemId = ffichecks.checkinteger(1, shopItemId)
@@ -244,7 +245,7 @@ local methods = {
         repentogon.L_EntityPickup_ReloadGraphics(self, ignoreBlind)
     end,
     RemoveCollectibleCycle = function(self)
-        local list = ffi.getprivate(self, "CycleCollectibleList")
+        local list = GetField(self, "CycleCollectibleList")
         for i = 0, 6 do
             list[i] = 0
         end
