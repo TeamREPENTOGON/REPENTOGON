@@ -128,6 +128,7 @@ ffi.cdef [[
 local ffi = ffi
 local repentogon = ffidll
 local getregistry = debug.getregistry
+local next = next
 
 -- Setting a mark fires MC_POST_COMPLETION_MARK from inside the call
 ffi.reentrant(repentogon.L_Isaac_SetCompletionMark)
@@ -543,7 +544,11 @@ local isaac = {
         local result = repentogon.L_Isaac_GetGiantBookByName(name) return result
     end,
     GetLoadedModules = function()
-        return getregistry()._LOADED
+        local modules = {}
+        for name, module in next, getregistry()._LOADED do
+            modules[name] = module
+        end
+        return modules
     end,
     GetLocalizedString = function(category, key, language)
         category = ffichecks.checkstring(1, category)

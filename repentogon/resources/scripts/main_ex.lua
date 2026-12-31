@@ -18,6 +18,7 @@ local builtinIpairs = ipairs
 local string_find, string_gmatch, string_gsub, string_match = string.find, string.gmatch, string.gsub, string.match
 local table_move = table.move
 require("compat53.init")
+local loadChunk = load
 
 -- compat53's table.move doesn't properly follow 5.3.3 behavior, so mods written against 5.3.3 fail if the table position is negative.
 -- LuaJIT's builtin one works, but doesn't traverse metatables. Use compat53's for metatables, but LuaJIT's for everything else.
@@ -2983,7 +2984,7 @@ local function BuildRunner(callbackID, list, numArgs, template)
 	src[#src + 1] = "end\n"
 
 	
-	local chunk = load(table.concat(src), "=[RunCallback " .. tostring(callbackIDToName[callbackID] or callbackID) .. "]")
+	local chunk = loadChunk(table.concat(src), "=[RunCallback " .. tostring(callbackIDToName[callbackID] or callbackID) .. "]")
 	return chunk and chunk(xpcall, callbackErrorHandler, logError, typeCheckCallback, type, list, callbackID,
 		GetMetatableType, IsValidMultiShotParams, preStatusApplyReturnTableTypes) or false
 end
@@ -3142,14 +3143,29 @@ ImGui.ImGuiToWorld = function (imgui_pos)
 end
 
 if not _LUADEBUG then
+	local loadedModules = debug.getregistry()._LOADED
+
 	debug = nil
 	package = nil
+	load = nil
+	loadstring = nil
+	jit.attach = nil
 	os = {
 		date = os.date,
 		time = os.time,
 		clock = os.clock,
 		difftime = os.difftime
 	}
+
+	local safeLibraries = { _G = true, coroutine = true, table = true, string = true, math = true, utf8 = true, bit = true }
+	for name, module in pairs(loadedModules) do
+		if name == "os" then
+			loadedModules[name] = os
+		elseif not safeLibraries[name] and module ~= true then
+			local internal = type(name) == "string" and (string_find(name, "^ffi%.") or string_find(name, "^compat53"))
+			loadedModules[name] = internal and true or nil
+		end
+	end
 end
 
 --Object Cache stuff

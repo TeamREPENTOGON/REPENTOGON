@@ -2,6 +2,7 @@
 ffidll = ffi.load("zhlREPENTOGON")
 ffichecks = {}
 local lffi = ffi
+local pcall = pcall
 
 local debug_getinfo = debug.getinfo
 
