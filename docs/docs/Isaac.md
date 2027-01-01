@@ -135,6 +135,11 @@ ___
 #### int GetBossColorIdxByName ( string Name ) {: .copyable aria-label='Functions' }
 Gets the boss color idx By Name, the idx is usually the subtype the boss needs to become the desired color. Granted, you actually need to give your color entry a name on the xml for this to work (suffix wont work usually, since its not mandatory).
 ___
+### GetBossIdByName () {: aria-label='Functions' }
+#### [BossType](BossType.md) GetBossIdByName ( string Name ) {: .copyable aria-label='Functions' }
+Allows getting the ID of a custom boss. See [bossportraits.xml](xml/bossportraits.md).
+
+___
 ### GetButtonsSprite () {: aria-label='Functions' }
 #### [Sprite](Sprite.md) GetButtonsSprite ( ) {: .copyable aria-label='Functions' }
 Controllers buttons sprite
@@ -269,6 +274,11 @@ Returns the ID of a given custom pool. Returns `-1` if the pool is not found.
 ___
 ### GetRenderPosition () {: aria-label='Functions' }
 #### [Vector](Vector.md) GetRenderPosition ( [Vector](Vector.md) Position, boolean Scale = true ) {: .copyable aria-label='Functions' }       
+
+___
+### GetStageIdByName () {: aria-label='Functions' }
+#### [StbType](enums/StbType.md) GetStageIdByName ( string Name ) {: .copyable aria-label='Functions' }
+Allows getting the ID of a custom stage. See [stages.xml](xml/stages.md).
 
 ___
 ### GetString () {: aria-label='Functions' }

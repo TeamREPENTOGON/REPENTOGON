@@ -20,6 +20,7 @@ local builtinIpairs = ipairs
 local string_find, string_gmatch, string_gsub, string_match = string.find, string.gmatch, string.gsub, string.match
 local table_move = table.move
 require("compat53.init")
+_VERSION = "Lua 5.3" -- absolutely disgusting
 local loadChunk = load
 
 -- compat53's table.move doesn't properly follow 5.3.3 behavior, so mods written against 5.3.3 fail if the table position is negative.

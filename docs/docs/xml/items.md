@@ -15,6 +15,9 @@ With REPENTOGON, the following xml attributes have changed functionality for reg
 |:--|:--|:--|
 | achievement | int or string | Ties the item/trinket to be unlocked by an achievement. For modded achievements use the corresponding `name` xml attribute value. |
 | activegfx | string | Path to spritesheet to use when item is in an active slot (vs as a collectible). |
+| mapicon | int | Frame number in your `content/gfx/mapitemicons.anm2`'s `icons` animation to show below the minimap if the item is owned by any player. See the docs page for [minimap icons](../examples/MinimapIcons.md). |
+| effectmapicon | int | Frame number of the icon to show if the [TemporaryEffect](https://wofsauge.github.io/IsaacDocs/rep/TemporaryEffects.html) of the item is applied to any player. See the docs page for [minimap icons](../examples/MinimapIcons.md). |
+| mapiconpriority | int | Priority to use for the icon. Affects the order. See the [MapItemIconPriority](../enums/MapItemIconPriority.md) enum. Note that negative values will render to the left of curse icons. See the docs page for [minimap icons](../examples/MinimapIcons.md). |
 
 ## Item stats
 
@@ -48,6 +51,8 @@ Null items can be very useful for implementing temporary or persistent effects t
 |cache|string|Can be used to specify stats that should be re-evaluated when the effect of the null item is added or removed, same as regular items.<br /><br />Possible values : [firedelay, damage, speed, range, tearcolor, tearflag, color, size. shotspeed, all, luck, flying, weapon, familiars]|
 |persistent|bool|By default null item effects only last for the current room. Set persistent to true to have the effect persist between rooms.|
 |cooldown|int|If set, defines how long the effect of the null item lasts, in update frames (30 frames ~= 1 second). After this duration, the effect removes itself.|
+| mapicon | int | Frame number in your `content/gfx/mapitemicons.anm2`'s `icons` animation to show below the minimap if the effect is applied to any player. See the docs page for [minimap icons](../examples/MinimapIcons.md). |
+| mapiconpriority | int | Priority to use for the icon. Affects the order. See the [MapItemIconPriority](../enums/MapItemIconPriority.md) enum. Note that negative values will render to the left of curse icons. See the docs page for [minimap icons](../examples/MinimapIcons.md). |
 
 
 Null item examples:

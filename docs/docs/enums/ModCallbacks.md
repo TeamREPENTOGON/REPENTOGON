@@ -1291,27 +1291,29 @@ Return a room config to replace the room that will be placed
 |1137 |MC_PRE_LEVEL_PLACE_ROOM {: .copyable } | ([LevelGeneratorRoom](../LevelGeneratorRoom.md) Slot, <br>[RoomConfigRoom](https://wofsauge.github.io/IsaacDocs/rep/RoomConfig_Room.html) RoomConfig, <br>int Seed) | - | [RoomConfigRoom](https://wofsauge.github.io/IsaacDocs/rep/RoomConfig_Room.html) Config |
 
 ### MC_PRE_LEVEL_SELECT {: .copyable }
-This callback is fired when the game selects which level (also known as stage) to load, usually when the player enters a trapdoor.
-The callback accepts two parameters:
+This callback fires whenever a new stage is about to load, including at the start of a new run.
 
-* Level: the level selected by the game, as defined in the [LevelStage](https://wofsauge.github.io/IsaacDocs/rep/enums/LevelStage.html) enumeration.
-* Type: the type of the level selected by the game, as defined in the [StageType](https://wofsauge.github.io/IsaacDocs/rep/enums/StageType.html) enumeration.
+???+ warn "Warning"
+    Be aware that this callback also runs for things like warping to a stage using console commands. Be sure to refer to the `IsNatural` boolean to properly detect "real" transitions.
 
-This callback can return either nothing or a table. 
+Here is a breakdown of the function arguments sent to this callback, which represent the current stage that the player is about to be sent to:
 
-* Nothing: let the game continue with the level stage / stage type pair it selected;
-* Table: must contain two fields (anonymous). The first field is the desired level stage, second field is the desired stage type.
+* [LevelStage](https://wofsauge.github.io/IsaacDocs/rep/enums/LevelStage.html) and  [StageType](https://wofsauge.github.io/IsaacDocs/rep/enums/StageType.html): Vanilla identifiers for a stage. Note that these are not able to uniquely identify [custom stages](../xml/stages.md), since they share these values with their base stage.
+* [StbType](StbType.md) **StageID**: Unique ID for the specific stage (Basement, Womb, etc). Best way to uniquely identify the current stage, including [custom stages](../xml/stages.md).
+* int **Floor**: 1 or 2, depending on if you are on a second floor, like Basement II.
+* boolean **IsNatural**: This is `true` if this is a "natural" level transition, such as one triggered by a player entering a trapdoor. If it is false, then this some other direct warp to a stage, such as via console commands. in most cases, you'll probably want to check for this boolean.
 
-If you return a table, Repentogon will check that the values fall in the allowed ranges for the level stage and the stage type.
+You may return a table to change the next stage. There are two formats for doing this:
 
-???+ warn "Value ranges"
-    Remember that the range of level types is not the same between normal / hard on one side and greed / greedier on the other. 
-
-    Also remember that since Repentance the stage type value 3 is deprecated.
+- Modern Format (supports both vanilla and [custom stages](../xml/stages.md)):
+    - `return {StageID = MY_CUSTOM_STAGE_ID}` (Go to CustomStage I)
+    - `return {StageID = MY_CUSTOM_STAGE_ID, Floor = 2}` (Go to CustomStage II, if possible)
+- Legacy Format (vanilla stages only, note that LevelStage values are different in Greed Mode):
+    - `return { LevelStage.STAGE3_2, StageType.STAGETYPE_REPENTANCE }` (Go to Mausoleum II)
 
 |ID|Name|Function Args|Optional Args|Return Type|
 |:--|:--|:--|:--|:--|
-|1104 | MC_PRE_LEVEL_SELECT {: .copyable } | ([LevelStage](https://wofsauge.github.io/IsaacDocs/rep/enums/LevelStage.html) Level, <br>[StageType](https://wofsauge.github.io/IsaacDocs/rep/enums/StageType.html) Type) | - | void 
+|1104 | MC_PRE_LEVEL_SELECT {: .copyable } | ([LevelStage](https://wofsauge.github.io/IsaacDocs/rep/enums/LevelStage.html) Level, <br>[StageType](https://wofsauge.github.io/IsaacDocs/rep/enums/StageType.html) Type, <br>[StbType](StbType.md) StageID, <br>int Floor, <br>boolean IsNatural) | - | void 
 
 ### MC_MAIN_MENU_RENDER {: .copyable }
 Accepts no return parameters.

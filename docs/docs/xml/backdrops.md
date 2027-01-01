@@ -35,6 +35,10 @@ The following custom attributes can be defined for backdrop in the backdrops xml
 |:--|:--|:--|
 |reftype|int|Defines the id of the backdrop to use as a base for the custom backdrop. This is useful to grab elements from preexistent backdrops, like running water and the such|
 |name|string|The name of the custom backdrop, for use with Isaac.GetBackdropIdByName|
+|noblackbg|boolean|Skips rendering the solid black background, which can be useful for displaying certain background effects like for the Planetarium backdrop.|
+|noshading|boolean|Skips rendering the default floor/wall shading texture.|
+
+You can also add overlay effects to your backdrops by adding an [fxlayers.xml](fxlayers.md) file to your mod's content folder and using the attribute `backdrop="YOUR_BACKDROP_NAME"`.
 
 ???+ note "More Info"
     For more information about this xml, check the original docs entry [here](https://wofsauge.github.io/IsaacDocs/rep/xml/backdrops.html).
