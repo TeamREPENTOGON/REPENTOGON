@@ -1360,8 +1360,8 @@ HOOK_METHOD(CompletionWidget, Render, (Vector* pos, Vector* scale) -> void) {
 	lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
 		.pushnil()
 		.pushClassPtr<LuaSprite>(this->GetANM2())
-		.pushClass<LuaVector>(*pos)
-		.pushClass<LuaVector>(*scale)
+		.pushClassPtr<LuaVector>(pos)
+		.pushClassPtr<LuaVector>(scale)
 		.push(this->CharacterId)
 		.call(1);
 
@@ -2904,7 +2904,7 @@ HOOK_METHOD(PlayerHUD, RenderHearts, (Vector* unk, ANM2* sprite, int playerHudLa
 
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid1)
 			.pushnil()
-			.pushClass<LuaVector>(*unk)
+			.pushClassPtr<LuaVector>(unk)
 			.pushClassPtr<LuaSprite>(sprite)
 			.pushClass<LuaVector>(posToSend)
 			.push(scale)
@@ -6132,7 +6132,7 @@ HOOK_METHOD(Entity, AddKnockback, (const EntityRef& ref, const Vector& pushDirec
 			.pushClassPtr<LuaEntity>(this)
 			.pushClassPtr<LuaEntityRef>((EntityRef*)(&ref))
 			.push(duration)
-			.pushClass<LuaVector>(pushVector)
+			.pushClassPtr<LuaVector>(&pushVector)
 			.push(takeImpactDamage)
 			.call(1);
 
@@ -6438,7 +6438,7 @@ HOOK_METHOD(Game, BombDamage, (Vector* pos, float damage, float radius, bool lin
 		} else {
 			caller.pushnil();
 		}
-		lua::LuaResults results = caller.pushClass<LuaBitSet128>(tearFlags)
+		lua::LuaResults results = caller.pushClassPtr<LuaBitSet128>(&tearFlags)
 			.push(damageFlags)
 			.push(damageSource)
 			.call(1);
@@ -6534,7 +6534,7 @@ HOOK_METHOD(Game, BombTearflagEffects, (Vector* pos, float radius, BitSet128 tea
 		}
 		caller.pushClass<LuaVector>(posCopy)
 			.push(radius)
-			.pushClass<LuaBitSet128>(tearFlags);
+			.pushClassPtr<LuaBitSet128>(&tearFlags);
 		if (source) {
 			caller.pushClassPtr<LuaEntity>(source);
 		} else {
@@ -6642,7 +6642,7 @@ HOOK_STATIC(Entity_Tear, ApplyTearFlagEffects, (Entity* entity, Vector* pos, Bit
 		}
 		caller.pushClassPtr<LuaEntityNPC>((Entity_NPC*)entity)
 			.pushClass<LuaVector>(posCopy)
-			.pushClass<LuaBitSet128>(flags);
+			.pushClassPtr<LuaBitSet128>(&flags);
 		if (source) {
 			caller.pushClassPtr<LuaEntity>(source);
 		} else {
@@ -6953,7 +6953,7 @@ HOOK_STATIC_PRIORITY(LuaEngine, Callback_PreEntitySpawn, INT_MAX, (int* type, in
 		lua_State* L = g_LuaEngine->_state;
 		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
-			.pushnil()
+			.push(-1)
 			.push(*type)
 			.push(*variant)
 			.push(*subType)
@@ -7141,8 +7141,8 @@ HOOK_STATIC_PRIORITY(LuaEngine, PreSpawnCleanAward, INT_MAX, (RNG* rng, Vector* 
 		lua_State* L = g_LuaEngine->_state;
 		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
-			.pushnil()
-			.pushClassPtr<LuaRNG>(rng)
+			.push(-1)
+			.pushClass<LuaRNG>(*rng)
 			.pushClass<LuaVector>(*spawnPosition)
 			.call(1);
 		if (!result) {
@@ -7208,7 +7208,7 @@ HOOK_STATIC_PRIORITY(LuaEngine, PostFireTear, INT_MAX, (Entity_Tear* tear) -> vo
 		lua_State* L = g_LuaEngine->_state;
 		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
 		lua::LuaCaller(L).push(callbackid)
-			.push(tear->_variant)
+			.push(-1)
 			.pushClassPtr<LuaEntityTear>(tear)
 			.call(0);
 	}
@@ -7220,9 +7220,9 @@ HOOK_STATIC_PRIORITY(LuaEngine, PostGetTrinket, INT_MAX, (int trinketType, RNG* 
 		lua_State* L = g_LuaEngine->_state;
 		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
-			.pushnil()
+			.push(-1)
 			.push(trinketType)
-			.pushClassPtr<LuaRNG>(rng)
+			.pushClass<LuaRNG>(*rng)
 			.call(1);
 
 		if (!result) {
@@ -7573,7 +7573,7 @@ HOOK_STATIC_PRIORITY(LuaEngine, GetCard, INT_MAX, (RNG* rng, int card, bool incl
 		lua_State* L = g_LuaEngine->_state;
 		lua_rawgeti(L, LUA_REGISTRYINDEX, g_LuaEngine->runCallbackRegistry->key);
 		lua::LuaResults result = lua::LuaCaller(L).push(callbackid)
-			.pushnil()
+			.push(-1)
 			.pushClassPtr<LuaRNG>(rng)
 			.push(card)
 			.push(includePlayingCards)

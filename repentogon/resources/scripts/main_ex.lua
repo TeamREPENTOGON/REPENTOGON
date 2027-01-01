@@ -1324,7 +1324,7 @@ local function GetCallbackList(callbackID, param, extraParam)
 		local callback = callbackData.ALL[i]
 		if callback and not callback.Removed then
 			local callbackParam = callback.Param
-			if runAll or callbackParam == nil or callbackParam == -1 or rawequal(callbackParam, param) or (extraParam ~= nil and rawequal(callbackParam, extraParam)) then
+			if runAll or not callbackParam or callbackParam == -1 or rawequal(callbackParam, param) or (extraParam ~= nil and rawequal(callbackParam, extraParam)) then
 				listIndex = listIndex + 1
 				list[listIndex] = callback
 			end
@@ -2579,15 +2579,18 @@ rawset(Isaac, "RunAdditiveCallback", _RunAdditiveCallback)
 rawset(Isaac, "RunEntityTakeDmgCallback", _RunEntityTakeDmgCallback)
 rawset(Isaac, "RunTriggerPlayerDeathCallback", _RunTriggerPlayerDeathCallback)
 
-local function RunPreGenerateDungeonCallback(callbackID, param, dungeonGenerator, rng, dungeonType)
-	for callback in GetCallbackIterator(callbackID, param) do
-		local success = RunCallbackInternal(callbackID, callback, dungeonGenerator, rng, dungeonType)
+local function RunPreGenerateDungeonCallback(callbackID, callbackList, dungeonGenerator, rng, dungeonType)
+	for i = 1, #callbackList do
+		local callback = callbackList[i]
+		if not callback.Removed then
+			local success = RunCallbackInternal(callbackID, callback, dungeonGenerator, rng, dungeonType)
 
-		if success and dungeonGenerator:Validate() then
-			return true
+			if success and dungeonGenerator:Validate() then
+				return true
+			end
+
+			dungeonGenerator:Reset()
 		end
-
-		dungeonGenerator:Reset()
 	end
 end
 
