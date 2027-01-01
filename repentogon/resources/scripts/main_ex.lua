@@ -2952,12 +2952,13 @@ local GeneratedCallbackRunLogic = {
 }
 
 local Runners = {}
+local math_max, table_concat, string_format, tostring = math.max, table.concat, string.format, tostring
 
 local function BuildRunner(callbackID, list, numArgs, template)
-	local n = template.fixedArgs or math.max(numArgs, template.minArgs or 0)
+	local n = template.fixedArgs or math_max(numArgs, template.minArgs or 0)
 	local args = {}
 	for i = 1, n do args[i] = "a" .. i end
-	args = table.concat(args, ", ")
+	args = table_concat(args, ", ")
 	local passArgs = n > 0 and (", " .. args) or ""
 
 	local src = {
@@ -2967,7 +2968,7 @@ local function BuildRunner(callbackID, list, numArgs, template)
 	}
 
 	for i = 1, #list do
-		src[#src + 1] = string.format([[
+		src[#src + 1] = string_format([[
 	cb = C[%d]
 	if not cb.Removed then
 		ok, r = xpcall(cb.Function, handler, cb.Mod%s)
@@ -2987,7 +2988,7 @@ local function BuildRunner(callbackID, list, numArgs, template)
 	src[#src + 1] = "end\n"
 
 	
-	local chunk = loadChunk(table.concat(src), "=[RunCallback " .. tostring(callbackIDToName[callbackID] or callbackID) .. "]")
+	local chunk = loadChunk(table_concat(src), "=[RunCallback " .. tostring(callbackIDToName[callbackID] or callbackID) .. "]", "t")
 	return chunk and chunk(xpcall, callbackErrorHandler, logError, typeCheckCallback, type, list, callbackID,
 		GetMetatableType, IsValidMultiShotParams, preStatusApplyReturnTableTypes) or false
 end
