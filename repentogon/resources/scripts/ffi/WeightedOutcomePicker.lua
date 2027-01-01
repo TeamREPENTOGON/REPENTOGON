@@ -14,6 +14,7 @@ typedef struct WeightedOutcomePicker* WeightedOutcomePickerPtr;
 
 struct WeightedOutcomePicker* L_WeightedOutcomePicker_New();
 void L_WeightedOutcomePicker_Delete(struct WeightedOutcomePicker*);
+void L_WeightedOutcomePicker_AddOutcomeFloat(struct WeightedOutcomePicker*, uint32_t, float, uint32_t);
 void L_WeightedOutcomePicker_AddOutcomeWeight(struct WeightedOutcomePicker*, struct WeightedOutcomePicker_Outcome*);
 uint32_t L_WeightedOutcomePicker_PickOutcome(struct WeightedOutcomePicker*, struct RNG*);
 void L_WeightedOutcomePicker_RemoveOutcome(struct WeightedOutcomePicker* self, uint32_t value);
@@ -42,8 +43,7 @@ WeightedOutcomePickerMT = {
         value = ffichecks.checkinteger(1, value)
         weight = ffichecks.checknumber(2, weight)
         scaleFactor = ffichecks.optnumber(scaleFactor, 100)
-        local outcome = ffi.new("struct WeightedOutcomePicker_Outcome", { value, math.floor(weight * scaleFactor) })
-        repentogon.L_WeightedOutcomePicker_AddOutcomeWeight(self, outcome)
+        repentogon.L_WeightedOutcomePicker_AddOutcomeFloat(self, value, weight, scaleFactor)
     end,
     AddOutcomeWeight = function(self, value, weight)
         value = ffichecks.checkinteger(1, value)

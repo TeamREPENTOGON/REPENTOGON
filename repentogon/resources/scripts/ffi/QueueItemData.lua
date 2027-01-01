@@ -40,7 +40,7 @@ QueueItemDataMT.__newindex = function(self, key, value)
     if key == "Touched" then
         local currentFlag = ffi.getprivate(self, "_flags")
 
-        if value == true then
+        if value then
             ffi.setprivate(self, "_flags", currentFlag | TOUCHED_FLAG)
         else
             ffi.setprivate(self, "_flags", currentFlag & ~TOUCHED_FLAG)

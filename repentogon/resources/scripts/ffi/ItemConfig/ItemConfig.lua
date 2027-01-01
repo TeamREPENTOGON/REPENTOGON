@@ -123,7 +123,7 @@ rawset(ItemConfigConfig, "GetTrinket", function(id)
 end)
 rawset(ItemConfigConfig, "IsValidCollectible", function(id)
     id = ffichecks.checkinteger(1, id)
-    if id <= 0 or REMOVED_COLLECTIBLES[id] then
+    if id == 0 or REMOVED_COLLECTIBLES[id] then
         return false
     end
     local config = repentogon.L_ItemConfig_Get()

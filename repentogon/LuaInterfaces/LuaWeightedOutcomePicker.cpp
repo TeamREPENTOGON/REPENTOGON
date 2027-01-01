@@ -6,7 +6,12 @@ extern "C" {
     }
 
     MOD_EXPORT void L_WeightedOutcomePicker_Delete(WeightedOutcomePicker* self) {
-        ::operator delete(self);
+        delete self;
+    }
+
+    MOD_EXPORT void L_WeightedOutcomePicker_AddOutcomeFloat(WeightedOutcomePicker* self, uint32_t value, float weight, uint32_t scaleFactor) {
+        WeightedOutcomePicker_Outcome outcome{ value, (uint32_t)(weight * scaleFactor) };
+        self->AddOutcomeWeight(outcome, false);
     }
 
     MOD_EXPORT void L_WeightedOutcomePicker_AddOutcomeWeight(WeightedOutcomePicker* self, WeightedOutcomePicker_Outcome* outcome) {

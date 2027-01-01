@@ -15,12 +15,12 @@ struct ItemConfigItem
     int AddBombs;
     int AddKeys;
     int AddCoins;
-    unsigned int MaxCharges;
-    unsigned int MaxCooldown;
+    int MaxCharges;
+    int MaxCooldown;
     short DevilPrice;
     short ShopPrice;
     private struct ItemConfigCostume Costume;
-    unsigned int ChargeType;
+    int ChargeType;
     bool Special;
     bool PassiveCache;
     bool AddCostumeOnPickup;
