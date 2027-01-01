@@ -2830,11 +2830,11 @@ EntityPlayer = setmetatable({
         end
         local buffer = ffi.new("int[8]")
         for i = 1, 8 do
-            pickups[i] = ffichecks.checkinteger(1, pickups[i])
-            if pickups[i] < 0 or pickups[i] > 29 then
-                ffichecks.argerror(1, string.format("Invalid pickup %d at index %d", pickups[i], i))
+            local pickup = ffichecks.checkinteger(1, pickups[i])
+            if pickup < 0 or pickup > 29 then
+                ffichecks.argerror(1, string.format("Invalid pickup %d at index %d", pickup, i))
             end
-            buffer[i - 1] = pickups[i]
+            buffer[i - 1] = pickup
         end
         local collectible, itemPool = ffi.new("int[1]"), ffi.new("int[1]")
         repentogon.L_EntityPlayer_CalculateBagOfCraftingOutput(buffer, collectible, itemPool)
