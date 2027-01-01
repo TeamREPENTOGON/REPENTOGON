@@ -49,8 +49,8 @@ extern "C" {
 		return sprite->GetLayer(layerName);
 	}
 
-	__declspec(dllexport) KColor* L_Sprite_GetTexel(ANM2* sprite, KColor* out, Vector samplePos, Vector renderPos, float alphaThreshold, int layerID) {
-		return sprite->GetTexel(out, samplePos, renderPos, alphaThreshold, layerID);
+	__declspec(dllexport) KColor* L_Sprite_GetTexel(ANM2* sprite, KColor* out, Vector* samplePos, Vector* renderPos, float alphaThreshold, int layerID) {
+		return sprite->GetTexel(out, *samplePos, *renderPos, alphaThreshold, layerID);
 	}
 
 	__declspec(dllexport) bool L_Sprite_HasCustomShader(ANM2* sprite, bool champion) {

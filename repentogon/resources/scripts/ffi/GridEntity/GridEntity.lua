@@ -20,7 +20,7 @@ ffi.cdef [[
     void L_GridEntity_HurtDamage(struct GridEntity*, void*, int, uint64_t, float, bool);
     void L_GridEntity_Init(struct GridEntity*, unsigned int);
     void L_GridEntity_PostInit(struct GridEntity*);
-    void L_GridEntity_Render(struct GridEntity*, struct Vector);
+    void L_GridEntity_Render(struct GridEntity*, struct Vector*);
     void L_GridEntity_ResetWaterClipFlags(struct GridEntity*);
     void L_GridEntity_SetWaterClipFlags(struct GridEntity*, unsigned int);
     void L_GridEntity_Update(struct GridEntity*);

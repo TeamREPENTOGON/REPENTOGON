@@ -20,10 +20,10 @@ ffi.cdef[[
     void L_GridEntityRock_PlayBreakSound(struct GridEntityRock*, int, int);
     void L_GridEntityRock_PostInit(struct GridEntityRock*);
     void L_GridEntityRock_RegisterRocksDestroyed(struct GridEntityRock*, int);
-    void L_GridEntityRock_Render(struct GridEntityRock*, struct Vector);
-    void L_GridEntityRock_RenderTop(struct GridEntityRock*, struct Vector);
+    void L_GridEntityRock_Render(struct GridEntityRock*, struct Vector*);
+    void L_GridEntityRock_RenderTop(struct GridEntityRock*, struct Vector*);
     void L_GridEntityRock_SetBigRockFrame(struct GridEntityRock*, int);
-    void L_GridEntityRock_SpawnDrops(struct Vector, int, int, unsigned int, bool, int);
+    void L_GridEntityRock_SpawnDrops(struct Vector*, int, int, unsigned int, bool, int);
     void L_GridEntityRock_TrySpawnLadder(struct GridEntityRock*);
     void L_GridEntityRock_TrySpawnWorms(struct GridEntityRock*);
     void L_GridEntityRock_Update(struct GridEntityRock*);

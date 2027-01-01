@@ -11,7 +11,7 @@ ffi.cdef[[
     typedef struct GridEntityFire* GridEntityFirePtr;
     
     bool L_GridEntityFire_Hurt(struct GridEntityFire*, int, struct EntityRef*);
-    void L_GridEntityFire_Render(struct GridEntityFire*, struct Vector);
+    void L_GridEntityFire_Render(struct GridEntityFire*, struct Vector*);
     void L_GridEntityFire_Update(struct GridEntityFire*);
 ]]
 local ffi = ffi

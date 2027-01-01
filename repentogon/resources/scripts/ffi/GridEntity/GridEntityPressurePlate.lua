@@ -13,7 +13,7 @@ ffi.cdef[[
     };
     typedef struct GridEntityPressurePlate* GridEntityPressurePlatePtr;
     
-    void L_GridEntityPressurePlate_Render(struct GridEntityPressurePlate*, struct Vector);
+    void L_GridEntityPressurePlate_Render(struct GridEntityPressurePlate*, struct Vector*);
     void L_GridEntityPressurePlate_Reward(struct GridEntityPressurePlate*);
     void L_GridEntityPressurePlate_SetTimerPlate(struct GridEntityPressurePlate*, struct Sprite*);
     void L_GridEntityPressurePlate_Update(struct GridEntityPressurePlate*);

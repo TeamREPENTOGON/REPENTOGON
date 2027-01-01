@@ -9,8 +9,8 @@ extern "C" {
 		pit->PostInit();
 	}
 
-	__declspec(dllexport) void L_GridEntityPit_Render(GridEntity_Pit* pit, Vector offset) {
-		pit->Render(offset);
+	__declspec(dllexport) void L_GridEntityPit_Render(GridEntity_Pit* pit, Vector* offset) {
+		pit->Render(*offset);
 	}
 
 	__declspec(dllexport) void L_GridEntityPit_Update(GridEntity_Pit* pit) {

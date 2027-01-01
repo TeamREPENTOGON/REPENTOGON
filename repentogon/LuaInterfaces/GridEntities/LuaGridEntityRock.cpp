@@ -25,20 +25,20 @@ extern "C" {
 		rock->RegisterRockDestroyed(gridType);
 	}
 
-	MOD_EXPORT void L_GridEntityRock_Render(GridEntity_Rock* rock, Vector offset) {
-		rock->Render(offset);
+	MOD_EXPORT void L_GridEntityRock_Render(GridEntity_Rock* rock, Vector* offset) {
+		rock->Render(*offset);
 	}
 
-	MOD_EXPORT void L_GridEntityRock_RenderTop(GridEntity_Rock* rock, Vector offset) {
-		rock->RenderTop(offset);
+	MOD_EXPORT void L_GridEntityRock_RenderTop(GridEntity_Rock* rock, Vector* offset) {
+		rock->RenderTop(*offset);
 	}
 
 	MOD_EXPORT void L_GridEntityRock_SetBigRockFrame(GridEntity_Rock* rock, int frame) {
 		rock->SetBigRockFrame(frame);
 	}
 
-	MOD_EXPORT void L_GridEntityRock_SpawnDrops(Vector position, int gridType, int gridVariant, unsigned int seed, bool unk, int backdropType) {
-		GridEntity_Rock::SpawnDrops(position, gridType, gridVariant, seed, unk, backdropType);
+	MOD_EXPORT void L_GridEntityRock_SpawnDrops(Vector* position, int gridType, int gridVariant, unsigned int seed, bool unk, int backdropType) {
+		GridEntity_Rock::SpawnDrops(*position, gridType, gridVariant, seed, unk, backdropType);
 	}
 
 	MOD_EXPORT void L_GridEntityRock_TrySpawnLadder(GridEntity_Rock* rock) {

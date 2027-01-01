@@ -10,7 +10,7 @@ ffi.cdef[[
     };
     typedef struct GridEntityWall* GridEntityWallPtr;
     
-    void L_GridEntityWall_Render(struct GridEntityWall*, struct Vector);
+    void L_GridEntityWall_Render(struct GridEntityWall*, struct Vector*);
 ]]
 local ffi = ffi
 local repentogon = ffidll

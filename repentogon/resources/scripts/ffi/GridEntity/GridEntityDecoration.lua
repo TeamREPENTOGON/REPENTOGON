@@ -10,7 +10,7 @@ ffi.cdef[[
     };
     typedef struct GridEntityDecoration* GridEntityDecorationPtr;
     
-    void L_GridEntityDecoration_Render(struct GridEntityDecoration*, struct Vector);
+    void L_GridEntityDecoration_Render(struct GridEntityDecoration*, struct Vector*);
     void L_GridEntityDecoration_Update(struct GridEntityDecoration*);
 ]]
 local ffi = ffi

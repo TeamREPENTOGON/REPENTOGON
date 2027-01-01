@@ -74,10 +74,10 @@ SourceQuad = setmetatable({
         ffichecks.checkcdata(2, BottomRight, "Vector")
         UV = ffichecks.checkboolean(3, UV)
         local sq = SourceQuadT(
-            TopLeft,
+            ffichecks.copyvector(TopLeft),
             Vector(BottomRight.X, TopLeft.Y),
             Vector(TopLeft.X, BottomRight.Y),
-            BottomRight,
+            ffichecks.copyvector(BottomRight),
             UV and CoordinateSpace.NORMALIZED_UV or CoordinateSpace.PIXEL
         )
         return sq
@@ -87,7 +87,7 @@ SourceQuad = setmetatable({
         Width = ffichecks.checknumber(2, Width)
         Height = ffichecks.checknumber(3, Height)
         local sq = SourceQuadT(
-            TopLeft,
+            ffichecks.copyvector(TopLeft),
             Vector(TopLeft.X + Width, TopLeft.Y),
             Vector(TopLeft.X, TopLeft.Y + Height),
             Vector(TopLeft.X + Width, TopLeft.Y + Height),
@@ -103,7 +103,13 @@ SourceQuad = setmetatable({
         ffichecks.checkcdata(3, BottomLeft, "Vector")
         ffichecks.checkcdata(4, BottomRight, "Vector")
         ffichecks.optboolean(UV, false)
-        local sq = SourceQuadT(TopLeft, TopRight, BottomLeft, BottomRight, UV and CoordinateSpace.NORMALIZED_UV or CoordinateSpace.PIXEL) 
+        local sq = SourceQuadT(
+            ffichecks.copyvector(TopLeft),
+            ffichecks.copyvector(TopRight),
+            ffichecks.copyvector(BottomLeft),
+            ffichecks.copyvector(BottomRight),
+            UV and CoordinateSpace.NORMALIZED_UV or CoordinateSpace.PIXEL
+        )
         return sq 
     end,
 })

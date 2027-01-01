@@ -10,7 +10,7 @@ ffi.cdef[[
     };
     typedef struct GridEntityLock* GridEntityLockPtr;
     
-    void L_GridEntityLock_Render(struct GridEntityLock*, struct Vector);
+    void L_GridEntityLock_Render(struct GridEntityLock*, struct Vector*);
     void L_GridEntityLock_Update(struct GridEntityLock*);
     void L_GridEntityLock_TryUnlock(struct GridEntityLock*, struct EntityPlayer*, bool);
 ]]

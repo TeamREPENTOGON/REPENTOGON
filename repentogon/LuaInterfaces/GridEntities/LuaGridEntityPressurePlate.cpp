@@ -1,8 +1,8 @@
 #include "IsaacRepentance.h"
 
 extern "C" {
-	__declspec(dllexport) void L_GridEntityPressurePlate_Render(GridEntity_PressurePlate* plate, Vector offset) {
-		plate->Render(offset);
+	__declspec(dllexport) void L_GridEntityPressurePlate_Render(GridEntity_PressurePlate* plate, Vector* offset) {
+		plate->Render(*offset);
 	}
 
 	__declspec(dllexport) void L_GridEntityPressurePlate_Reward(GridEntity_PressurePlate* plate) {

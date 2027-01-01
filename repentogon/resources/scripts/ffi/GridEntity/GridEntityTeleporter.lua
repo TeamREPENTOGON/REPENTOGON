@@ -10,7 +10,7 @@ ffi.cdef[[
     };
     typedef struct GridEntityTeleporter* GridEntityTeleporterPtr;
     
-    void L_GridEntityTeleporter_Render(struct GridEntityTeleporter*, struct Vector);
+    void L_GridEntityTeleporter_Render(struct GridEntityTeleporter*, struct Vector*);
     void L_GridEntityTeleporter_Update(struct GridEntityTeleporter*);
 ]]
 local ffi = ffi

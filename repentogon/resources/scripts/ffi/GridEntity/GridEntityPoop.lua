@@ -17,7 +17,7 @@ ffi.cdef[[
     
     bool L_GridEntityPoop_Hurt(struct GridEntityPoop*, int, struct EntityRef*);
     void L_GridEntityPoop_PostInit(struct GridEntityPoop*);
-    void L_GridEntityPoop_Render(struct GridEntityPoop*, struct Vector);
+    void L_GridEntityPoop_Render(struct GridEntityPoop*, struct Vector*);
     void L_GridEntityPoop_RespawnRedPoop(struct GridEntityPoop*);
     void L_GridEntityPoop_Update(struct GridEntityPoop*);
 ]]

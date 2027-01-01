@@ -13,7 +13,7 @@ ffi.cdef[[
     
     void L_GridEntityPit_MakeBridge(struct GridEntityPit*, struct GridEntity*);
     void L_GridEntityPit_PostInit(struct GridEntityPit*);
-    void L_GridEntityPit_Render(struct GridEntityPit*, struct Vector);
+    void L_GridEntityPit_Render(struct GridEntityPit*, struct Vector*);
     void L_GridEntityPit_Update(struct GridEntityPit*);
     void L_GridEntityPit_UpdateCollision(struct GridEntityPit*);
 ]]

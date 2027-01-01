@@ -9,8 +9,8 @@ extern "C" {
 		poop->PostInit();
 	}
 
-	__declspec(dllexport) void L_GridEntityPoop_Render(GridEntity_Poop* poop, Vector offset) {
-		poop->Render(offset);
+	__declspec(dllexport) void L_GridEntityPoop_Render(GridEntity_Poop* poop, Vector* offset) {
+		poop->Render(*offset);
 	}
 
 	__declspec(dllexport) void L_GridEntityPoop_Update(GridEntity_Poop* poop) {

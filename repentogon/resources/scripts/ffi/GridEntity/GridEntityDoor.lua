@@ -36,7 +36,7 @@ ffi.cdef[[
     void L_GridEntityDoor_Open(struct GridEntityDoor*);
     void L_GridEntityDoor_SpawnDust(struct GridEntityDoor*);
     void L_GridEntityDoor_PlayAnimation(struct GridEntityDoor*);
-    void L_GridEntityDoor_Render(struct GridEntityDoor*, struct Vector);
+    void L_GridEntityDoor_Render(struct GridEntityDoor*, struct Vector*);
     void L_GridEntityDoor_SetExtraSprite(struct GridEntityDoor*, struct Sprite*);
     void L_GridEntityDoor_SetLocked(struct GridEntityDoor*, bool);
     void L_GridEntityDoor_SetRoomTypes(struct GridEntityDoor*, int, int);

@@ -39,8 +39,8 @@ extern "C" {
 		grid->PostInit();
 	}
 
-	__declspec(dllexport) void L_GridEntity_Render(GridEntity* grid, Vector offset) {
-		grid->Render(offset);
+	__declspec(dllexport) void L_GridEntity_Render(GridEntity* grid, Vector* offset) {
+		grid->Render(*offset);
 	}
 
 	__declspec(dllexport) void L_GridEntity_ResetWaterClipFlags(GridEntity* grid) {

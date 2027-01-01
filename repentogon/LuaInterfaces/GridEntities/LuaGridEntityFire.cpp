@@ -5,8 +5,8 @@ extern "C" {
 		return fire->Hurt(damage, source);
 	}
 
-	__declspec(dllexport) void L_GridEntityFire_Render(GridEntity_Fire* fire, Vector offset) {
-		fire->Render(offset);
+	__declspec(dllexport) void L_GridEntityFire_Render(GridEntity_Fire* fire, Vector* offset) {
+		fire->Render(*offset);
 	}
 
 	__declspec(dllexport) void L_GridEntityFire_Update(GridEntity_Fire* fire) {

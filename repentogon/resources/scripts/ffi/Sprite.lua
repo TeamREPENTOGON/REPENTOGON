@@ -41,7 +41,7 @@ int L_Sprite_GetEventId(struct Sprite*, const char*);
 struct LayerState* L_Sprite_GetLayerById(struct Sprite*, int);
 struct LayerState* L_Sprite_GetLayerByName(struct Sprite*, const char*);
 const char* L_Sprite_GetOverlayAnimation(struct Sprite*);
-struct KColor* L_Sprite_GetTexel(struct Sprite*, struct KColor*, struct Vector, struct Vector, float, int);
+struct KColor* L_Sprite_GetTexel(struct Sprite*, struct KColor*, struct Vector*, struct Vector*, float, int);
 bool L_Sprite_HasCustomShader(struct Sprite*, bool);
 bool L_Sprite_HasCustomShaderWithPath(struct Sprite*, const char*, bool);
 bool L_Sprite_IsFinished(struct Sprite*, const char*);
