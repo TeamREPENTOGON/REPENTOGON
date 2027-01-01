@@ -312,8 +312,8 @@ MOD_EXPORT void L_Entity_AddBurn(Entity* entity, EntityRef* source, int duration
 	entity->AddBurn(*source, duration, damage, ignoreBosses);
 }
 
-MOD_EXPORT void L_Entity_AddCharmed(Entity* entity, EntityRef* source, int duration, bool ignoreBosses) {
-	entity->AddCharmed(*source, duration, ignoreBosses, true);
+MOD_EXPORT void L_Entity_AddCharmed(Entity* entity, EntityRef* source, int duration, bool ignoreBosses, bool addEnemyKillScore) {
+	entity->AddCharmed(*source, duration, ignoreBosses, addEnemyKillScore);
 }
 
 MOD_EXPORT void L_Entity_AddConfusion(Entity* entity, EntityRef* source, int duration, bool ignoreBosses) {
@@ -336,8 +336,8 @@ MOD_EXPORT void L_Entity_AddPoison(Entity* entity, EntityRef* source, int durati
 	entity->AddPoison(*source, duration, damage, ignoreBosses);
 }
 
-MOD_EXPORT void L_Entity_AddShrink(Entity* entity, EntityRef* source, int duration, bool ignoreBosses) {
-	entity->AddShrink(*source, duration, ignoreBosses, false);
+MOD_EXPORT void L_Entity_AddShrink(Entity* entity, EntityRef* source, int duration, bool ignoreBosses, bool force) {
+	entity->AddShrink(*source, duration, ignoreBosses, force);
 }
 
 MOD_EXPORT void L_Entity_AddSlowing(Entity* entity, EntityRef* source, int duration, float amount, ColorMod* color, bool ignoreBosses) {

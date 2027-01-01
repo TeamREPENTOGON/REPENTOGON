@@ -124,13 +124,13 @@ ffi.cdef [[
     void L_Entity_AddIce(void*, struct EntityRef*, int);
     void L_Entity_AddKnockback(void*, struct EntityRef*, struct Vector*, int, bool);
     void L_Entity_AddBurn(void*, struct EntityRef*, int, float, bool);
-    void L_Entity_AddCharmed(void*, struct EntityRef*, int, bool);
+    void L_Entity_AddCharmed(void*, struct EntityRef*, int, bool, bool);
     void L_Entity_AddConfusion(void*, struct EntityRef*, int, bool);
     void L_Entity_AddFear(void*, struct EntityRef*, int, bool);
     void L_Entity_AddFreeze(void*, struct EntityRef*, int, bool);
     void L_Entity_AddMidasFreeze(void*, struct EntityRef*, int, bool);
     void L_Entity_AddPoison(void*, struct EntityRef*, int, float, bool);
-    void L_Entity_AddShrink(void*, struct EntityRef*, int, bool);
+    void L_Entity_AddShrink(void*, struct EntityRef*, int, bool, bool);
     void L_Entity_AddSlowing(void*, struct EntityRef*, int, float, struct Color*, bool);
     unsigned int L_Entity_ComputeStatusEffectDuration(void*, int, struct EntityRef*);
     bool L_Entity_IgnoreEffectFromFriendly(void*, struct EntityRef*);
@@ -437,6 +437,14 @@ local function BossEffect(export, bossDefault)
     end
 end
 
+local function TwoBoolEffect(export)
+    return function(self, source, duration, ignoreBosses, extra)
+        ffichecks.checkcdata(1, source, "EntityRef")
+        duration = ffichecks.checkinteger(2, duration)
+        export(CheckSelf(self), source, duration, ffichecks.optboolean(ignoreBosses, false), ffichecks.optboolean(extra, false))
+    end
+end
+
 local function DamageEffect(export, bossDefault)
     return function(self, source, duration, damage, ignoreBosses)
         ffichecks.checkcdata(1, source, "EntityRef")
@@ -502,7 +510,7 @@ Methods {
     AddBleeding = DurationEffect(repentogon.L_Entity_AddBleeding),
     AddBrimstoneMark = DurationEffect(repentogon.L_Entity_AddBrimstoneMark),
     AddBurn = DamageEffect(repentogon.L_Entity_AddBurn, false),
-    AddCharmed = BossEffect(repentogon.L_Entity_AddCharmed, false),
+    AddCharmed = TwoBoolEffect(repentogon.L_Entity_AddCharmed),
     AddConfusion = BossEffect(repentogon.L_Entity_AddConfusion, false),
     AddEntityFlags = function(self, flags)
         flags = ffichecks.checkinteger64(1, flags)
@@ -530,8 +538,8 @@ Methods {
     end,
     AddMagnetized = DurationEffect(repentogon.L_Entity_AddMagnetized),
     AddMidasFreeze = BossEffect(repentogon.L_Entity_AddMidasFreeze, false),
-    AddPoison = DamageEffect(repentogon.L_Entity_AddPoison, true),
-    AddShrink = BossEffect(repentogon.L_Entity_AddShrink, true),
+    AddPoison = DamageEffect(repentogon.L_Entity_AddPoison, false),
+    AddShrink = TwoBoolEffect(repentogon.L_Entity_AddShrink),
     AddSlowing = function(self, source, duration, amount, color, ignoreBosses)
         ffichecks.checkcdata(1, source, "EntityRef")
         duration = ffichecks.checkinteger(2, duration)
