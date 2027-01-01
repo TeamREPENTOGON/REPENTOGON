@@ -20,6 +20,7 @@ local CoordinateSpace = {
 
 local QUAD_CORNERS = { "TopLeft", "TopRight", "BottomLeft", "BottomRight" }
 
+local SourceQuadT
 local SourceQuadMT
 SourceQuadMT = {
     __type = "SourceQuad",
