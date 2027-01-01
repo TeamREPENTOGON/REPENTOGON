@@ -456,3 +456,35 @@ Only works on Dip familiars and Cube Baby, throws it into the air, ignores grid 
 Cube baby will leave creep when thrown, similar to throwing it with Mom's Ring.
 
 ___
+
+## Minimap Icon Functions
+
+### ClearMinimapIconOverride () {: aria-label='Minimap Icon Functions' }
+#### void ClearMinimapIconOverride ( ) {: .copyable aria-label='Minimap Icon Functions' }
+Removes any existing minimap icon override for this entity.
+
+___
+### GetMinimapIcon () {: aria-label='Minimap Icon Functions' }
+#### [MinimapIcon](MinimapIcon.md) GetMinimapIcon ( ) {: .copyable aria-label='Minimap Icon Functions' }
+Gets the minimap icon that would currently be used for the entity.
+
+Returns `nil` if no icon would be shown.
+
+___
+### GetMinimapIconOverride () {: aria-label='Minimap Icon Functions' }
+#### [MinimapIcon](MinimapIcon.md) GetMinimapIconOverride ( ) {: .copyable aria-label='Minimap Icon Functions' }
+If the entity has a minimap icon override set, returns it. Returns `nil` otherwise.
+
+___
+### HideMinimapIcon () {: aria-label='Minimap Icon Functions' }
+#### void HideMinimapIcon ( ) {: .copyable aria-label='Minimap Icon Functions' }
+Unique override that prevents this entity from creating a minimap icon at all.
+
+___
+### SetMinimapIconOverride () {: aria-label='Minimap Icon Functions' }
+#### void SetMinimapIconOverride ( [string](enums/MinimapIconGroup.md) Group, [MinimapIconPriority](enums/MinimapIconPriority.md) Priority, string Animation, int Frame, [ModReference](https://wofsauge.github.io/IsaacDocs/rep/ModReference.html) Mod = nil ) {: .copyable aria-label='Minimap Icon Functions' }
+Allows setting a persistent override to the icon for this specific entity. Not entities of its type - this SPECIFIC one, for as long as that same instance of it persists, even if you leave the room or quit and continue.
+
+Providing your [ModReference](https://wofsauge.github.io/IsaacDocs/rep/ModReference.html) (the table returned by the `RegisterMod` function) is technically optional, but is reccomended in case multiple mods define animations with the same names in their respective content anm2s. Providing this guaruntees the icon only comes from your mod's content folder (unless you are using a vanilla icon).
+
+___

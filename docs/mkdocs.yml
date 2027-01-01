@@ -363,7 +363,7 @@ nav:
     - GridEntitiesSaveStateVector: GridEntitiesSaveStateVector.md
     - RoomConfigRoom: RoomConfigRoom.md
     - RoomDescriptor: RoomDescriptor.md
-    - EntitiesSaveState: EntitiesSaveState.md
+    - EntitySaveState: EntitySaveState.md
     - EntitiesSaveStateVector: EntitiesSaveStateVector.md
   - RoomTransition: RoomTransition.md
   - Seeds: Seeds.md

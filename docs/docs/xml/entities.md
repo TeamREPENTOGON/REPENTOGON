@@ -17,6 +17,10 @@ tags:
 | meleecollide | boolean | Pickups only. Whether or not to trigger a collision with the player when hit with a Bone Club / Spirit Sword / etc. |
 | boomerang | boolean | Pickups only. Whether to allow this pickup to be "grabbed" by Boomerang and Jawbone. |
 | isactiveenemy | boolean | Whether this EntityNPC is treated as an "Active Enemy". |
+| minimapiconanim | string | The animation name in your `content/gfx/minimap_icons.anm2` for this entity's [minimap icon](../examples/MinimapIcons.md). Animations from the vanilla `minimap_icons.anm2` may also be used. |
+| minimapiconframe | int | The specific frame of the `minimapiconanim` with the desired icon. |
+| minimapicongroup | string | Only the highest priority entity in a given group will appear on the minimap. See [the documentation for minimap icons](../examples/MinimapIcons.md) and the [MinimapIconGroup](../enums/MinimapIconGroup.md) enum. |
+| minimapiconpriority | int | Only the highest priority entity in a given group will appear on the minimap. See [the documentation for minimap icons](../examples/MinimapIcons.md) and the [MinimapIconPriority](../enums/MinimapIconPriority.md) enum. |
 
 ## CustomTags
 
