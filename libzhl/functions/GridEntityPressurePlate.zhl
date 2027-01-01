@@ -3,6 +3,8 @@ __thiscall void GridEntity_PressurePlate::Reward();
 
 
 struct GridEntity_PressurePlate : public GridEntity {
+	const char* _nextGreedAnimation : 0x268;
+
 	__vtable {
 		skip; // Free
 		skip; // PostInit

@@ -21,9 +21,9 @@ struct ProjectileParams {
     int32_t WiggleFrameOffset;
     private uint64_t ChangeFlags;
     float ChangeVelocity;
-    uint32_t ChangeTimeout;
+    int32_t ChangeTimeout;
     float DepthOffset;
-    uint32_t Variant;
+    int32_t Variant;
     padding char[0x4];
     private float Damage;
     padding char[0x8];

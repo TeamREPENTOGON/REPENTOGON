@@ -221,7 +221,7 @@ struct Entity depends (AnimationState, ANM2, RNG, Vector, EntityPtr, ColorMod, E
     unsigned int _type : 0x28;
     unsigned int _variant : 0x2c;
     unsigned int _subtype : 0x30;
-    unsigned int _spawnerType : 0x34;
+    int _spawnerType : 0x34;
     unsigned int _spawnerVariant: 0x38;
     ANM2 _sprite : 0x48;
     float _shadowSize : 0x15c;

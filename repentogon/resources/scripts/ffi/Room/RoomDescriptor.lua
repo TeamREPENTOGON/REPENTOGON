@@ -15,7 +15,7 @@ ffi.cdef [[
         unsigned int DisplayFlags : 0x3c;
         unsigned int VisitedCount : 0x40;
         unsigned int Flags : 0x44;
-        int16_t ClearCount : 0x4a;
+        uint16_t ClearCount : 0x4a;
         int16_t PoopCount : 0x50;
         private int16_t TaintedKeeperCoinSpawns : 0x52;
         int PitsCount : 0x54;

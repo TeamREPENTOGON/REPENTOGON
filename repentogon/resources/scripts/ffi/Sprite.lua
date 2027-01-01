@@ -27,7 +27,7 @@ struct Sprite {
     private bool Loaded;
     padding char[0x2];
     private int ShadowLayer;
-    private int RenderFlags;
+    private unsigned int RenderFlags;
 };
 typedef struct Sprite* SpritePtr;
 
