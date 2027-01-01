@@ -70,54 +70,12 @@ void EntitySaveStateEx::Restore(Entity& entity) {
 	}
 }
 
-static void SerializeMinimapIcon(const MinimapIcon& icon, rapidjson::Value& node, rapidjson::Document::AllocatorType& allocator) {
-	rapidjson::Value entry(rapidjson::kObjectType);
-	entry.AddMember("group", rapidjson::StringRef(icon.GetGroup().c_str()), allocator);
-	entry.AddMember("animation", rapidjson::StringRef(icon.GetAnimation().c_str()), allocator);
-	entry.AddMember("frame", icon.GetFrame(), allocator);
-	entry.AddMember("priority", icon.GetPriority(), allocator);
-	if (!icon.GetModID().empty()) {
-		entry.AddMember("mod", rapidjson::StringRef(icon.GetModID().c_str()), allocator);
-	}
-	node.AddMember("minimapIconOverride", entry, allocator);
-}
 void EntitySaveStateEx::Serialize(rapidjson::Value& node, rapidjson::Document::AllocatorType& allocator) {
 	if (_minimapIconOverride.has_value()) {
 		SerializeMinimapIcon(*_minimapIconOverride, node, allocator);
 	}
 }
 
-static std::optional<MinimapIcon> DeserializeMinimapIcon(const rapidjson::Value& node) {
-	if (!node.HasMember("minimapIconOverride") || !node["minimapIconOverride"].IsObject())
-		return std::nullopt;
-
-	auto& jsonIcon = node["minimapIconOverride"];
-	const bool valid = jsonIcon.HasMember("group") && jsonIcon["group"].IsString()
-		&& jsonIcon.HasMember("animation") && jsonIcon["animation"].IsString()
-		&& jsonIcon.HasMember("frame") && jsonIcon["frame"].IsInt()
-		&& jsonIcon.HasMember("priority") && jsonIcon["priority"].IsInt();
-
-	if (!valid) return std::nullopt;
-
-	ModEntry* mod = nullptr;
-
-	if (jsonIcon.HasMember("mod")) {
-		if (jsonIcon["mod"].IsString()) {
-			std::string modid = jsonIcon["mod"].GetString();
-			mod = GetModByXMLDataID(modid);
-		}
-		if (!mod) {
-			return std::nullopt;
-		}
-	}
-
-	MinimapIcon icon(jsonIcon["group"].GetString(), jsonIcon["animation"].GetString(), jsonIcon["frame"].GetInt(), jsonIcon["priority"].GetInt(), mod);
-
-	if (icon.IsValid()) {
-		return icon;
-	}
-	return std::nullopt;
-}
 void EntitySaveStateEx::Deserialize(const rapidjson::Value& node) {
 	_minimapIconOverride = DeserializeMinimapIcon(node);
 }

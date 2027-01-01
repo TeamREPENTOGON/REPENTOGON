@@ -8,8 +8,8 @@ struct TearParams {
     float TearDamage;
     float TearScale;
     float TearHeight;
-    float MassMultiplier;
-    float KnockbackMultiplier;
+    private float MassMultiplier;
+    private float KnockbackMultiplier;
     float SpeedMultiplier;
     private int TearDisplacement;
 };
@@ -18,6 +18,8 @@ typedef struct TearParams* TearParamsPtr;
 ]]
 
 local ffi = ffi
+local ffichecks = ffichecks
+local error = error
 
 local function CopyStruct(ctype, reference)
     local copy = ffi.new(ctype)
@@ -39,6 +41,12 @@ TearParamsMT.__index = function(self, key)
     end
     if key == "TearFlags" then
         return CopyStruct("struct BitSet128", ffi.getprivate(self, "TearFlags"))
+    end
+    if key == "MassMultiplier" then
+        local result = ffi.getprivate(self, "MassMultiplier") return result
+    end
+    if key == "KnockbackMultiplier" then
+        local result = ffi.getprivate(self, "KnockbackMultiplier") return result
     end
 
     return TearParamsMT[key]
@@ -64,6 +72,22 @@ TearParamsMT.__newindex = function(self, key, value)
     if key == "TearFlags" then
         ffichecks.checkcdata(1, value, "BitSet128")
         ffi.setprivate(self, "TearFlags", value)
+        return
+    end
+    if key == "MassMultiplier" then
+        value = ffichecks.checknumber(1, value)
+        if value <= 0 then
+            ffichecks.argerror(1, "MassMultiplier must be positive!")
+        end
+        ffi.setprivate(self, "MassMultiplier", value)
+        return
+    end
+    if key == "KnockbackMultiplier" then
+        value = ffichecks.checknumber(1, value)
+        if value <= 0 then
+            ffichecks.argerror(1, "KnockbackMultiplier must be positive!")
+        end
+        ffi.setprivate(self, "KnockbackMultiplier", value)
         return
     end
 end

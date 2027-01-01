@@ -37,6 +37,7 @@ ffi.cdef[[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 local GetModId = _CBindings.GetModId
 
 local BELOW_MAP_ICON_SIZE = ffi.sizeof("struct BelowMapIcon")

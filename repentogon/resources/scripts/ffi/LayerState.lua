@@ -42,6 +42,8 @@ void L_LayerState_SetSpritesheet(struct LayerState*, struct Image*);
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local error = error
 
 local LayerStateMT
 LayerStateMT = {

@@ -14,6 +14,7 @@ ffi.cdef [[
     };
 ]]
 local ffi = ffi
+local ffichecks = ffichecks
 local NullFrameMT
 NullFrameMT = {
     __type = "NullFrame",

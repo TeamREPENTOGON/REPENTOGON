@@ -64,7 +64,7 @@ ffi.cdef [[
     bool L_Room_CanPickupGridEntity(struct Room*, int);
     bool L_Room_CanSpawnObstacleAtPosition(struct Room*, int, bool);
     bool L_Room_CheckLine(struct Room*, struct Vector*, struct Vector*, int, int, bool, bool, struct Vector*);
-    void L_Room_ClearBossHazards(struct Room*, bool, struct Entity*);
+    void L_Room_ClearBossHazards(struct Room*, bool, void*);
     bool L_Room_DamageGrid(struct Room*, int, int);
     bool L_Room_DamageGridWithSource(struct Room*, int, int, struct EntityRef*);
     bool L_Room_DestroyGrid(struct Room*, int, int, bool);
@@ -74,6 +74,9 @@ ffi.cdef [[
     int L_Room_GetBackdropType(struct Room*);
     unsigned int L_Room_GetBossVictoryJingle(struct Room*);
     int L_Room_GetFrameCount(struct Room*);
+    int L_Room_GetBrokenWatchState(struct Room*);
+    void L_Room_SetBrokenWatchState(struct Room*, int);
+    int L_Room_GetDungeonRockIdx(struct Room*);
     void L_Room_GetCenterPos(struct Room*, struct Vector*);
     float L_Room_GetChampionBossChance(struct Room*);
     int L_Room_GetClampedGridIndex(struct Room*, struct Vector*);
@@ -130,9 +133,10 @@ ffi.cdef [[
     void L_Room_TriggerOutput(struct Room*, int);
     void L_Room_TriggerRestock(struct Room*, int, int);
     int L_Room_TryGetShopDiscount(struct Room*, int, int);
-    bool L_Room_TryMakeBridge(struct Room*, struct GridEntityPit*, struct GridEntityRock*);
+    bool L_Room_TryMakeBridge(struct Room*, struct GridEntity*, struct GridEntity*);
     bool L_Room_TrySpawnBlueWombDoor(struct Room*, bool, bool, bool);
     bool L_Room_TrySpawnBossRushDoor(struct Room*, bool, bool);
+    struct GridEntityDoor* L_Room_TrySpawnCustomSpecialDoor(struct Room*, int, int);
     bool L_Room_TrySpawnDevilRoomDoor(struct Room*, bool, bool);
     bool L_Room_TrySpawnMegaSatanRoomDoor(struct Room*, bool);
     bool L_Room_TrySpawnSecretExit(struct Room*, bool, bool);
@@ -153,6 +157,10 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local error = error
+
+local NUM_DOOR_SLOTS = 8
 
 ffi.reentrant(repentogon.L_Room_CanSpawnObstacleAtPosition)
 ffi.reentrant(repentogon.L_Room_ClearBossHazards)
@@ -185,6 +193,7 @@ ffi.reentrant(repentogon.L_Room_TrySpawnBlueWombDoor)
 ffi.reentrant(repentogon.L_Room_TrySpawnBossRushDoor)
 ffi.reentrant(repentogon.L_Room_TrySpawnDevilRoomDoor)
 ffi.reentrant(repentogon.L_Room_TrySpawnMegaSatanRoomDoor)
+ffi.reentrant(repentogon.L_Room_TrySpawnCustomSpecialDoor)
 ffi.reentrant(repentogon.L_Room_TrySpawnSecretExit)
 ffi.reentrant(repentogon.L_Room_TrySpawnSecretShop)
 ffi.reentrant(repentogon.L_Room_TrySpawnSpecialQuestDoor)
@@ -206,7 +215,7 @@ RoomMT = {
     end,
     ClearBossHazards = function(self, ignoreNPCs, source)
         ignoreNPCs = ffichecks.optboolean(ignoreNPCs, true);
-        source = ffichecks.optcdata(source, nil);
+        source = ffichecks.entitytopointer(source)
         repentogon.L_Room_ClearBossHazards(self, ignoreNPCs, source) return
     end,
     CheckLine = function(self, pos1, pos2, mode, gridPathThreshold, ignoreWalls, ignoreCrushable)
@@ -283,10 +292,10 @@ RoomMT = {
         return out
     end,
     GetAliveBossesCount = function(self)
-        return ffi.getprivate(self, "EntityList").BossCount + ffi.getprivate(self, "EntityList").BossCount2
+        return math.max(0, ffi.getprivate(self, "EntityList").BossCount + ffi.getprivate(self, "EntityList").BossCount2)
     end,
     GetAliveEnemiesCount = function(self)
-        return ffi.getprivate(self, "EntityList").EnemyCount + ffi.getprivate(self, "EntityList").EnemyCount2
+        return math.max(0, ffi.getprivate(self, "EntityList").EnemyCount + ffi.getprivate(self, "EntityList").EnemyCount2)
     end,
     GetAwardSeed = function(self)
         if ffi.getprivate(self, "RoomDescriptor") then
@@ -310,7 +319,7 @@ RoomMT = {
         local result = ffi.getprivate(self, "BottomRightPos") return result
     end,
     GetBrokenWatchState = function(self)
-        local result = ffi.getprivate(self, "BrokenWatchState") return result
+        local result = repentogon.L_Room_GetBrokenWatchState(self) return result
     end,
     GetCenterPos = function(self)
         local out = Vector()
@@ -362,7 +371,7 @@ RoomMT = {
         return out
     end,
     GetDungeonRockIdx = function(self)
-        local result = ffi.getprivate(self, "DungeonRockIdx") return result
+        local result = repentogon.L_Room_GetDungeonRockIdx(self) return result
     end,
     GetEffects = function(self)
         local result = ffi.getprivate(self, "TemporaryEffects") return result
@@ -434,7 +443,7 @@ RoomMT = {
     end,
     GetGridPath = function(self, index)
         index = ffichecks.checkinteger(1, index)
-        if index < 448 then
+        if index >= 0 and index < 448 then
             return ffi.getprivate(self, "GridPaths")[index]
         end
         return 0
@@ -645,7 +654,8 @@ RoomMT = {
         local result = ffi.getprivate(self, "Initialized") return result
     end,
     IsLShapedRoom = function(self)
-        return ffi.getprivate(self, "RoomDescriptor").Data.Shape - 9 < 4;
+        local shape = ffi.getprivate(self, "RoomDescriptor").Data.Shape
+        return shape >= 9 and shape <= 12
     end,
     IsMirrorWorld = function(self)
         local result = repentogon.L_Room_IsMirrorWorld() return result
@@ -729,7 +739,7 @@ RoomMT = {
     end,
     SetBrokenWatchState = function(self, state)
         state = ffichecks.checkinteger(1, state)
-        ffi.setprivate(self, "BrokenWatchState", state)
+        repentogon.L_Room_SetBrokenWatchState(self, state)
     end,
     SetCardAgainstHumanity = function(self)
         ffi.setprivate(self, "CardAgainstHumanity", true)
@@ -760,7 +770,7 @@ RoomMT = {
         index = ffichecks.checkinteger(1, index)
         value = ffichecks.checkinteger(2, value)
         
-        if index < 448 then
+        if index >= 0 and index < 448 then
             ffi.getprivate(self, "GridPaths")[index] = value
             return true
         end
@@ -786,7 +796,7 @@ RoomMT = {
         gridIndex = ffichecks.checkinteger(1, gridIndex)
         railVariant = ffichecks.checkinteger(2, railVariant)
 
-        if gridIndex < 0 or gridIndex >= self:GetGridSize() then
+        if gridIndex < 0 or gridIndex >= ffi.getprivate(self, "GridHeight") * ffi.getprivate(self, "GridWidth") then
             ffichecks.argerror(1, string.format("Invalid grid index %d", gridIndex))
         end
         if not repentogon.L_Room_IsValidRailType(railVariant) then
@@ -809,7 +819,7 @@ RoomMT = {
     end,
     SetSlowDown = function(self, duration)
         duration = ffichecks.checkinteger(1, duration)
-        ffi.setprivate(self, "SlowDownDuration", duration)
+        ffi.setprivate(self, "SlowDownDuration", math.max(ffi.getprivate(self, "SlowDownDuration"), duration))
     end,
     SetWallColor = function(self, wallColor)
         ffichecks.checkcdata(1, wallColor, "Color")
@@ -887,10 +897,8 @@ RoomMT = {
         local result = repentogon.L_Room_TryGetShopDiscount(self, shopItemIdx, price) return result
     end,
     TryMakeBridge = function(self, pit, rock)
-        pit = pit:ToPit()
-        rock = rock:ToRock()
-        ffichecks.checkcdata(1, pit, "GridEntityPit")
-        ffichecks.checkcdata(2, rock, "GridEntityRock")
+        pit = ffichecks.optgridentity(1, pit)
+        rock = ffichecks.optgridentity(2, rock)
         local result = repentogon.L_Room_TryMakeBridge(self, pit, rock) return result
     end,
     TrySpawnBlueWombDoor = function(self, firstTime, ignoreTime, force)
@@ -903,6 +911,14 @@ RoomMT = {
         ignoreTime = ffichecks.optboolean(ignoreTime, false)
         force = ffichecks.optboolean(force, false)
         local result = repentogon.L_Room_TrySpawnBossRushDoor(self, ignoreTime, force) return result
+    end,
+    TrySpawnCustomSpecialDoor = function(self, roomIndex, doorSlot)
+        roomIndex = ffichecks.checkinteger(1, roomIndex)
+        doorSlot = ffichecks.optinteger(doorSlot, -1)
+        if doorSlot < -1 or doorSlot >= NUM_DOOR_SLOTS then
+           ffichecks.argerror(2, "Invalid DoorSlot")
+        end
+        local result = repentogon.L_Room_TrySpawnCustomSpecialDoor(self, roomIndex, doorSlot) return result
     end,
     TrySpawnDevilRoomDoor = function(self, animate, force)
         animate = ffichecks.optboolean(animate, false)

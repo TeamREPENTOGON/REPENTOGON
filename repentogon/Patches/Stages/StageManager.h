@@ -71,17 +71,16 @@ public:
 		_singleFloor = false;  // Special behaviour, for custom stages only
 		_singleSecondFloor = false;
 		_numGenerationLoopsModifier = 0;
+		_noHorsemen = false;
 
 		if (stageId >= NUM_STB) {
 			// Custom Stage
 			int baseStage = std::atoi(xmlData["basestage"].c_str());
-			if (baseStage <= STB_SPECIAL_ROOMS || (baseStage >= STB_UNUSED1 && baseStage <= STB_ULTRA_GREED) || baseStage >= NUM_STB) {
+			if (baseStage < STB_SPECIAL_ROOMS || (baseStage >= STB_UNUSED1 && baseStage <= STB_ULTRA_GREED) || baseStage >= NUM_STB) {
 				g_Game->GetConsole()->PrintError("stages.xml ERROR: Invalid basestage " + std::to_string(baseStage) + " defined for custom stage: " + xmlData["name"]);
-				baseStage = 1;
-				_hidden = true;
-			} else {
-				_hidden = xmlData["hidden"] == "true";
+				baseStage = 0;
 			}
+			_hidden = xmlData["hidden"] == "true" || baseStage == 0;
 			baseXmlData = XMLStuff.StageData->GetNodeById(baseStage);
 			_baseStageId = baseStage;
 
@@ -112,6 +111,7 @@ public:
 			_isVoidLike = false;  // _baseStageId == STB_THE_VOID && xmlData["mimicvoid"] == "true";
 			_dripChance = (float)std::clamp(std::atof(xmlData["dripchance"].c_str()), 0.0, 1.0);
 			_emberChance = (float)std::clamp(std::atof(xmlData["emberchance"].c_str()), 0.0, 1.0);
+			_noHorsemen = xmlData["nohorsemen"] == "true";
 
 			if (xmlData["mode"] == "0") {
 				_mode = 0;  // No greed mode
@@ -119,16 +119,7 @@ public:
 				_mode = 1;  // Greed mode only
 			}
 
-			for (ModEntry* mod : g_Manager->GetModManager()->_mods) {
-				std::string modid = mod->GetId() ? mod->GetId() : "";
-				if (modid.empty()) {
-					modid = mod->GetDir();
-				}
-				if (modid == xmlData["sourceid"]) {
-					_mod = mod;
-					break;
-				}
-			}
+			_mod = GetModByXMLDataID(xmlData["sourceid"]);
 		} else {
 			// Vanilla Stage
 			if (s_VanillaStageAchievements.count(stageId)) {
@@ -305,7 +296,7 @@ public:
 	}
 
 	inline bool CanSpawnNaturally() const {
-		if (_hidden) {
+		if (_hidden || _levelStage <= 0) {
 			return false;
 		}
 
@@ -371,13 +362,22 @@ public:
 		return _roomFilter;
 	}
 
+	bool AllowHorsemen() const {
+		if (_noHorsemen || IsAltPath()) {
+			return false;
+		}
+		// This is just a general check if horsemen can spawn on the stage at all, rather than being LevelStage-specific.
+		const int levelStage = GetLevelStage(false);
+		return levelStage >= STAGE1_1 && levelStage <= STAGE4_2;
+	}
+
 	RoomConfig_Room* GetStartingRoom() const {
 		if (_stageId == STB_CHEST || _stageId == STB_DARK_ROOM) {
-			if (RoomConfig_Room* room = g_Game->GetRoomConfig()->GetRoomByStageTypeAndVariant(_stageId, ROOM_DEFAULT, 0, -1)) {
+			if (RoomConfig_Room* room = g_Game->GetRoomConfig()->GetRoomByStageTypeAndVariant(_stageId, ROOM_DEFAULT, 0, 0)) {
 				return room;
 			}
 		}
-		return g_Game->GetRoomConfig()->GetRoomByStageTypeAndVariant(STB_SPECIAL_ROOMS, ROOM_DEFAULT, 2, -1);
+		return g_Game->GetRoomConfig()->GetRoomByStageTypeAndVariant(STB_SPECIAL_ROOMS, ROOM_DEFAULT, 2, 0);
 	}
 
 protected:
@@ -422,6 +422,7 @@ private:
 	std::optional<bool> _otherSpecialRooms;
 	std::optional<bool> _bedrooms;
 	std::set<int> _roomFilter;
+	bool _noHorsemen;
 };
 
 size_t GetNumStages();

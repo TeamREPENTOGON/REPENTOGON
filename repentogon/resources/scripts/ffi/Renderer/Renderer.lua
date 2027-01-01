@@ -13,6 +13,10 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
+local error = error
+local type = type
+local tostring = tostring
 
 local ImageT = ffi.typeof("struct Image")
 local BlendModeT = ffi.typeof("struct BlendMode")
@@ -46,11 +50,13 @@ local function PayForTexture(image)
     end
 end
 
+local debug_traceback = debug.traceback
+
 local function RenderErrorHandler(err)
     if type(err) ~= "string" and type(err) ~= "number" then
         return nil
     end
-    local traceback = debug.traceback(tostring(err), 2)
+    local traceback = debug_traceback(tostring(err), 2)
     local cut = traceback:find("\n%s*%[C%]: in function 'xpcall'")
     if cut then
         traceback = traceback:sub(1, cut - 1)
@@ -114,7 +120,7 @@ Renderer = {
             end
             name = tostring(name)
             local format = rawget(attribute, 2)
-            if math.type(format) ~= "integer" then
+            if ffichecks.mathtype(format) ~= "integer" then
                 error(string.format("Invalid format for vertex attribute \"%s\" (integer expected)", name), 2)
             end
             if format < 1 or format > 8 then

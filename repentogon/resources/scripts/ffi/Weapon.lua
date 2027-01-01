@@ -22,6 +22,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local VectorT = ffi.typeof("struct Vector")
 

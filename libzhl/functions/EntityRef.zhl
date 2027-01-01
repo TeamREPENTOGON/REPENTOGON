@@ -7,9 +7,9 @@ struct EntityRef depends (Vector)
     EntityRef() { this->constructor(nullptr); }
     EntityRef(Entity* entity) { this->constructor(entity); }
   }}
-  int  _type : 0x0; //TODO: EntityType enum
-  int _variant : 0x4;
-  int _spawnerType : 0x8; //TODO: ditto
+  int  _type : 0x0;
+  unsigned int _variant : 0x4;
+  int _spawnerType : 0x8;
   unsigned int _spawnerVariant : 0xc;
   Vector _position : 0x10;
   Vector _velocity : 0x18;

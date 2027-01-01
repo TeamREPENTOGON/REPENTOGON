@@ -13,17 +13,17 @@ struct ProjectileParams {
     float Acceleration;
     float Spread;
     private struct Color Color;
-    uint64_t BulletFlags;
+    private uint64_t BulletFlags;
     private struct Vector PositionOffset;
     private struct Vector TargetPosition;
     private struct Vector FireDirectionLimit;
     float DotProductLimit;
     int32_t WiggleFrameOffset;
-    uint64_t ChangeFlags;
+    private uint64_t ChangeFlags;
     float ChangeVelocity;
-    uint32_t ChangeTimeout;
+    int32_t ChangeTimeout;
     float DepthOffset;
-    uint32_t Variant;
+    int32_t Variant;
     padding char[0x4];
     private float Damage;
     padding char[0x8];
@@ -33,6 +33,8 @@ typedef struct ProjectileParams* ProjectileParamsPtr;
 ]]
 
 local ffi = ffi
+local repentogon = ffidll
+local ffichecks = ffichecks
 
 local function CopyStruct(ctype, reference)
     local copy = ffi.new(ctype)
@@ -48,6 +50,9 @@ ProjectileParamsMT = {
 ProjectileParamsMT.__index = function(self, key)
     if key == "Damage" then
         local result = ffi.getprivate(self, "Damage") return result
+    end
+    if key == "BulletFlags" or key == "ChangeFlags" then
+        local result = ffichecks.flags64(ffi.getprivate(self, key)) return result
     end
     if key == "Color" then
         return CopyStruct("struct Color", ffi.getprivate(self, "Color"))
@@ -71,6 +76,11 @@ ProjectileParamsMT.__newindex = function(self, key, value)
             value = -1
         end
         ffi.setprivate(self, "Damage", value)
+        return
+    end
+    if key == "BulletFlags" or key == "ChangeFlags" then
+        value = ffichecks.checkinteger64(1, value)
+        ffi.setprivate(self, key, value)
         return
     end
     if key == "Color" then
@@ -106,7 +116,7 @@ local ProjectileParamsGlobalMT = {
             FallingAccelModifier = 0,
             VelocityMulti = 1,
             Scale = 1,
-            CircleAngle = 1.6815145015717,
+            CircleAngle = repentogon.L_Random() * (math.pi / 4294967296),
             HomingStrength = 1,
             CurvingStrength = 0.0049999998882413,
             Acceleration = 1.0099999904633,

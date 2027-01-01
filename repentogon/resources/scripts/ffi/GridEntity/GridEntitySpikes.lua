@@ -6,7 +6,7 @@ ffi.cdef[[
         private int SpawnFrame;
         private struct RNG RNG;
         int CollisionClass;
-        struct Sprite Sprite;
+        private struct Sprite Sprite;
         int Timeout;
     };
     typedef struct GridEntitySpikes* GridEntitySpikesPtr;

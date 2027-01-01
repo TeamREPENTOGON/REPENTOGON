@@ -15,12 +15,12 @@ struct ItemConfigItem
     int AddBombs;
     int AddKeys;
     int AddCoins;
-    unsigned int MaxCharges;
-    unsigned int MaxCooldown;
+    int MaxCharges;
+    int MaxCooldown;
     short DevilPrice;
     short ShopPrice;
-    struct ItemConfigCostume Costume;
-    unsigned int ChargeType;
+    private struct ItemConfigCostume Costume;
+    int ChargeType;
     bool Special;
     bool PassiveCache;
     bool AddCostumeOnPickup;
@@ -28,7 +28,7 @@ struct ItemConfigItem
     bool PersistentEffect;
     bool ClearEffectsOnRemove;
     padding char [0x2];
-    uint64_t Tags;
+    private uint64_t Tags;
     int Quality;
     int CraftingQuality;
     int InitCharge;
@@ -54,6 +54,8 @@ void L_ItemConfigItem_RemoveCustomCacheTag(struct ItemConfigItem*, const char*);
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local error = error
 
 
 local getkeys = {
@@ -76,12 +78,23 @@ ItemConfigItemMT = {
         if getkeys[key] ~= nil then
             return ffichecks.stdstring(ffi.getprivate(self, getkeys[key]))
         end
+        if key == "Costume" then
+            local result = ffi.getprivate(self, "Costume") return result
+        end
+        if key == "Tags" then
+            local result = ffichecks.flags64(ffi.getprivate(self, "Tags")) return result
+        end
         return ItemConfigItemMT[key]
     end,
 
     __newindex = function(self, key, value)
         if setkeys[key] ~= nil then
-            return setkeys[key](self, value)
+            return setkeys[key](self, ffichecks.checkstring(1, value))
+        end
+        if key == "Tags" then
+            value = ffichecks.checkinteger64(1, value)
+            ffi.setprivate(self, "Tags", value)
+            return
         end
         error("cannot set '" .. tostring(key) .. "'")
     end,

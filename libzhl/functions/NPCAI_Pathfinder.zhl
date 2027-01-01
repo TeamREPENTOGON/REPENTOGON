@@ -46,4 +46,5 @@ struct NPCAI_Pathfinder depends (Vector) {
 	int _evadeMovementCountdown : 0x73c;
 	float _unkFloat2 : 0x740;
 	float _unkFloat : 0x744;
+	std_set_int _unkSet : 0x748;
 } : 0x750;

@@ -3,7 +3,7 @@ ffi.cdef [[
         int16_t X : 0x0;
         int16_t Y : 0x2;
         private struct RoomConfigEntry* Entries : 0x4;
-        uint8_t EntryCount : 0x8;
+        private uint8_t EntryCount : 0x8;
         float SumWeights : 0xC;
     } : 0x10;
 
@@ -17,6 +17,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 local RoomConfigSpawnsMT; RoomConfigSpawnsMT = { __type = "RoomConfigSpawns" }
 
@@ -40,11 +41,11 @@ end
 ffi.metatype("struct RoomConfigSpawns", RoomConfigSpawnsMT)
 RoomConfigSpawns = setmetatable({}, { __class = RoomConfigSpawnsMT })
 
-function __RoomConfigSpawns_wrap(ptr, count)
-    local s = ffi.new("struct RoomConfigSpawns")
-    ffi.setprivate(s, "_begin", ptr)
-    ffi.setprivate(s, "_size", count)
-    return s
+local function wrapEntries(ptr, count)
+    local e = ffi.new("struct RoomConfigEntries")
+    ffi.setprivate(e, "_begin", ptr)
+    ffi.setprivate(e, "_size", count)
+    return e
 end
 
 ------------------
@@ -62,7 +63,10 @@ RoomConfigSpawnMT = {
 
 RoomConfigSpawnMT.__index = function(self, key)
     if key == "Entries" then
-        return __RoomConfigEntries_wrap(ffi.getprivate(self, "Entries"), self.EntryCount)
+        return wrapEntries(ffi.getprivate(self, "Entries"), ffi.getprivate(self, "EntryCount"))
+    end
+    if key == "EntryCount" then
+        local result = ffi.getprivate(self, "EntryCount") return result
     end
     return RoomConfigSpawnMT[key]
 end

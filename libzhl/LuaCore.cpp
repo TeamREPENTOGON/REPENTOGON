@@ -144,9 +144,9 @@ namespace lua {
 		}
 	}
 
-	bool luaL_optboolean(lua_State* L, int idx, bool default) {
+	bool luaL_optboolean(lua_State* L, int idx, bool def) {
 		if (lua_gettop(L) < idx) {
-			return default;
+			return def;
 		}
 		else {
 			return lua_toboolean(L, idx);

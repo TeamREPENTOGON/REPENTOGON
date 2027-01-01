@@ -10,6 +10,8 @@ typedef struct DestinationQuad* DestinationQuadPtr;
 ]]
 
 local ffi = ffi
+local ffichecks = ffichecks
+local type = type
 
 local function get_render_matrix(index, val, level)
     if type(val) ~= "table" then
@@ -173,10 +175,10 @@ DestinationQuad = setmetatable({
         ffichecks.checkcdata(1, TopLeft, "Vector")
         ffichecks.checkcdata(2, BottomRight, "Vector")
         local dq = DestinationQuadT(
-            TopLeft,
+            ffichecks.copyvector(TopLeft),
             Vector(BottomRight.X, TopLeft.Y),
             Vector(TopLeft.X, BottomRight.Y),
-            BottomRight
+            ffichecks.copyvector(BottomRight)
         )
         return dq
     end, 
@@ -185,7 +187,7 @@ DestinationQuad = setmetatable({
         Width = ffichecks.checknumber(2, Width)
         Height = ffichecks.checknumber(3, Height)
         local dq = DestinationQuadT(
-            TopLeft,
+            ffichecks.copyvector(TopLeft),
             Vector(TopLeft.X + Width, TopLeft.Y),
             Vector(TopLeft.X, TopLeft.Y + Height),
             Vector(TopLeft.X + Width, TopLeft.Y + Height)
@@ -199,7 +201,12 @@ DestinationQuad = setmetatable({
         ffichecks.checkcdata(2, TopRight, "Vector")
         ffichecks.checkcdata(3, BottomLeft, "Vector")
         ffichecks.checkcdata(4, BottomRight, "Vector")
-        local dq = DestinationQuadT(TopLeft, TopRight, BottomLeft, BottomRight) 
+        local dq = DestinationQuadT(
+            ffichecks.copyvector(TopLeft),
+            ffichecks.copyvector(TopRight),
+            ffichecks.copyvector(BottomLeft),
+            ffichecks.copyvector(BottomRight)
+        )
         return dq 
     end,
 })

@@ -10,6 +10,7 @@ ffi.cdef[[
 ]]
 
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 PauseMenu = {
     GetCompletionMarksSprite = function()

@@ -851,15 +851,6 @@ static bool WriteDB(const std::string& filePath, uint32_t gameChecksum, RestoreR
 
 	save.AddMember("Version", DB_VERSION, allocator);
 	save.AddMember("Checksum", gameChecksum, allocator);
-	if (auto& stageOverride = StageManager::GetOverride(slotId); stageOverride.HasOverride())
-	{
-		if (auto* customStage = StageManager::GetStage(stageOverride.GetCustomStageID()); customStage && customStage->IsCustom())
-		{
-			rapidjson::Value v;
-			v.SetString(customStage->GetName().c_str(), customStage->GetName().length(), allocator);
-			save.AddMember("CustomStage", v, allocator);
-		}
-	}
 	save.AddMember("Rooms", rapidjson::Value(rapidjson::kArrayType), allocator);
 
 	// serialize rooms
@@ -925,41 +916,22 @@ static bool ReadDB(const std::string& filePath, uint32_t gameChecksum, RestoreRo
 		return false;
 	}
 
-	auto& json_version = LogUtility::Json::ReadIntegerMember<uint32_t>(doc, "Version", logContext, false); if (!json_version) { return false; }
+	auto json_version = LogUtility::Json::ReadIntegerMember<uint32_t>(doc, "Version", logContext, false); if (!json_version) { return false; }
 	if (json_version.value() != DB_VERSION)
 	{
 		ZHL::Log(LOG_ERROR_HEADER "version mismatch (current: %u, save: %u)\n", DB_VERSION, json_version.value());
 		return false;
 	}
 
-	auto& json_checksum = LogUtility::Json::ReadIntegerMember<uint32_t>(doc, "Checksum", logContext, false); if (!json_checksum) { return false; }
+	auto json_checksum = LogUtility::Json::ReadIntegerMember<uint32_t>(doc, "Checksum", logContext, false); if (!json_checksum) { return false; }
 	if (json_checksum.value() != gameChecksum)
 	{
 		ZHL::Log(LOG_ERROR_HEADER "checksum mismatch (current: %u, save: %u)\n", gameChecksum, json_checksum.value());
 		return false;
 	}
 
-	if (auto& json_customstage = LogUtility::Json::ReadStringMember(doc, "CustomStage", logContext, true))
-	{
-		if (auto* customStage = StageManager::GetStageByName(json_customstage.value()))
-		{
-			if (customStage->IsCustom())
-			{
-				StageManager::GetOverride(slot).Load(*customStage);
-			}
-			else
-			{
-				ZHL::Log(LOG_ERROR_HEADER "CustomStage value seemingly refers to a vanilla stage: \"%s\"\n", json_customstage.value().c_str());
-			}
-		}
-		else
-		{
-			ZHL::Log(LOG_ERROR_HEADER "CustomStage value does not map to any loaded stage: \"%s\"\n", json_customstage.value().c_str());
-		}
-	}
-
-	auto& json_rooms = LogUtility::Json::GetArrayMember(doc, "Rooms", logContext, false); if (!json_rooms) { return false; } // treat this missing as a parse fail
-
+	auto json_rooms = LogUtility::Json::GetArrayMember(doc, "Rooms", logContext, false); if (!json_rooms) { return false; } // treat this missing as a parse fail
+                                                                                                                                //
 	// deserialize rooms
 	const auto& json_roomsArray = json_rooms.value()->GetArray();
 	db.restoredRooms.reserve(json_roomsArray.Size());
@@ -1296,7 +1268,12 @@ HOOK_STATIC(Level, read_room_config, (GameStateRoomConfig* room, std_deque_RoomC
 		return restoredRoom;
 	}
 
-	return super(room, deque);
+	// Restoring rooms should never be subject to the stage override.
+	GetData().ignoreStageOverride = true;
+	RoomConfig_Room* restoredRoom = super(room, deque);
+	GetData().ignoreStageOverride = false;
+
+	return restoredRoom;
 }
 
 #pragma endregion

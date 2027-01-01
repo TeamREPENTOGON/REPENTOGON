@@ -8,8 +8,12 @@ ffi.cdef [[
 ]]
 
 local ffi = ffi
+local ffichecks = ffichecks
+local CheckSelf = ffichecks.checkself
+local VectorPtr = ffi.typeof("struct GridEntitiesSaveStateVector*")
 
 local function GetSize(self)
+    CheckSelf(self, VectorPtr, "GridEntitiesSaveStateVector")
     return ffichecks.vectorsize(ffi.getprivate(self, "First"), ffi.getprivate(self, "Last"), ffi.sizeof("struct GridEntityDesc"))
 end
 
@@ -20,7 +24,7 @@ GridEntitiesSaveStateVectorMT = {
         return GetSize(self)
     end,
     Clear = function(self)
-        local first = ffi.getprivate(self, "First")
+        local first = ffi.getprivate(CheckSelf(self, VectorPtr, "GridEntitiesSaveStateVector"), "First")
         for i = 0, GetSize(self) - 1 do
             ffi.getprivate(first, i).Type = 0
         end
@@ -36,7 +40,7 @@ GridEntitiesSaveStateVectorMT = {
         type = ffichecks.checkinteger(1, type)
 
         local result = {}
-        local first = ffi.getprivate(self, "First")
+        local first = ffi.getprivate(CheckSelf(self, VectorPtr, "GridEntitiesSaveStateVector"), "First")
         for i = 0, GetSize(self) - 1 do
             if ffi.getprivate(first, i).Type == type then
                 result[#result + 1] = ffi.ptradd(first, i)

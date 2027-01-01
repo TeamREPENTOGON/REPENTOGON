@@ -37,6 +37,7 @@ ffi.cdef[[
 ]]
 
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_CharacterMenu_SetSelectedCharacterMenu)
 ffi.reentrant(repentogon.L_CharacterMenu_SwapCharacterMenu)

@@ -6,8 +6,8 @@ extern "C" {
 		lock->Update();
 	}
 
-	__declspec(dllexport) void L_GridEntityLock_Render(GridEntity_Lock* lock, Vector offset) {
-		lock->Render(offset);
+	__declspec(dllexport) void L_GridEntityLock_Render(GridEntity_Lock* lock, Vector* offset) {
+		lock->Render(*offset);
 	}
 
 }	

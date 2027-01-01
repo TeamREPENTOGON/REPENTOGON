@@ -23,6 +23,7 @@ ffi.cdef [[
 ]]
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 -- For the same reason we're not doing typechecking (by the time they get here, they're already checked)
 local AnimationStateMT
@@ -63,8 +64,4 @@ AnimationStateMT = {
 
 AnimationStateMT.__index = AnimationStateMT
 
-local AnimationStateT = ffi.metatype("struct AnimationState", AnimationStateMT)
-
-AnimationState = setmetatable({}, {
-    __class = AnimationStateMT
-})
+ffi.metatype("struct AnimationState", AnimationStateMT)

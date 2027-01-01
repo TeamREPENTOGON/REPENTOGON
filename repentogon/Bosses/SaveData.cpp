@@ -116,7 +116,7 @@ void BossManager::detail::SavePersistentGameData(uint32_t saveSlot)
         {
             ofs.close();
             ZHL::Log(LOG_ERROR_HEADER "Unable to save Persistent Game Data to '%s': unable to write data\n", savePath.c_str());
-            std::filesystem::remove(tmpSave, std::error_code());
+            std::filesystem::remove(tmpSave);
             return;
         }
     }
@@ -125,7 +125,7 @@ void BossManager::detail::SavePersistentGameData(uint32_t saveSlot)
     std::filesystem::rename(tmpSave, savePath, ec);
     if (ec)
     {
-        std::filesystem::remove(tmpSave, std::error_code());   // rename failed: don't leave the temp behind
+        std::filesystem::remove(tmpSave);   // rename failed: don't leave the temp behind
         ZHL::Log(LOG_ERROR_HEADER "Unable to save Persistent Game Data to '%s': unable to rename temporary file\n", savePath.c_str());
         return;
     }
@@ -327,7 +327,7 @@ void BossManager::detail::SaveGameState(const GameStateEx& gameState, const Game
     {
         ofs.close();
         ZHL::Log(LOG_ERROR_HEADER "Unable to save GameState to '%s': unable to write data\n", savePath.c_str());
-        std::filesystem::remove(savePath, std::error_code());
+        std::filesystem::remove(savePath);
         return;
     }
 

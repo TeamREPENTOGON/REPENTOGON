@@ -15,12 +15,13 @@ ffi.cdef[[
 ]]
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local error = error
+local math_min = math.min
 
 ffi.reentrant(repentogon.L_Ambush_SpawnBossrushWave)
 ffi.reentrant(repentogon.L_Ambush_SpawnWave)
 ffi.reentrant(repentogon.L_Ambush_StartChallenge)
-
-local room = nil
 
 Ambush = {
     GetCurrentWave = function()
@@ -36,19 +37,13 @@ Ambush = {
         local result = repentogon.L_Ambush_GetMaxChallengeWaves() return result
     end,
     GetNextWave = function()
-        if not room then
-            room = Game():GetRoom()
-        end
-        if ffi.getprivate(room, "RoomDescriptor").Data.Type ~= 11 then
+        if ffi.getprivate(Game():GetRoom(), "RoomDescriptor").Data.Type ~= 11 then
             error("Cannot get Ambush wave information outside of a (boss) challenge room", 2)
         end
         local result = repentogon.L_Ambush_GetNextWave() return result
     end,
     GetNextWaves = function()
-        if not room then
-            room = Game():GetRoom()
-        end
-        if ffi.getprivate(room, "RoomDescriptor").Data.Type ~= 11 then
+        if ffi.getprivate(Game():GetRoom(), "RoomDescriptor").Data.Type ~= 11 then
             error("Cannot get Ambush wave information outside of a (boss) challenge room", 2)
         end
         local max = repentogon.L_Ambush_GetRemainingWaves()
@@ -67,7 +62,7 @@ Ambush = {
     end,
     SetMaxBossrushWaves = function(waves)
         waves = ffichecks.checkinteger(1, waves)
-        waves = math.min(25, waves);
+        waves = math_min(25, waves);
         repentogon.L_Ambush_SetMaxBossrushWaves(waves)
     end,
     SetMaxChallengeWaves = function(waves)

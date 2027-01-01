@@ -2,11 +2,13 @@
 
 #include <deque>
 #include <map>
+#include <sstream>
 #include <variant>
 #include <vector>
 
 #include "libzhl.h"
 #include "IsaacRepentance.h"
+#include "Log.h"
 
 namespace LuaRender {
 	struct LuaImage {

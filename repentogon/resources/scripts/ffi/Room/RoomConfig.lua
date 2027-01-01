@@ -3,10 +3,17 @@ ffi.cdef [[
     struct RoomConfigRoom* L_RoomConfig_GetRandomRoom(unsigned int, bool, int, int, int, unsigned int, int, int, int, unsigned int, int, int);
     struct RoomConfigStage* L_RoomConfig_GetStage(int);
     int L_RoomConfig_GetNumStages();
+    bool L_RoomConfig_GetMinimapIcon(int, int, int, struct MinimapIcon*);
+    bool L_RoomConfig_SetMinimapIcon(int, int, int, const char*, int, const char*);
+    void L_RoomConfig_HideMinimapIcon(int, int, int);
 ]]
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
+local error = error
+local type = type
+local GetModId = _CBindings.GetModId
 
 local RoomConfigSetT = ffi.typeof("struct RoomConfigSet")
 
@@ -17,7 +24,7 @@ local STB_THE_VOID = 26
 local function CheckStageAndMode(stage, mode)
     stage = ffichecks.checkinteger(1, stage, 3)
     mode = ffichecks.checkinteger(2, mode, 3)
-    if stage < 0 or stage >= RoomConfig.GetNumStages() then
+    if stage < 0 or stage >= repentogon.L_RoomConfig_GetNumStages() then
         ffichecks.argerror(1, string.format("invalid stage %d", stage), 3)
     end
     if mode < -1 or mode > 1 then
@@ -36,7 +43,7 @@ RoomConfig = {
         seed = ffichecks.checkinteger(1, seed)
         reduceWeight = ffichecks.checkboolean(2, reduceWeight)
         stage = ffichecks.checkinteger(3, stage)
-        if stage < 0 or (stage >= STB_UNUSED1 and stage <= STB_ULTRA_GREED) or stage == STB_THE_VOID or stage >= RoomConfig.GetNumStages() then
+        if stage < 0 or (stage >= STB_UNUSED1 and stage <= STB_ULTRA_GREED) or stage == STB_THE_VOID or stage >= repentogon.L_RoomConfig_GetNumStages() then
             ffichecks.argerror(3, string.format("invalid stage %d", stage))
         end
         roomType = ffichecks.checkinteger(4, roomType)
@@ -80,7 +87,7 @@ RoomConfig = {
         end
         local stage, roomType, variant, mode = ...
         stage = ffichecks.checkinteger(1, stage)
-        local numStages = RoomConfig.GetNumStages()
+        local numStages = repentogon.L_RoomConfig_GetNumStages()
         if stage < 0 or stage >= numStages then
             ffichecks.argerror(1, string.format("StageID must be between 0 and %d (both inclusive), got %d", numStages-1, stage))
         end
@@ -100,7 +107,7 @@ RoomConfig = {
     end,
     GetStage = function(stage)
         stage = ffichecks.checkinteger(1, stage)
-        local numStages = RoomConfig.GetNumStages()
+        local numStages = repentogon.L_RoomConfig_GetNumStages()
         if stage < 0 or stage > numStages then
             ffichecks.argerror(1, string.format("StageID must be between 0 and %d (both inclusive), got %d", numStages-1, stage))
         end
@@ -110,5 +117,40 @@ RoomConfig = {
         stage, mode = CheckStageAndMode(stage, mode)
         filename = ffichecks.checkstring(3, filename)
         return RoomConfigSetT(nil, repentogon.L_RoomConfig_GetRoomSetID(stage, mode)):LoadStb(filename)
+    end,
+    GetMinimapIcon = function(roomType, subType, stage)
+        roomType = ffichecks.checkinteger(1, roomType)
+        local icon = ffi.new("struct MinimapIcon")
+        if repentogon.L_RoomConfig_GetMinimapIcon(roomType, ffichecks.optnumber(subType, -1), ffichecks.optnumber(stage, -1), icon) then
+            return icon
+        end
+    end,
+    SetMinimapIcon = function(roomType, subType, stage, anim, frame, mod)
+        roomType = ffichecks.checkinteger(1, roomType)
+        subType = ffichecks.checkinteger(2, subType)
+        stage = ffichecks.checkinteger(3, stage)
+        anim = ffichecks.checkstring(4, anim)
+        if anim == "" then
+            ffichecks.argerror(4, "Animation name must be non-empty")
+        end
+        frame = ffichecks.checkinteger(5, frame)
+        if frame < 0 then
+            ffichecks.argerror(5, "Invalid animation frame")
+        end
+        local modid = nil
+        if type(mod) == "table" then
+            modid = GetModId(mod)
+        elseif mod then
+            ffichecks.argerror(6, "Expected a Mod Reference table, got " .. type(mod))
+        end
+        if not repentogon.L_RoomConfig_SetMinimapIcon(roomType, subType, stage, anim, frame, modid) then
+            error("Failed to load icon\n", 2)
+        end
+    end,
+    HideMinimapIcon = function(roomType, subType, stage)
+        roomType = ffichecks.checkinteger(1, roomType)
+        subType = ffichecks.checkinteger(2, subType)
+        stage = ffichecks.checkinteger(3, stage)
+        repentogon.L_RoomConfig_HideMinimapIcon(roomType, subType, stage)
     end,
 }

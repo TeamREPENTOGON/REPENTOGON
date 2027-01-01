@@ -9,6 +9,7 @@ PosVelMT = {
 }
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 PosVelMT.__index = function(self, key)
     if key == "Position" then

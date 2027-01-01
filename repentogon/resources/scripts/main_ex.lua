@@ -10,6 +10,8 @@ local s_modules = {}
 
 local debug_getinfo = debug.getinfo
 
+math.randomseed(os.time() + os.clock())
+
 collectgarbage("setpause", 110)
 collectgarbage("setstepmul", 200)
 jit.opt.start('maxtrace=20000', 'maxmcode=32768')
@@ -18,6 +20,7 @@ local builtinIpairs = ipairs
 local string_find, string_gmatch, string_gsub, string_match = string.find, string.gmatch, string.gsub, string.match
 local table_move = table.move
 require("compat53.init")
+local loadChunk = load
 
 -- compat53's table.move doesn't properly follow 5.3.3 behavior, so mods written against 5.3.3 fail if the table position is negative.
 -- LuaJIT's builtin one works, but doesn't traverse metatables. Use compat53's for metatables, but LuaJIT's for everything else.
@@ -53,7 +56,10 @@ do
 		end
 		return pattern
 	end
-	string.find = function(s, pattern, ...) return string_find(s, fixPattern(pattern), ...) end
+	string.find = function(s, pattern, init, plain)
+		if plain then return string_find(s, pattern, init, true) end
+		return string_find(s, fixPattern(pattern), init)
+	end
 	string.gmatch = function(s, pattern) return string_gmatch(s, fixPattern(pattern)) end
 	string.gsub = function(s, pattern, ...) return string_gsub(s, fixPattern(pattern), ...) end
 	string.match = function(s, pattern, ...) return string_match(s, fixPattern(pattern), ...) end
@@ -95,6 +101,8 @@ end
 io = nil
 
 GetPtrHash = ffichecks.ptrhash(GetPtrHash)
+local metatypeclass = ffichecks.metatypeclass
+ffichecks = nil
 
 do
 	local _orig_getmetatable = getmetatable
@@ -105,11 +113,12 @@ do
 			if t == "userdata" or t == "cdata" then
 				local mt = _dgmt(obj)
 				if mt and (mt.__type ~= nil or mt.__class ~= nil) then
-					return mt
+					return metatypeclass[mt] or mt
 				end
 			end
 		end
-		return _orig_getmetatable(obj)
+		local mt = _orig_getmetatable(obj)
+		return metatypeclass[mt] or mt
 	end
 end
 
@@ -1318,7 +1327,7 @@ local function GetCallbackList(callbackID, param, extraParam)
 		local callback = callbackData.ALL[i]
 		if callback and not callback.Removed then
 			local callbackParam = callback.Param
-			if runAll or callbackParam == nil or callbackParam == -1 or rawequal(callbackParam, param) or (extraParam ~= nil and rawequal(callbackParam, extraParam)) then
+			if runAll or not callbackParam or callbackParam == -1 or rawequal(callbackParam, param) or (extraParam ~= nil and rawequal(callbackParam, extraParam)) then
 				listIndex = listIndex + 1
 				list[listIndex] = callback
 			end
@@ -2573,15 +2582,18 @@ rawset(Isaac, "RunAdditiveCallback", _RunAdditiveCallback)
 rawset(Isaac, "RunEntityTakeDmgCallback", _RunEntityTakeDmgCallback)
 rawset(Isaac, "RunTriggerPlayerDeathCallback", _RunTriggerPlayerDeathCallback)
 
-local function RunPreGenerateDungeonCallback(callbackID, param, dungeonGenerator, rng, dungeonType)
-	for callback in GetCallbackIterator(callbackID, param) do
-		local success = RunCallbackInternal(callbackID, callback, dungeonGenerator, rng, dungeonType)
+local function RunPreGenerateDungeonCallback(callbackID, callbackList, dungeonGenerator, rng, dungeonType)
+	for i = 1, #callbackList do
+		local callback = callbackList[i]
+		if not callback.Removed then
+			local success = RunCallbackInternal(callbackID, callback, dungeonGenerator, rng, dungeonType)
 
-		if success and dungeonGenerator:Validate() then
-			return true
+			if success and dungeonGenerator:Validate() then
+				return true
+			end
+
+			dungeonGenerator:Reset()
 		end
-
-		dungeonGenerator:Reset()
 	end
 end
 
@@ -2948,12 +2960,13 @@ local GeneratedCallbackRunLogic = {
 }
 
 local Runners = {}
+local math_max, table_concat, string_format, tostring = math.max, table.concat, string.format, tostring
 
 local function BuildRunner(callbackID, list, numArgs, template)
-	local n = template.fixedArgs or math.max(numArgs, template.minArgs or 0)
+	local n = template.fixedArgs or math_max(numArgs, template.minArgs or 0)
 	local args = {}
 	for i = 1, n do args[i] = "a" .. i end
-	args = table.concat(args, ", ")
+	args = table_concat(args, ", ")
 	local passArgs = n > 0 and (", " .. args) or ""
 
 	local src = {
@@ -2963,7 +2976,7 @@ local function BuildRunner(callbackID, list, numArgs, template)
 	}
 
 	for i = 1, #list do
-		src[#src + 1] = string.format([[
+		src[#src + 1] = string_format([[
 	cb = C[%d]
 	if not cb.Removed then
 		ok, r = xpcall(cb.Function, handler, cb.Mod%s)
@@ -2983,7 +2996,7 @@ local function BuildRunner(callbackID, list, numArgs, template)
 	src[#src + 1] = "end\n"
 
 	
-	local chunk = load(table.concat(src), "=[RunCallback " .. tostring(callbackIDToName[callbackID] or callbackID) .. "]")
+	local chunk = loadChunk(table_concat(src), "=[RunCallback " .. tostring(callbackIDToName[callbackID] or callbackID) .. "]", "t")
 	return chunk and chunk(xpcall, callbackErrorHandler, logError, typeCheckCallback, type, list, callbackID,
 		GetMetatableType, IsValidMultiShotParams, preStatusApplyReturnTableTypes) or false
 end
@@ -3142,14 +3155,29 @@ ImGui.ImGuiToWorld = function (imgui_pos)
 end
 
 if not _LUADEBUG then
+	local loadedModules = debug.getregistry()._LOADED
+
 	debug = nil
 	package = nil
+	load = nil
+	loadstring = nil
+	jit.attach = nil
 	os = {
 		date = os.date,
 		time = os.time,
 		clock = os.clock,
 		difftime = os.difftime
 	}
+
+	local safeLibraries = { _G = true, coroutine = true, table = true, string = true, math = true, utf8 = true, bit = true }
+	for name, module in pairs(loadedModules) do
+		if name == "os" then
+			loadedModules[name] = os
+		elseif not safeLibraries[name] and module ~= true then
+			local internal = type(name) == "string" and (string_find(name, "^ffi%.") or string_find(name, "^compat53"))
+			loadedModules[name] = internal and true or nil
+		end
+	end
 end
 
 --Object Cache stuff

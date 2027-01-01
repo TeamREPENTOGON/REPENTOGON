@@ -6,7 +6,7 @@ local ENTITY_FIELDS = [[
     private uint32_t Type : 0x28;
     private uint32_t Variant : 0x2c;
     uint32_t SubType : 0x30;
-    uint32_t SpawnerType : 0x34;
+    int SpawnerType : 0x34;
     uint32_t SpawnerVariant : 0x38;
     private struct Vector SpriteOffset : 0xdc;
     private struct Vector SpriteScale : 0xe4;
@@ -124,13 +124,13 @@ ffi.cdef [[
     void L_Entity_AddIce(void*, struct EntityRef*, int);
     void L_Entity_AddKnockback(void*, struct EntityRef*, struct Vector*, int, bool);
     void L_Entity_AddBurn(void*, struct EntityRef*, int, float, bool);
-    void L_Entity_AddCharmed(void*, struct EntityRef*, int, bool);
+    void L_Entity_AddCharmed(void*, struct EntityRef*, int, bool, bool);
     void L_Entity_AddConfusion(void*, struct EntityRef*, int, bool);
     void L_Entity_AddFear(void*, struct EntityRef*, int, bool);
     void L_Entity_AddFreeze(void*, struct EntityRef*, int, bool);
     void L_Entity_AddMidasFreeze(void*, struct EntityRef*, int, bool);
     void L_Entity_AddPoison(void*, struct EntityRef*, int, float, bool);
-    void L_Entity_AddShrink(void*, struct EntityRef*, int, bool);
+    void L_Entity_AddShrink(void*, struct EntityRef*, int, bool, bool);
     void L_Entity_AddSlowing(void*, struct EntityRef*, int, float, struct Color*, bool);
     unsigned int L_Entity_ComputeStatusEffectDuration(void*, int, struct EntityRef*);
     bool L_Entity_IgnoreEffectFromFriendly(void*, struct EntityRef*);
@@ -168,6 +168,13 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local getprivate = ffi.getprivate
+local SelfError = ffichecks.selferror
+local pcall = pcall
+local error = error
+local type = type
+local math_max = math.max
 local GetModId = _CBindings.GetModId
 
 ffi.reentrant(repentogon.L_Entity_Update)
@@ -205,8 +212,10 @@ ffi.reentrant(repentogon.L_Entity_TeleportToRandomPosition)
 ffi.reentrant(repentogon.L_Entity_TryThrow)
 
 local EntityToPointer = ffichecks.entitytopointer
+local PointerToEntity = ffichecks.pointertoentity
+local PointerToPlayer = ffichecks.pointertoplayer
+local PointerToNPC = ffichecks.pointertonpc
 local uintptrType = ffi.typeof("uintptr_t")
-local entityType = ffi.typeof("struct Entity*")
 local projectileType
 
 -- 64 bit values are numbers while they are exact, and int64_t after that
@@ -225,24 +234,42 @@ local function CopyStruct(ctype, reference)
     return copy
 end
 
-local function Getter(field)
-    return function(self)
-        local result = ffi.getprivate(self, field) return result
+local function CheckSelf(self)
+    if not pcall(getprivate, self, "AccumulatedDamage") then
+        SelfError("Entity", self)
     end
+    return self
 end
 
-local function VectorGetter(field)
-    return function(self)
-        local vector = ffi.getprivate(self, field)
-        return Vector(vector.X, vector.Y)
+local GetField = ffichecks.fieldgetter("Entity")
+
+local function GettersFor(name)
+    local function Getter(field)
+        return function(self)
+            local ok, result = pcall(getprivate, self, field)
+            if not ok then
+                SelfError(name, self)
+            end
+            return result
+        end
     end
+
+    local function VectorGetter(field)
+        return function(self)
+            local ok, vector = pcall(getprivate, self, field)
+            if not ok then
+                SelfError(name, self)
+            end
+            return Vector(vector.X, vector.Y)
+        end
+    end
+
+    return Getter, VectorGetter
 end
 
-local function VectorReferenceGetter(field)
-    return function(self)
-        local result = ffi.getprivate(self, field) return result
-    end
-end
+local Getter, VectorGetter = GettersFor("Entity")
+local VectorReferenceGetter = Getter
+local EntityGetter = Getter
 
 local function VectorSetter(field)
     return function(self, value)
@@ -272,12 +299,6 @@ local function BooleanSetter(field)
     end
 end
 
-local function EntityGetter(field)
-    return function(self)
-        local result = ffi.getprivate(self, field) return result
-    end
-end
-
 local getters = {
     Type = Getter("Type"),
     Variant = Getter("Variant"),
@@ -286,7 +307,7 @@ local getters = {
     InitSeed = Getter("InitSeed"),
     DropSeed = Getter("DropSeed"),
     FrameCount = function(self)
-        local result = repentogon.L_Entity_GetFrameCount(self) return result
+        local result = repentogon.L_Entity_GetFrameCount(CheckSelf(self)) return result
     end,
     Position = VectorGetter("Position"),
     Velocity = VectorGetter("Velocity"),
@@ -296,7 +317,7 @@ local getters = {
     SpriteScale = VectorReferenceGetter("SpriteScale"),
     TargetPosition = VectorReferenceGetter("TargetPosition"),
     Color = function(self)
-        return CopyStruct("struct Color", ffi.getprivate(self, "Color"))
+        return CopyStruct("struct Color", GetField(self, "Color"))
     end,
     SplatColor = Getter("SplatColor"),
     Visible = Getter("Visible"),
@@ -312,7 +333,7 @@ local getters = {
 local setters = {
     Variant = function(self, value)
         value = ffichecks.checkinteger(1, value)
-        repentogon.L_Entity_SetVariant(self, value)
+        repentogon.L_Entity_SetVariant(CheckSelf(self), value)
     end,
     Position = VectorSetter("Position"),
     Velocity = VectorSetter("Velocity"),
@@ -323,7 +344,7 @@ local setters = {
     TargetPosition = VectorSetter("TargetPosition"),
     Color = function(self, value)
         ffichecks.checkcdata(1, value, "Color")
-        repentogon.L_Entity_SetColor(self, value, -1, 255, false, true)
+        repentogon.L_Entity_SetColor(CheckSelf(self), value, -1, 255, false, true)
     end,
     SplatColor = function(self, value)
         ffichecks.checkcdata(1, value, "Color")
@@ -337,23 +358,23 @@ local setters = {
     end,
     Size = function(self, value)
         value = ffichecks.checknumber(1, value)
-        repentogon.L_Entity_SetSizeKeepingMulti(self, value)
+        repentogon.L_Entity_SetSizeKeepingMulti(CheckSelf(self), value)
     end,
     CollisionDamage = function(self, value)
         value = ffichecks.checknumber(1, value)
-        repentogon.L_Entity_SetCollisionDamage(self, value)
+        repentogon.L_Entity_SetCollisionDamage(CheckSelf(self), value)
     end,
     Parent = function(self, value)
-        repentogon.L_Entity_SetParent(self, EntityToPointer(value))
+        repentogon.L_Entity_SetParent(CheckSelf(self), EntityToPointer(value))
     end,
     Child = function(self, value)
-        repentogon.L_Entity_SetChild(self, EntityToPointer(value))
+        repentogon.L_Entity_SetChild(CheckSelf(self), EntityToPointer(value))
     end,
     Target = function(self, value)
-        repentogon.L_Entity_SetTarget(self, EntityToPointer(value))
+        repentogon.L_Entity_SetTarget(CheckSelf(self), EntityToPointer(value))
     end,
     SpawnerEntity = function(self, value)
-        repentogon.L_Entity_SetSpawnerEntity(self, EntityToPointer(value))
+        repentogon.L_Entity_SetSpawnerEntity(CheckSelf(self), EntityToPointer(value))
     end,
 }
 
@@ -404,7 +425,7 @@ local function DurationEffect(export)
     return function(self, source, duration)
         ffichecks.checkcdata(1, source, "EntityRef")
         duration = ffichecks.checkinteger(2, duration)
-        export(self, source, duration)
+        export(CheckSelf(self), source, duration)
     end
 end
 
@@ -412,7 +433,15 @@ local function BossEffect(export, bossDefault)
     return function(self, source, duration, ignoreBosses)
         ffichecks.checkcdata(1, source, "EntityRef")
         duration = ffichecks.checkinteger(2, duration)
-        export(self, source, duration, ffichecks.optboolean(ignoreBosses, bossDefault))
+        export(CheckSelf(self), source, duration, ffichecks.optboolean(ignoreBosses, bossDefault))
+    end
+end
+
+local function TwoBoolEffect(export)
+    return function(self, source, duration, ignoreBosses, extra)
+        ffichecks.checkcdata(1, source, "EntityRef")
+        duration = ffichecks.checkinteger(2, duration)
+        export(CheckSelf(self), source, duration, ffichecks.optboolean(ignoreBosses, false), ffichecks.optboolean(extra, false))
     end
 end
 
@@ -421,19 +450,19 @@ local function DamageEffect(export, bossDefault)
         ffichecks.checkcdata(1, source, "EntityRef")
         duration = ffichecks.checkinteger(2, duration)
         damage = ffichecks.checknumber(3, damage)
-        export(self, source, duration, damage, ffichecks.optboolean(ignoreBosses, bossDefault))
+        export(CheckSelf(self), source, duration, damage, ffichecks.optboolean(ignoreBosses, bossDefault))
     end
 end
 
 local function VoidMethod(export)
     return function(self)
-        export(self)
+        export(CheckSelf(self))
     end
 end
 
 local function BoolMethod(export)
     return function(self)
-        return export(self)
+        return export(CheckSelf(self))
     end
 end
 
@@ -441,7 +470,7 @@ local function EntityResult(pointer)
     if pointer == nil then
         return nil
     end
-    return ffichecks.pointertoentity(pointer)
+    return PointerToEntity(pointer)
 end
 
 local TYPE_PLAYER = 1
@@ -457,7 +486,7 @@ local TYPE_EFFECT = 1000
 local classTypes = {}
 
 local function ToClass(self, wantedType)
-    if ffi.getprivate(self, "Type") ~= wantedType then
+    if ffi.getprivate(CheckSelf(self), "Type") ~= wantedType then
         return nil
     end
     local result = ffi.cast(classTypes[wantedType], self) return result
@@ -481,11 +510,11 @@ Methods {
     AddBleeding = DurationEffect(repentogon.L_Entity_AddBleeding),
     AddBrimstoneMark = DurationEffect(repentogon.L_Entity_AddBrimstoneMark),
     AddBurn = DamageEffect(repentogon.L_Entity_AddBurn, false),
-    AddCharmed = BossEffect(repentogon.L_Entity_AddCharmed, false),
+    AddCharmed = TwoBoolEffect(repentogon.L_Entity_AddCharmed),
     AddConfusion = BossEffect(repentogon.L_Entity_AddConfusion, false),
     AddEntityFlags = function(self, flags)
         flags = ffichecks.checkinteger64(1, flags)
-        ffi.setprivate(self, "EntityFlags", ffi.getprivate(self, "EntityFlags") | flags)
+        ffi.setprivate(self, "EntityFlags", GetField(self, "EntityFlags") | flags)
     end,
     AddFear = BossEffect(repentogon.L_Entity_AddFear, false),
     AddFreeze = BossEffect(repentogon.L_Entity_AddFreeze, false),
@@ -505,22 +534,22 @@ Methods {
         ffichecks.checkcdata(2, pushDirection, "Vector")
         duration = ffichecks.checkinteger(3, duration)
         takeImpactDamage = ffichecks.checkboolean(4, takeImpactDamage)
-        repentogon.L_Entity_AddKnockback(self, source, pushDirection, duration, takeImpactDamage)
+        repentogon.L_Entity_AddKnockback(CheckSelf(self), source, pushDirection, duration, takeImpactDamage)
     end,
     AddMagnetized = DurationEffect(repentogon.L_Entity_AddMagnetized),
     AddMidasFreeze = BossEffect(repentogon.L_Entity_AddMidasFreeze, false),
-    AddPoison = DamageEffect(repentogon.L_Entity_AddPoison, true),
-    AddShrink = BossEffect(repentogon.L_Entity_AddShrink, true),
+    AddPoison = DamageEffect(repentogon.L_Entity_AddPoison, false),
+    AddShrink = TwoBoolEffect(repentogon.L_Entity_AddShrink),
     AddSlowing = function(self, source, duration, amount, color, ignoreBosses)
         ffichecks.checkcdata(1, source, "EntityRef")
         duration = ffichecks.checkinteger(2, duration)
         amount = ffichecks.checknumber(3, amount)
         ffichecks.checkcdata(4, color, "Color")
-        repentogon.L_Entity_AddSlowing(self, source, duration, amount, color, ffichecks.optboolean(ignoreBosses, false))
+        repentogon.L_Entity_AddSlowing(CheckSelf(self), source, duration, amount, color, ffichecks.optboolean(ignoreBosses, false))
     end,
     AddVelocity = function(self, velocity, ignoreTimeScale)
         ffichecks.checkcdata(1, velocity, "Vector")
-        repentogon.L_Entity_AddVelocity(self, velocity, not not ignoreTimeScale)
+        repentogon.L_Entity_AddVelocity(CheckSelf(self), velocity, not not ignoreTimeScale)
     end,
     AddWeakness = DurationEffect(repentogon.L_Entity_AddWeakness),
     BloodExplode = VoidMethod(repentogon.L_Entity_BloodExplode),
@@ -528,39 +557,39 @@ Methods {
     CanShutDoors = BoolMethod(repentogon.L_Entity_CanShutDoors),
     ClearEntityFlags = function(self, flags)
         flags = ffichecks.checkinteger64(1, flags)
-        ffi.setprivate(self, "EntityFlags", ffi.getprivate(self, "EntityFlags") & ~ffi.cast("uint64_t", flags))
+        ffi.setprivate(self, "EntityFlags", GetField(self, "EntityFlags") & ~ffi.cast("uint64_t", flags))
     end,
     CollidesWithGrid = Getter("CollidesWithGrid"),
     ComputeStatusEffectDuration = function(self, initial, source)
         initial = ffichecks.checkinteger(1, initial)
         ffichecks.checkcdata(2, source, "EntityRef")
-        local result = repentogon.L_Entity_ComputeStatusEffectDuration(self, initial, source) return result
+        local result = repentogon.L_Entity_ComputeStatusEffectDuration(CheckSelf(self), initial, source) return result
     end,
     CopyStatusEffects = function(self, other, overwrite)
-        repentogon.L_Entity_CopyStatusEffects(self, EntityToPointer(other), ffichecks.optboolean(overwrite, false))
+        repentogon.L_Entity_CopyStatusEffects(CheckSelf(self), EntityToPointer(other), ffichecks.optboolean(overwrite, false))
     end,
     Die = function(self)
-        ffi.setprivate(self, "Dead", true)
+        ffi.setprivate(CheckSelf(self), "Dead", true)
     end,
     Exists = Getter("Exists"),
     ForceCollide = function(self, collider, low)
         low = ffichecks.checkboolean(2, low)
-        local result = repentogon.L_Entity_ForceCollide(self, EntityToPointer(collider), low) return result
+        local result = repentogon.L_Entity_ForceCollide(CheckSelf(self), ffichecks.checkentity(1, collider), low) return result
     end,
     GetBossID = function(self)
-        local result = repentogon.L_Entity_GetBossID(self) return result
+        local result = repentogon.L_Entity_GetBossID(CheckSelf(self)) return result
     end,
     GetCollisionCapsule = function(self, offset)
         ffichecks.checkcdata(1, offset, "Vector", true)
         local capsule = Capsule()
-        repentogon.L_Entity_GetCollisionCapsule(self, offset or Vector(0, 0), capsule)
+        repentogon.L_Entity_GetCollisionCapsule(CheckSelf(self), offset or Vector(0, 0), capsule)
         return capsule
     end,
     GetColor = Getter("SpriteColor"),
     GetColorParams = function(self)
         local result = {}
-        for i = 0, repentogon.L_Entity_GetColorParamsCount(self) - 1 do
-            result[i + 1] = CopyStruct("struct ColorParams", repentogon.L_Entity_GetColorParam(self, i))
+        for i = 0, repentogon.L_Entity_GetColorParamsCount(CheckSelf(self)) - 1 do
+            result[i + 1] = CopyStruct("struct ColorParams", repentogon.L_Entity_GetColorParam(CheckSelf(self), i))
         end
         return result
     end,
@@ -570,19 +599,19 @@ Methods {
     end,
     GetDebugShape = function(self, unk)
         unk = ffichecks.checkboolean(1, unk)
-        local result = repentogon.L_Entity_GetDebugShape(self, unk) return result
+        local result = repentogon.L_Entity_GetDebugShape(CheckSelf(self), unk) return result
     end,
     GetDropRNG = function(self)
-        local result = repentogon.L_Entity_GetDropRNG(self) return result
+        local result = repentogon.L_Entity_GetDropRNG(CheckSelf(self)) return result
     end,
     GetEntityConfigEntity = function(self)
-        local result = repentogon.L_Entity_GetEntityConfigEntity(self) return result
+        local result = repentogon.L_Entity_GetEntityConfigEntity(CheckSelf(self)) return result
     end,
     GetEntityFlags = function(self)
-        return Flags64(ffi.getprivate(self, "EntityFlags"))
+        return Flags64(GetField(self, "EntityFlags"))
     end,
     GetHitListIndex = function(self)
-        local result = repentogon.L_Entity_GetHitListIndex(self) return result
+        local result = repentogon.L_Entity_GetHitListIndex(CheckSelf(self)) return result
     end,
     GetLastChild = function(self)
         local entity = self
@@ -599,49 +628,49 @@ Methods {
         return entity
     end,
     GetMinecart = function(self)
-        local minecart = repentogon.L_Entity_GetMinecart(self)
+        local minecart = repentogon.L_Entity_GetMinecart(CheckSelf(self))
         if minecart == nil then
             return nil
         end
         if repentogon.L_Entity_ToNPC(minecart) ~= nil then
-            return ffichecks.pointertonpc(minecart)
+            return PointerToNPC(minecart)
         end
-        return ffichecks.pointertoentity(minecart)
+        return PointerToEntity(minecart)
     end,
     GetNullCapsule = function(self, nullLayerName)
         nullLayerName = ffichecks.checkstring(1, nullLayerName)
         local capsule = Capsule()
-        repentogon.L_Entity_GetNullCapsule(self, nullLayerName, capsule)
+        repentogon.L_Entity_GetNullCapsule(CheckSelf(self), nullLayerName, capsule)
         return capsule
     end,
     GetNullOffset = function(self, nullLayerName)
         nullLayerName = ffichecks.checkstring(1, nullLayerName)
         local offset = Vector(0, 0)
-        repentogon.L_Entity_GetNullOffset(self, nullLayerName, offset)
+        repentogon.L_Entity_GetNullOffset(CheckSelf(self), nullLayerName, offset)
         return offset
     end,
     GetPosVel = function(self)
         local result = ffi.new("struct PosVel")
-        ffi.setprivate(result, "Position", ffi.getprivate(self, "Position"))
-        ffi.setprivate(result, "Velocity", ffi.getprivate(self, "Velocity"))
+        ffi.setprivate(result, "Position", GetField(self, "Position"))
+        ffi.setprivate(result, "Velocity", GetField(self, "Velocity"))
         return result
     end,
     GetPredictedTargetPosition = function(self, target, delay)
         delay = ffichecks.checknumber(2, delay)
         local result = Vector(0, 0)
-        repentogon.L_Entity_GetPredictedTargetPosition(self, EntityToPointer(target), delay, result)
+        repentogon.L_Entity_GetPredictedTargetPosition(CheckSelf(self), ffichecks.checkentity(1, target), delay, result)
         return result
     end,
     GetKnockbackDirection = function(self)
-        local direction = ffi.getprivate(self, "KnockbackDirection")
+        local direction = GetField(self, "KnockbackDirection")
         return Vector(direction.X, direction.Y)
     end,
     GetSprite = function(self)
-        local result = repentogon.L_Entity_GetSprite(self) return result
+        local result = repentogon.L_Entity_GetSprite(CheckSelf(self)) return result
     end,
     GetType = Getter("Type"),
     GetWaterClipFlags = function(self)
-        local result = repentogon.L_Entity_GetWaterClipFlags(self) return result
+        local result = repentogon.L_Entity_GetWaterClipFlags(CheckSelf(self)) return result
     end,
     GiveMinecart = function(self, ...)
         local count = select("#", ...)
@@ -651,27 +680,27 @@ Methods {
         local position, velocity = ...
         ffichecks.checkcdata(1, position, "Vector")
         ffichecks.checkcdata(2, velocity, "Vector")
-        return ffichecks.pointertonpc(repentogon.L_Entity_GiveMinecart(self, position, velocity))
+        return PointerToNPC(repentogon.L_Entity_GiveMinecart(CheckSelf(self), position, velocity))
     end,
     HasCommonParentWithEntity = function(self, other)
-        local result = repentogon.L_Entity_HasCommonParentWithEntity(self, EntityToPointer(other)) return result
+        local result = repentogon.L_Entity_HasCommonParentWithEntity(CheckSelf(self), EntityToPointer(other)) return result
     end,
     HasEntityFlags = function(self, flags)
         flags = ffichecks.checkinteger64(1, flags)
-        return (ffi.getprivate(self, "EntityFlags") & ffi.cast("uint64_t", flags)) ~= 0
+        return (GetField(self, "EntityFlags") & ffi.cast("uint64_t", flags)) ~= 0
     end,
     HasFullHealth = function(self)
         return self.HitPoints >= self.MaxHitPoints
     end,
     HasMortalDamage = function(self)
-        return ffi.getprivate(self, "AccumulatedDamage") >= self.HitPoints
+        return GetField(self, "AccumulatedDamage") >= self.HitPoints
     end,
     IgnoreEffectFromFriendly = function(self, source)
         ffichecks.checkcdata(1, source, "EntityRef")
-        local result = repentogon.L_Entity_IgnoreEffectFromFriendly(self, source) return result
+        local result = repentogon.L_Entity_IgnoreEffectFromFriendly(CheckSelf(self), source) return result
     end,
     IsActiveEnemy = function(self, includeDead)
-        local result = repentogon.L_Entity_IsActiveEnemy(self, ffichecks.optboolean(includeDead, false)) return result
+        local result = repentogon.L_Entity_IsActiveEnemy(CheckSelf(self), ffichecks.optboolean(includeDead, false)) return result
     end,
     IsBoss = BoolMethod(repentogon.L_Entity_IsBoss),
     IsDead = Getter("Dead"),
@@ -680,27 +709,27 @@ Methods {
     IsFrame = function(self, frame, offset)
         frame = ffichecks.checkinteger(1, frame)
         offset = ffichecks.checkinteger(2, offset)
-        local result = repentogon.L_Entity_IsFrame(self, frame, offset) return result
+        local result = repentogon.L_Entity_IsFrame(CheckSelf(self), frame, offset) return result
     end,
     IsInvincible = Getter("Invincible"),
     IsVisible = Getter("Visible"),
     IsVulnerableEnemy = function(self, source)
-        local result = repentogon.L_Entity_IsVulnerableEnemy(self, EntityToPointer(source)) return result
+        local result = repentogon.L_Entity_IsVulnerableEnemy(CheckSelf(self), EntityToPointer(source)) return result
     end,
     Kill = VoidMethod(repentogon.L_Entity_Kill),
     KillWithSource = function(self, source)
         ffichecks.checkcdata(1, source, "EntityRef")
-        repentogon.L_Entity_KillWithSource(self, source)
+        repentogon.L_Entity_KillWithSource(CheckSelf(self), source)
     end,
     MakeBloodPoof = function(self, position, color, scale)
         ffichecks.checkcdata(1, position, "Vector", true)
         ffichecks.checkcdata(2, color, "Color", true)
-        return EffectResult(repentogon.L_Entity_MakeBloodPoof(self, position, color, ffichecks.optnumber(scale, 1.0)))
+        return EffectResult(repentogon.L_Entity_MakeBloodPoof(CheckSelf(self), position, color, ffichecks.optnumber(scale, 1.0)))
     end,
     MakeGroundPoof = function(self, position, color, scale)
         ffichecks.checkcdata(1, position, "Vector", true)
         ffichecks.checkcdata(2, color, "Color", true)
-        return EffectResult(repentogon.L_Entity_MakeGroundPoof(self, position, color, ffichecks.optnumber(scale, 1.0)))
+        return EffectResult(repentogon.L_Entity_MakeGroundPoof(CheckSelf(self), position, color, ffichecks.optnumber(scale, 1.0)))
     end,
     MultiplyFriction = function(self, value)
         value = ffichecks.checknumber(1, value)
@@ -711,11 +740,11 @@ Methods {
     RemoveStatusEffects = VoidMethod(repentogon.L_Entity_RemoveStatusEffects),
     Render = function(self, offset)
         ffichecks.checkcdata(1, offset, "Vector")
-        repentogon.L_Entity_Render(self, offset)
+        repentogon.L_Entity_Render(CheckSelf(self), offset)
     end,
     RenderShadowLayer = function(self, offset)
         ffichecks.checkcdata(1, offset, "Vector")
-        local result = repentogon.L_Entity_RenderShadowLayer(self, offset) return result
+        local result = repentogon.L_Entity_RenderShadowLayer(CheckSelf(self), offset) return result
     end,
     ResetWaterClipFlags = VoidMethod(repentogon.L_Entity_ResetWaterClipFlags),
     SetColor = function(self, color, duration, priority, fadeout, share)
@@ -724,17 +753,20 @@ Methods {
         priority = ffichecks.checkinteger(3, priority)
         fadeout = ffichecks.checkboolean(4, fadeout)
         share = ffichecks.checkboolean(5, share)
-        repentogon.L_Entity_SetColor(self, color, duration, priority, fadeout, share)
+        repentogon.L_Entity_SetColor(CheckSelf(self), color, duration, priority, fadeout, share)
     end,
     SetColorParams = function(self, params)
         ffichecks.checktable(1, params)
         local count = #params
-        local list = ffi.new("struct ColorParams[?]", math.max(count, 1))
+        if not (count >= 0) then
+            count = 0
+        end
+        local list = ffi.new("struct ColorParams[?]", math_max(count, 1))
         for i = 1, count do
             ffichecks.checkcdata(1, params[i], "ColorParams")
             list[i - 1] = params[i]
         end
-        repentogon.L_Entity_SetColorParams(self, list, count)
+        repentogon.L_Entity_SetColorParams(CheckSelf(self), list, count)
     end,
     SetDamageCountdown = function(self, countdown)
         countdown = ffichecks.checkinteger(1, countdown)
@@ -757,21 +789,21 @@ Methods {
         size = ffichecks.checknumber(1, size)
         ffichecks.checkcdata(2, sizeMulti, "Vector")
         numGridCollisionPoints = ffichecks.checkinteger(3, numGridCollisionPoints)
-        repentogon.L_Entity_SetSize(self, size, sizeMulti, numGridCollisionPoints)
+        repentogon.L_Entity_SetSize(CheckSelf(self), size, sizeMulti, numGridCollisionPoints)
     end,
     SetSpriteFrame = function(self, animation, frame)
         animation = ffichecks.checkstring(1, animation)
         frame = ffichecks.checkinteger(2, frame)
-        repentogon.L_Entity_GetSprite(self):SetFrame(animation, frame)
+        repentogon.L_Entity_GetSprite(CheckSelf(self)):SetFrame(animation, frame)
     end,
     SetSpriteOverlayFrame = function(self, animation, frame)
         animation = ffichecks.checkstring(1, animation)
         frame = ffichecks.checkinteger(2, frame)
-        repentogon.L_Entity_GetSprite(self):SetOverlayFrame(animation, frame)
+        repentogon.L_Entity_GetSprite(CheckSelf(self)):SetOverlayFrame(animation, frame)
     end,
     SetWaterClipFlags = function(self, flags)
         flags = ffichecks.checkinteger(1, flags)
-        repentogon.L_Entity_SetWaterClipFlags(self, flags)
+        repentogon.L_Entity_SetWaterClipFlags(CheckSelf(self), flags)
     end,
     SpawnBloodEffect = function(self, subtype, position, offset, color, velocity)
         subtype = ffichecks.optnumber(subtype, 0)
@@ -779,7 +811,7 @@ Methods {
         ffichecks.checkcdata(3, offset, "Vector", true)
         ffichecks.checkcdata(4, color, "Color", true)
         ffichecks.checkcdata(5, velocity, "Vector", true)
-        return EffectResult(repentogon.L_Entity_SpawnBloodEffect(self, subtype, position, offset, color, velocity))
+        return EffectResult(repentogon.L_Entity_SpawnBloodEffect(CheckSelf(self), subtype, position, offset, color, velocity))
     end,
     SpawnWaterImpactEffects = function(self, position, velocity, scale)
         ffichecks.checkcdata(1, position, "Vector")
@@ -792,7 +824,7 @@ Methods {
         flags = ffichecks.checkinteger64(2, flags)
         ffichecks.checkcdata(3, source, "EntityRef")
         damageCountdown = ffichecks.checkinteger(4, damageCountdown)
-        local result = repentogon.L_Entity_TakeDamage(self, damage, flags, source, damageCountdown) return result
+        local result = repentogon.L_Entity_TakeDamage(CheckSelf(self), damage, flags, source, damageCountdown) return result
     end,
     TeleportToRandomPosition = VoidMethod(repentogon.L_Entity_TeleportToRandomPosition),
     ToBomb = function(self)
@@ -811,7 +843,7 @@ Methods {
         return ToClass(self, TYPE_LASER)
     end,
     ToNPC = function(self)
-        local entityType = ffi.getprivate(self, "Type")
+        local entityType = ffi.getprivate(CheckSelf(self), "Type")
         if entityType < 10 or entityType == TYPE_EFFECT then
             return nil
         end
@@ -819,20 +851,20 @@ Methods {
         if npc == nil then
             return nil
         end
-        return ffichecks.pointertonpc(npc)
+        return PointerToNPC(npc)
     end,
     ToPickup = function(self)
         return ToClass(self, TYPE_PICKUP)
     end,
     ToPlayer = function(self)
-        local player = repentogon.L_Entity_ToPlayer(self)
+        local player = repentogon.L_Entity_ToPlayer(CheckSelf(self))
         if player == nil then
             return nil
         end
-        return ffichecks.pointertoplayer(player)
+        return PointerToPlayer(player)
     end,
     ToProjectile = function(self)
-        local projectile = repentogon.L_Entity_ToProjectile(self)
+        local projectile = repentogon.L_Entity_ToProjectile(CheckSelf(self))
         if projectile == nil then
             return nil
         end
@@ -848,19 +880,19 @@ Methods {
         ffichecks.checkcdata(1, source, "EntityRef")
         ffichecks.checkcdata(2, direction, "Vector")
         force = ffichecks.checknumber(3, force)
-        local result = repentogon.L_Entity_TryThrow(self, source, direction, force) return result
+        local result = repentogon.L_Entity_TryThrow(CheckSelf(self), source, direction, force) return result
     end,
     Update = VoidMethod(repentogon.L_Entity_Update),
 
     GetMinimapIcon = function(self)
         local icon = ffi.new("struct MinimapIcon")
-        if repentogon.L_Entity_GetMinimapIcon(self, icon) then
+        if repentogon.L_Entity_GetMinimapIcon(CheckSelf(self), icon) then
             return icon
         end
     end,
     GetMinimapIconOverride = function(self)
         local icon = ffi.new("struct MinimapIcon")
-        if repentogon.L_Entity_GetMinimapIconOverride(self, icon) then
+        if repentogon.L_Entity_GetMinimapIconOverride(CheckSelf(self), icon) then
             return icon
         end
     end,
@@ -881,15 +913,15 @@ Methods {
         elseif mod then
             ffichecks.argerror(5, "Expected a Mod Reference table, got " .. type(mod))
         end
-        if not repentogon.L_Entity_SetMinimapIconOverride(self, group, priority, anim, frame, modid) then
+        if not repentogon.L_Entity_SetMinimapIconOverride(CheckSelf(self), group, priority, anim, frame, modid) then
             error("Failed to load icon\n", 2)
         end
     end,
     ClearMinimapIconOverride = function(self)
-        repentogon.L_Entity_ClearMinimapIconOverride(self)
+        repentogon.L_Entity_ClearMinimapIconOverride(CheckSelf(self))
     end,
     HideMinimapIcon = function(self)
-        repentogon.L_Entity_HideMinimapIcon(self)
+        repentogon.L_Entity_HideMinimapIcon(CheckSelf(self))
     end,
 }
 
@@ -924,7 +956,7 @@ local function FireSplitTear(self, position, velocity, damageMultiplier, sizeMul
         end
     end
 
-    local tear = repentogon.L_Entity_FireSplitTear(self, position, velocity, damageMultiplier, sizeMultiplier, variant, splitTypeId, splitTypeName)
+    local tear = repentogon.L_Entity_FireSplitTear(CheckSelf(self), position, velocity, damageMultiplier, sizeMultiplier, variant, splitTypeId, splitTypeName)
     if tear == nil then
         return nil
     end
@@ -932,6 +964,7 @@ local function FireSplitTear(self, position, velocity, damageMultiplier, sizeMul
 end
 
 Entity.Helpers = {
+    CheckSelf = CheckSelf,
     FireSplitTear = FireSplitTear,
     Flags64 = Flags64,
     CopyStruct = CopyStruct,
@@ -941,6 +974,16 @@ Entity.Helpers = {
     BooleanSetter = BooleanSetter,
     EntityGetter = EntityGetter,
 }
+
+function Entity.HelpersFor(name)
+    local Getter, VectorGetter = GettersFor(name)
+    return setmetatable({
+        GetField = ffichecks.fieldgetter(name),
+        Getter = Getter,
+        VectorGetter = VectorGetter,
+        EntityGetter = Getter,
+    }, { __index = Entity.Helpers })
+end
 
 Entity.Fields = ENTITY_FIELDS
 Entity.Getters = getters
@@ -977,13 +1020,6 @@ end
 
 local EntityMT = Entity.Inherit("Entity", methods, getters, setters)
 local EntityT = ffi.metatype("struct Entity", EntityMT)
-
-ffichecks.pointertoentity = function(pointer)
-    if pointer == nil then
-        return nil
-    end
-    local result = ffi.cast(entityType, pointer) return result
-end
 
 Entity.Class = setmetatable({}, { __class = EntityMT })
 

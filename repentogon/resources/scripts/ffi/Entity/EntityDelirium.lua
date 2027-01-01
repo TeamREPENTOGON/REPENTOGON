@@ -9,8 +9,12 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local error = error
 
-local helpers = Entity.Helpers
+local helpers = Entity.HelpersFor("EntityDelirium")
+local GetField = helpers.GetField
+local CheckSelf = helpers.CheckSelf
 local Getter = helpers.Getter
 
 local TYPE_DELIRIUM = 412
@@ -50,13 +54,13 @@ local setters = {
 local methods = {
     -- Delirium is red if any bit between 7 and 14 (inclusive) is 1
     IsRedMode = function(self)
-        return ((ffi.getprivate(self, "DeliriumCycle") >> 7) & 0xFF) ~= 0
+        return ((GetField(self, "DeliriumCycle") >> 7) & 0xFF) ~= 0
     end,
     GetTeleportationTimer = function(self)
-        return (ffi.getprivate(self, "DeliriumCycle") >> 0xF) & TELEPORTATION_TIMER_MAX
+        return (GetField(self, "DeliriumCycle") >> 0xF) & TELEPORTATION_TIMER_MAX
     end,
     SetRedMode = function(self, on)
-        local cycle = ffi.getprivate(self, "DeliriumCycle")
+        local cycle = GetField(self, "DeliriumCycle")
         if on then
             cycle = cycle | 0x00007F80
         else
@@ -73,7 +77,7 @@ local methods = {
         end
 
         -- The timer is bits 15 to 24 of the cycle
-        local cycle = ffi.getprivate(self, "DeliriumCycle") & 0xFE007FFF
+        local cycle = GetField(self, "DeliriumCycle") & 0xFE007FFF
         ffi.setprivate(self, "DeliriumCycle", cycle | (timer << 0xF))
     end,
     Transform = function(self, entityType, variant, callback)
@@ -94,7 +98,7 @@ local DeliriumMT = Entity.Inherit("EntityDelirium", methods, getters, setters, N
 ffi.metatype("struct EntityDelirium", DeliriumMT)
 
 Entity.Methods.ToDelirium = function(self)
-    local entityType = ffi.getprivate(self, "Type")
+    local entityType = ffi.getprivate(CheckSelf(self), "Type")
     if entityType == TYPE_DELIRIUM then
         local result = ffi.cast(deliriumType, self) return result
     end

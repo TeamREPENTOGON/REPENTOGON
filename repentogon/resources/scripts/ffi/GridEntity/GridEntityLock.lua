@@ -6,16 +6,17 @@ ffi.cdef[[
         private int SpawnFrame;
         private struct RNG RNG;
         int CollisionClass;
-        struct Sprite Sprite;
+        private struct Sprite Sprite;
     };
     typedef struct GridEntityLock* GridEntityLockPtr;
     
-    void L_GridEntityLock_Render(struct GridEntityLock*, struct Vector);
+    void L_GridEntityLock_Render(struct GridEntityLock*, struct Vector*);
     void L_GridEntityLock_Update(struct GridEntityLock*);
     void L_GridEntityLock_TryUnlock(struct GridEntityLock*, struct EntityPlayer*, bool);
 ]]
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_GridEntityLock_Render)
 ffi.reentrant(repentogon.L_GridEntityLock_TryUnlock)

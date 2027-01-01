@@ -1,7 +1,7 @@
 ffi.cdef [[
     struct EntityRef {
         int Type;
-        int Variant;
+        unsigned int Variant;
         int SpawnerType;
         unsigned int SpawnerVariant;
         private struct Vector Position;
@@ -16,6 +16,8 @@ ffi.cdef [[
 ]]
 
 local repentogon = ffidll
+local ffichecks = ffichecks
+local EntityToPointer = ffichecks.entitytopointer
 
 local FLAG_CHARMED = 1
 local FLAG_FRIENDLY = 2
@@ -44,7 +46,7 @@ end
 
 EntityRefMT.__newindex = function(self, key, value)
     if key == "Entity" then
-        ffi.setprivate(self, "Entity", ffichecks.entitytopointer(value))
+        ffi.setprivate(self, "Entity", EntityToPointer(value))
         return
     end
     if key == "Position" then
@@ -82,7 +84,7 @@ EntityRef = setmetatable({}, {
     __class = EntityRefMT,
     __call = function(_, entity)
         local ref = EntityRefT()
-        repentogon.L_EntityRef_Init(ref, ffichecks.entitytopointer(entity))
+        repentogon.L_EntityRef_Init(ref, EntityToPointer(entity))
         return ref
     end,
 })

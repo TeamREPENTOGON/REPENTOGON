@@ -16,6 +16,8 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
+local math_max, math_min = math.max, math.min
 
 ffi.reentrant(repentogon.L_PlayerHUD_RenderActiveItem)
 
@@ -23,7 +25,7 @@ local PlayerHUDHeartT = ffi.typeof("struct PlayerHUDHeart")
 
 local function SetFlashCountdown(self, field, duration)
     duration = ffichecks.optnumber(duration, 4)
-    ffi.setprivate(self, field, math.max(0, math.min(127, duration)))
+    ffi.setprivate(self, field, math_max(0, math_min(127, duration)))
 end
 
 local PlayerHUDMT

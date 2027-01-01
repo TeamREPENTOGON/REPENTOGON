@@ -2,6 +2,10 @@
 
 #include <string>
 
+#include "document.h" // rapidjson
+#include "writer.h" // rapidjson
+#include "stringbuffer.h" // rapidjson
+
 #include "IsaacRepentance.h"
 
 class MinimapIcon {
@@ -28,6 +32,10 @@ public:
 		return MinimapIcon("", "", -1, 0, nullptr);
 	}
 
+	static MinimapIcon RoomIcon(const std::string& animation, int frame = 0, ModEntry* mod = nullptr) {
+		return MinimapIcon("", animation, frame, 0, mod);
+	}
+
 	void Render(Vector pos);
 
 private:
@@ -45,6 +53,14 @@ MinimapIcon* GetEntityMinimapIcon(EntitySaveState& entity);
 MinimapIcon* GetEntityMinimapIcon(Entity& entity);
 
 void AddEntityMinimapIcon(int id, int variant, int subtype, const MinimapIcon& icon);
+
+MinimapIcon* GetRoomMinimapIcon(int type, int subtype, int stageid);
+MinimapIcon* GetRoomMinimapIcon(RoomDescriptor* room);
+
+void AddRoomMinimapIcon(int type, int subtype, int stageid, const MinimapIcon& icon);
+
+void SerializeMinimapIcon(const MinimapIcon& icon, rapidjson::Value& node, rapidjson::Document::AllocatorType& allocator);
+std::optional<MinimapIcon> DeserializeMinimapIcon(const rapidjson::Value& node);
 
 struct BelowMapIcon {
 	// Must be aligned with the FFI definition in Minimap.lua

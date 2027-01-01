@@ -182,20 +182,24 @@ void ReplaceAchievementSprite(ANM2* AchievPop, int achieveemntid) {
 		//AchievPop->LoadGraphics(true);
 	//}
 	if (modachiev.find("gfxback") != modachiev.end()) {
-		AchievPop->ReplaceSpritesheet(2, modachiev["gfxroot"] + modachiev["gfxback"]);
+		std::string path = modachiev["gfxroot"] + modachiev["gfxback"];
+		AchievPop->ReplaceSpritesheet(2, path);
 		AchievPop->LoadGraphics(true);
 	}
 	else {
-		AchievPop->ReplaceSpritesheet(2, string("gfx/ui/achievement/paper.png"));
+		std::string path = string("gfx/ui/achievement/paper.png");
+		AchievPop->ReplaceSpritesheet(2, path);
 		AchievPop->LoadGraphics(true);
 	}
 	PersistentGameData* pgd = g_Manager->GetPersistentGameData();
 	if (pgd->Unlocked(achieveemntid)) {
-		AchievPop->ReplaceSpritesheet(3, modachiev["gfxroot"] + modachiev["gfx"]);
+		std::string path = modachiev["gfxroot"] + modachiev["gfx"];
+		AchievPop->ReplaceSpritesheet(3, path);
 		AchievPop->LoadGraphics(true);
 		AchievPop->Update();
 	}else{
-		AchievPop->ReplaceSpritesheet(3, string("gfx/ui/achievement/achievement_locked.png"));
+		std::string path = string("gfx/ui/achievement/achievement_locked.png");
+		AchievPop->ReplaceSpritesheet(3, path);
 		AchievPop->LoadGraphics(true);
 		AchievPop->Update();
 	}
@@ -219,7 +223,8 @@ HOOK_METHOD(AchievementOverlay, Update, () -> void) {
 		} else {
 			// If we previously displayed an achievement with a custom background,
 			// make sure that we reset the graphics for a vanilla one.
-			AchievPop->ReplaceSpritesheet(2, string("gfx/ui/achievement/paper.png"));
+			std::string path = string("gfx/ui/achievement/paper.png");
+			AchievPop->ReplaceSpritesheet(2, path);
 			AchievPop->LoadGraphics(true);
 		}
 	}
@@ -349,7 +354,7 @@ HOOK_METHOD(Console, RunCommand, (std_string& in, std_string* out, Entity_Player
 HOOK_METHOD(ItemPool, Init, (unsigned int seed, char* filename)-> void) {
 	PersistentGameData* pgd = g_Manager->GetPersistentGameData();
 	ItemConfig* itmcfg = g_Manager->GetItemConfig();
-	for each (XMLAttributes xml in XMLStuff.ItemData->customachievitems) {
+	for (XMLAttributes& xml: XMLStuff.ItemData->customachievitems) {
 		int id = toint(xml["id"]);
 		int achid = toint(xml["achievement"]);
 		ItemConfig_Item* entry = itmcfg->GetCollectible(id);
@@ -360,7 +365,7 @@ HOOK_METHOD(ItemPool, Init, (unsigned int seed, char* filename)-> void) {
 			entry->achievementId = achid;
 		}
 	}
-	for each (XMLAttributes xml in XMLStuff.TrinketData->customachievitems) {
+	for (XMLAttributes& xml: XMLStuff.TrinketData->customachievitems) {
 		int id = toint(xml["id"]);
 		int achid = toint(xml["achievement"]);
 		ItemConfig_Item* entry = itmcfg->GetTrinket(id);
@@ -371,7 +376,7 @@ HOOK_METHOD(ItemPool, Init, (unsigned int seed, char* filename)-> void) {
 			entry->achievementId = achid;
 		}
 	}
-	for each (XMLAttributes xml in XMLStuff.CardData->customachievitems) {
+	for (XMLAttributes& xml: XMLStuff.CardData->customachievitems) {
 		int id = toint(xml["id"]);
 		int achid = toint(xml["achievement"]);
 		ItemConfig_Card* entry = itmcfg->GetCard(id);
@@ -382,7 +387,7 @@ HOOK_METHOD(ItemPool, Init, (unsigned int seed, char* filename)-> void) {
 			entry->achievementId = achid;
 		}
 	}
-	for each (XMLAttributes xml in XMLStuff.PillData->customachievitems) {
+	for (XMLAttributes& xml: XMLStuff.PillData->customachievitems) {
 		int id = toint(xml["id"]);
 		int achid = toint(xml["achievement"]);
 		ItemConfig_Pill* entry = itmcfg->GetPillEffects()->at(id); //whatever, not getting GetPill's sig, its pointless
@@ -583,9 +588,11 @@ HOOK_METHOD(Menu_Stats, Render, () -> void) {
 		float y = 100;
 		this->_cursorLeftSprite._scale = Vector(0.5, 0.5);
 		this->_cursorLeftSprite._rotation = 90;
-		this->_cursorLeftSprite.Render(&(offset + Vector(192- txtwidth, 8)), &z, &z);
+		Vector v = offset + Vector(192 - txtwidth, 8);
+		this->_cursorLeftSprite.Render(&v, &z, &z);
 		this->_cursorLeftSprite._rotation = -90;
-		this->_cursorLeftSprite.Render(&(offset + Vector(205+ txtwidth, 4)), &z, &z);
+		v = offset + Vector(205 + txtwidth, 4);
+		this->_cursorLeftSprite.Render(&v, &z, &z);
 		this->_cursorLeftSprite._rotation = 0;
 		this->_cursorLeftSprite._scale = Vector(1, 1);
 	}

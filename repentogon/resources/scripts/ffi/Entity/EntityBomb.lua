@@ -27,8 +27,11 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local error = error
 
-local helpers = Entity.Helpers
+local helpers = Entity.HelpersFor("EntityBomb")
+local GetField = helpers.GetField
 local Getter = helpers.Getter
 local BooleanSetter = helpers.BooleanSetter
 local CopyStruct = helpers.CopyStruct
@@ -52,7 +55,7 @@ local function Deprecated(message, field)
     end
     return function(self)
         warn()
-        local result = ffi.getprivate(self, field) return result
+        local result = GetField(self, field) return result
     end, function(self, value)
         warn()
         value = ffichecks.checknumber(1, value)
@@ -62,7 +65,7 @@ end
 
 local getters = {
     Flags = function(self)
-        return CopyStruct("struct BitSet128", ffi.getprivate(self, "Flags"))
+        return CopyStruct("struct BitSet128", GetField(self, "Flags"))
     end,
     IsFetus = Getter("IsFetus"),
 }

@@ -89,6 +89,18 @@ extern "C" {
 		return room->GetFrameCount();
 	}
 
+	__declspec(dllexport) int L_Room_GetBrokenWatchState(Room* room) {
+		return room->GetBrokenWatchState();
+	}
+
+	__declspec(dllexport) void L_Room_SetBrokenWatchState(Room* room, int state) {
+		room->SetBrokenWatchState(state);
+	}
+
+	__declspec(dllexport) int L_Room_GetDungeonRockIdx(Room* room) {
+		return room->GetDungeonRockIdx();
+	}
+
 	__declspec(dllexport) void L_Room_GetCenterPos(Room* room, Vector* out) {
 		room->GetCenterPos(out);
 	}
@@ -329,8 +341,8 @@ extern "C" {
 		return room->TryGetShopDiscount(shopItemIdx, price);
 	}
 
-	__declspec(dllexport) bool L_Room_TryMakeBridge(Room* room, GridEntity_Pit* pit, GridEntity_Rock* rock) {
-		return room->TryMakeBridge(pit, rock);
+	__declspec(dllexport) bool L_Room_TryMakeBridge(Room* room, GridEntity* pit, GridEntity* rock) {
+		return room->TryMakeBridge((GridEntity_Pit*)pit, (GridEntity_Rock*)rock);
 	}
 
 	__declspec(dllexport) bool L_Room_TrySpawnBlueWombDoor(Room* room, bool firstTime, bool ignoreTime, bool force) {
@@ -417,4 +429,48 @@ MOD_EXPORT Entity_Effect* L_Room_PickupGridEntity(Room* room, int gridIndex) {
 
 MOD_EXPORT void L_Room_RecomputeRoomBounds(Room* room) {
 	room->RecomputeRoomBounds(/*init=*/false);
+}
+
+static bool IsDoorSlotAvailable(Room* room, int doorSlot) {
+	if (doorSlot < 0 || doorSlot >= NUM_DOOR_SLOTS || !room->_descriptor->Data || room->GetDoor(doorSlot)) {
+		return false;
+	}
+	return (room->_descriptor->Data->Doors & (1 << doorSlot)) != 0;
+}
+
+MOD_EXPORT GridEntity_Door* L_Room_TrySpawnCustomSpecialDoor(Room* room, int roomIndex, int doorSlot) {
+	RoomDescriptor* targetRoom = g_Game->GetLevel()->GetRoomByIdx(roomIndex, -1);
+
+	if (!targetRoom || !targetRoom->Data || !room->_descriptor->Data) {
+		return nullptr;
+	}
+
+	if (doorSlot < 0) {
+		std::vector<int> availableDoorSlots;
+		for (int i = 0; i < NUM_DOOR_SLOTS; i++) {
+			if (IsDoorSlotAvailable(room, i)) {
+				availableDoorSlots.push_back(i);
+			}
+		}
+		if (availableDoorSlots.empty()) {
+			return nullptr;
+		}
+		RNG rng;
+		const uint32_t seed = std::max(static_cast<unsigned int>(room->_descriptor->SpawnSeed), 1u);
+		const uint32_t shiftidx = static_cast<unsigned int>(roomIndex) % 81u;
+		rng.SetSeed(seed, shiftidx);
+		doorSlot = availableDoorSlots[rng.RandomInt(availableDoorSlots.size())];
+	}
+	
+	if (!IsDoorSlotAvailable(room, doorSlot)) {
+		return nullptr;
+	}
+	
+	room->MakeDoor(doorSlot);
+	GridEntity_Door* door = room->GetDoor(doorSlot);
+	if (door) {
+		door->_targetRoomIdx = roomIndex;
+		door->SetRoomTypes(room->_descriptor->Data->Type, targetRoom->Data->Type);
+	}
+	return door;
 }

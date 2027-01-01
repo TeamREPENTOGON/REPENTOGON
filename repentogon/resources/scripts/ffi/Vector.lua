@@ -5,6 +5,8 @@ typedef struct Vector* VectorPtr;
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
+local error = error
 
 local function DistanceSquared(self, second)
 	ffichecks.checkcdata(1, second, "Vector")
@@ -211,6 +213,6 @@ Vector = setmetatable({
 })
 
 RandomVector = function()
-	local angle = math.random() * (2 * math.pi)
+	local angle = repentogon.L_Random() * (2 * math.pi / 4294967296)
 	return Vector(math.cos(angle), math.sin(angle))
 end

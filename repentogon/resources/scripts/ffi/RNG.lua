@@ -21,6 +21,8 @@ RNG_INVALID_SHIFT_IDX_ERR_STR = RNG_INVALID_SHIFT_IDX_ERR_STR:format(MAX_SHIFT_I
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local error = error
 local sin = math.sin
 local cos = math.cos
 

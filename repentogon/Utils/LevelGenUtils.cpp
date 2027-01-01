@@ -4,7 +4,7 @@
 
 #pragma region Helpers
 
-void PushCoordsIfValid(std::vector<XY>& list, XY& coords) {
+void PushCoordsIfValid(std::vector<XY>& list, XY const& coords) {
 	if (coords.ToGridIdx() >= 0) {
 		list.push_back(coords);
 	}

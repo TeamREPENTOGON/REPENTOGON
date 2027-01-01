@@ -10,6 +10,8 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
+local error = error
 
 local function CheckValid(self)
     if not ffi.getprivate(self, "Valid") then

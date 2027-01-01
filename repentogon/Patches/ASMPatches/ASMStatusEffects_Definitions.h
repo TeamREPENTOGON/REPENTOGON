@@ -1,8 +1,8 @@
 #pragma once
 
 struct StatusEffectPatchInfo {
-	char* asmdef;
-	char* comment;
+	const char* asmdef;
+	const char* comment;
 	int sigOffset;
 	ASMPatch::Registers entityReg; // pointer containing entity at the time of jmp
 	ASMPatch::Registers targetReg; // register where entity pointer is expected to be after the patch

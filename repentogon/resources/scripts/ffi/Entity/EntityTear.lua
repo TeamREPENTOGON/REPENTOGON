@@ -31,6 +31,7 @@ ffi.cdef [[
     void L_EntityTear_SetHeight(struct EntityTear*, float);
     void L_EntityTear_SetScale(struct EntityTear*, float);
     void L_EntityTear_ResetSpriteScale(struct EntityTear*, bool);
+    void L_EntityTear_SetTearFlags(struct EntityTear*, struct BitSet128*);
     void L_EntityTear_ChangeVariant(struct EntityTear*, int);
     void L_EntityTear_SetDeadEyeIntensity(struct EntityTear*, float);
     struct EntityTear* L_EntityTear_MakeMultidimensionalCopy(struct EntityTear*);
@@ -48,13 +49,15 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_EntityTear_AddToHitList)
 ffi.reentrant(repentogon.L_EntityTear_InHitList)
 ffi.reentrant(repentogon.L_EntityTear_MakeMultidimensionalCopy)
 ffi.reentrant(repentogon.L_EntityTear_RemoveFromHitList)
 
-local helpers = Entity.Helpers
+local helpers = Entity.HelpersFor("EntityTear")
+local GetField = helpers.GetField
 local Getter = helpers.Getter
 local VectorGetter = helpers.VectorGetter
 local VectorSetter = helpers.VectorSetter
@@ -62,6 +65,7 @@ local BooleanSetter = helpers.BooleanSetter
 local EntityGetter = helpers.EntityGetter
 local CopyStruct = helpers.CopyStruct
 local EntityToPointer = ffichecks.entitytopointer
+local CheckEntity = ffichecks.checkentity
 
 local TYPE_TEAR = 2
 local VARIANT_GRIDENT = 40
@@ -71,7 +75,7 @@ local getters = {
     Scale = Getter("Scale"),
     BaseScale = Getter("BaseScale"),
     TearFlags = function(self)
-        return CopyStruct("struct BitSet128", ffi.getprivate(self, "TearFlags"))
+        return CopyStruct("struct BitSet128", GetField(self, "TearFlags"))
     end,
     ContinueVelocity = VectorGetter("ContinueVelocity"),
     TearIndex = Getter("TearIndex"),
@@ -94,7 +98,7 @@ local setters = {
     end,
     TearFlags = function(self, value)
         ffichecks.checkcdata(1, value, "BitSet128")
-        ffi.setprivate(self, "TearFlags", value)
+        repentogon.L_EntityTear_SetTearFlags(self, value)
     end,
     ContinueVelocity = VectorSetter("ContinueVelocity"),
     StickTarget = function(self, value)
@@ -112,7 +116,7 @@ local methods = {
         self.TearFlags = self.TearFlags | flags
     end,
     AddToHitList = function(self, entity)
-        repentogon.L_EntityTear_AddToHitList(self, ffichecks.checkentity(1, entity))
+        repentogon.L_EntityTear_AddToHitList(self, CheckEntity(1, entity))
     end,
     ChangeVariant = function(self, variant)
         variant = ffichecks.checkinteger(1, variant)
@@ -127,8 +131,8 @@ local methods = {
     FireSplitTear = Entity.Helpers.FireSplitTear,
     GetBackdropType = function(self)
         -- only grid entity tears store a backdrop type in the tear index
-        if ffi.getprivate(self, "Variant") == VARIANT_GRIDENT then
-            return ffi.getprivate(self, "TearIndex")
+        if GetField(self, "Variant") == VARIANT_GRIDENT then
+            return GetField(self, "TearIndex")
         end
         return 0 -- BACKDROP_NULL
     end,
@@ -153,7 +157,7 @@ local methods = {
         return (self.TearFlags & flags) ~= TearFlags.TEAR_NORMAL
     end,
     InHitList = function(self, entity)
-        local result = repentogon.L_EntityTear_InHitList(self, ffichecks.checkentity(1, entity)) return result
+        local result = repentogon.L_EntityTear_InHitList(self, CheckEntity(1, entity)) return result
     end,
     IsMultidimensionalTouched = Getter("MultidimensionalTouched"),
     IsPrismTouched = Getter("PrismTouched"),
@@ -161,14 +165,14 @@ local methods = {
         local result = repentogon.L_EntityTear_MakeMultidimensionalCopy(self) return result
     end,
     RemoveFromHitList = function(self, entity)
-        repentogon.L_EntityTear_RemoveFromHitList(self, ffichecks.checkentity(1, entity))
+        repentogon.L_EntityTear_RemoveFromHitList(self, CheckEntity(1, entity))
     end,
     ResetSpriteScale = function(self, force)
         repentogon.L_EntityTear_ResetSpriteScale(self, ffichecks.optboolean(force, false))
     end,
     SetBackdropType = function(self, backdrop)
         backdrop = ffichecks.checkinteger(1, backdrop)
-        if backdrop >= 0 and ffi.getprivate(self, "Variant") == VARIANT_GRIDENT then
+        if backdrop >= 0 and GetField(self, "Variant") == VARIANT_GRIDENT then
             ffi.setprivate(self, "TearIndex", backdrop)
         end
     end,

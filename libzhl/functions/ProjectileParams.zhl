@@ -8,8 +8,8 @@ struct ProjectileParams depends (ColorMod, Vector) {
     int32_t WiggleFrameOffset : 0x7c;
     uint64_t ChangeFlags : 0x80;
     float ChangeVelocity : 0x88;
-    uint32_t ChangeTimeout : 0x8c;
+    int32_t ChangeTimeout : 0x8c;
     float DepthOffset : 0x90;
-    uint32_t Variant : 0x94;
+    int32_t Variant : 0x94;
     float Damage : 0x9c;
 } : 0xa8;

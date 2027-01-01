@@ -29,6 +29,9 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
+local error = error
+local type = type
 
 local function OptColor(color)
     return ffichecks.optcdata(color, "Color") or Color()
@@ -109,15 +112,15 @@ local RENDER_ERRORS = {
 }
 
 local function GetLayerByName(sprite, idx, name, level)
-    local layer = sprite:GetLayer(name)
-    if not layer then
+    local layer = repentogon.L_Sprite_GetLayerByName(sprite, name)
+    if layer == nil then
         ffichecks.argerror(idx, string.format("invalid layer name %s", name), level)
     end
-    return layer:GetLayerID()
+    return ffi.getprivate(layer, "LayerData").ID
 end
 
 local function CheckLayerID(sprite, idx, layerID, level)
-    if layerID < 0 or layerID >= sprite:GetLayerCount() then
+    if layerID < 0 or layerID >= ffi.getprivate(sprite, "LayerCount") then
         ffichecks.argerror(idx, string.format("invalid layer ID %d", layerID), level)
     end
     return layerID
@@ -205,7 +208,7 @@ BeamMT = {
             local layerID = ffi.getprivate(self, "Layer")
             if type(layer) == "string" then
                 layerID = GetLayerByName(sprite, 2, layer, 3)
-            elseif math.type(layer) == "integer" then
+            elseif ffichecks.mathtype(layer) == "integer" then
                 layerID = CheckLayerID(sprite, 2, layer, 3)
             end
             useOverlay = ffichecks.checkboolean(3, useOverlay)

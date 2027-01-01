@@ -35,6 +35,7 @@ namespace VirtualGridRooms {
 	RoomDescriptor* InitRoom(const int idx, RoomConfig_Room* roomData, RNG* rng);
 	RoomDescriptor* GetRoom(const int idx);
 	bool IsPersistentRoom(const int idx);
+    bool IsValidGridIdx(int idx);
 
 	void ResetRoomList_KeepCustomOffGridRooms(bool resetLilPortalRoom);
 

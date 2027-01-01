@@ -15,6 +15,10 @@ MOD_EXPORT void L_EntityTear_SetScale(Entity_Tear* tear, float scale) {
 	tear->SetScale(scale);
 }
 
+MOD_EXPORT void L_EntityTear_SetTearFlags(Entity_Tear* tear, BitSet128* flags) {
+	tear->SetTearFlags(*flags);
+}
+
 MOD_EXPORT void L_EntityTear_ResetSpriteScale(Entity_Tear* tear, bool force) {
 	if (force) {
 		tear->_scaleAnimNum = -1;

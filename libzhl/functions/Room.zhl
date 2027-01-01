@@ -128,6 +128,12 @@ static cleanup int Room::GetItemPool(uint32_t seed<ecx>, RoomDescriptor* roomDes
 "a1????????83b8????????16b802000000":
 __thiscall uint32_t Room::GetBrokenWatchState();
 
+"558bec518b45??8981":
+__thiscall void Room::SetBrokenWatchState(int state);
+
+"a1????????f780????????0020000074??83c8ffc3":
+__thiscall int Room::GetDungeonRockIdx();
+
 "558bec83e4f883ec1c5356578bf98b47":
 __thiscall LRoomAreaDesc * Room::GetLRoomAreaDesc(LRoomAreaDesc * buffer);
 

@@ -36,6 +36,7 @@ void  L_TemporaryEffects_RemoveTrinketEffect(struct TemporaryEffects*, int, int)
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_TemporaryEffects_AddCollectibleEffect)
 ffi.reentrant(repentogon.L_TemporaryEffects_AddNullEffect)

@@ -59,7 +59,7 @@ Input = setmetatable({
     end,
     GetMousePosition = function(gameCoords)
         local position = Vector()
-        repentogon.L_Input_GetMousePosition(gameCoords, position)
+        repentogon.L_Input_GetMousePosition(not not gameCoords, position)
         return position
     end,
     GetMouseWheel = function()

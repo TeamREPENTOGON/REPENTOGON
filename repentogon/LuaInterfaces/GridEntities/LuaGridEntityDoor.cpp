@@ -31,8 +31,8 @@ extern "C" {
 		door->play_animation();
 	}
 
-	__declspec(dllexport) void L_GridEntityDoor_Render(GridEntity_Door* door, Vector offset) {
-		door->Render(offset);
+	__declspec(dllexport) void L_GridEntityDoor_Render(GridEntity_Door* door, Vector* offset) {
+		door->Render(*offset);
 	}
 
 	__declspec(dllexport) void L_GridEntityDoor_SetExtraSprite(GridEntity_Door* door, ANM2* sprite) {

@@ -33,11 +33,15 @@ ffi.cdef [[
     void L_LevelGeneratorParams_AddMediumPriorityExtraSpecialRoom(struct LevelGeneratorParams*, struct RoomConfigRoom*);
     void L_LevelGeneratorParams_AddLowPriorityExtraSpecialRoom(struct LevelGeneratorParams*, struct RoomConfigRoom*);
     void L_LevelGeneratorParams_BlockRoomType(struct LevelGeneratorParams*, int);
-    void L_LevelGeneratorParams_IsRoomTypeBlocked(struct LevelGeneratorParams*, int);
+    bool L_LevelGeneratorParams_IsRoomTypeBlocked(struct LevelGeneratorParams*, int);
 ]]
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
+local math_min = math.min
+
+local NUM_ROOMTYPES = 31
 
 -- The maximum here is arbitrary and completely impossible as is, but I needed to set SOME sort of max to make overflow impossible.
 local MAX_DEAD_ENDS = 50
@@ -94,7 +98,7 @@ LevelGeneratorParamsMT = {
             num = 1
         end
         local current = ffi.getprivate(self, "NumDeadEnds")
-        local new = math.min(current + num, MAX_DEAD_ENDS)
+        local new = math_min(current + num, MAX_DEAD_ENDS)
         ffi.setprivate(self, "NumDeadEnds", new)
     end,
     GetHighPriorityExtraSpecialRooms = function(self)
@@ -120,14 +124,14 @@ LevelGeneratorParamsMT = {
     end,
     BlockRoomType = function(self, roomType)
         roomType = ffichecks.checkinteger(1, roomType)
-        if roomType <= 0 or roomType >= RoomType.NUM_ROOMTYPES then
+        if roomType <= 0 or roomType >= NUM_ROOMTYPES then
             ffichecks.argerror(1, "Invalid RoomType!")
         end
         repentogon.L_LevelGeneratorParams_BlockRoomType(self, roomType)
     end,
     IsRoomTypeBlocked = function(self, roomType)
         roomType = ffichecks.checkinteger(1, roomType)
-        if roomType <= 0 or roomType >= RoomType.NUM_ROOMTYPES then
+        if roomType <= 0 or roomType >= NUM_ROOMTYPES then
             ffichecks.argerror(1, "Invalid RoomType!")
         end
         local result = repentogon.L_LevelGeneratorParams_IsRoomTypeBlocked(self, roomType) return result

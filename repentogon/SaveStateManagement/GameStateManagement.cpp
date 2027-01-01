@@ -12,6 +12,7 @@
 #include "../Patches/Stages/VirtualGridRooms.h"
 
 #include "EntitySaveStateManagement.h"
+#include "ExtraGameState.h"
 
 namespace ESSM = EntitySaveStateManagement;
 
@@ -350,6 +351,7 @@ static inline void delete_save(const GameStateSaveInfo& info, bool isRerun)
 	ItemPoolManager::__DeleteGameState(fileName);
 	VirtualRoomSetManager::detail::DeleteSave(info, isRerun);
 	VirtualGridRooms::DeleteGameState(fileName);
+	ExtraGameState::DeleteGameState(fileName);
 	ESSM::detail::SaveData::DeleteGameState(fileName);
     BossManager::detail::DeleteGameState(info, isRerun);
 }
@@ -517,6 +519,7 @@ HOOK_METHOD(GameState, write, (GameStateIO** io) -> bool)
 	ESSM::detail::SaveData::WriteState state = ESSM::detail::SaveData::WriteGameState();
 	if (GetGameStateSlot(this) == GameStateSlot::SAVE_FILE) {
 		VirtualGridRooms::WriteGameState(fileName);
+		ExtraGameState::WriteGameState(fileName, info.saveSlot);
 	}
 	VirtualRoomSetManager::detail::PreWriteGameState(*this, info);
 
@@ -550,6 +553,7 @@ HOOK_METHOD(GameState, write_rerun, (GameStateIO** io) -> bool)
 
 	ESSM::detail::SaveData::WriteState state = ESSM::detail::SaveData::WriteGameState();
 	VirtualGridRooms::WriteGameState(fileName);
+	ExtraGameState::WriteGameState(fileName, info.saveSlot);
 	VirtualRoomSetManager::detail::ClearDB(info);
 
 	bool success = super(io);
@@ -587,6 +591,7 @@ HOOK_METHOD(GameState, read, (GameStateIO** io, bool isLocalRun) -> bool)
 	bool originalSuccess = super(io, isLocalRun);
 
 	VirtualGridRooms::ReadGameState(info.fileName);
+	ExtraGameState::ReadGameState(info.fileName, info.saveSlot);
 	ESSM::detail::SaveData::ReadState essmReadState = ESSM::detail::SaveData::ReadGameState();
 	bool success = originalSuccess && !ESSM::detail::SaveData::CheckErrors(essmReadState);
 
@@ -638,6 +643,7 @@ HOOK_METHOD(GameState, read_rerun, (GameStateIO** io) -> bool)
 	bool originalSuccess = super(io);
 
 	VirtualGridRooms::ReadGameState(info.fileName);
+	ExtraGameState::ReadGameState(info.fileName, info.saveSlot);
 	ESSM::detail::SaveData::ReadState essmReadState = ESSM::detail::SaveData::ReadGameState();
 	bool success = originalSuccess && !ESSM::detail::SaveData::CheckErrors(essmReadState);
 

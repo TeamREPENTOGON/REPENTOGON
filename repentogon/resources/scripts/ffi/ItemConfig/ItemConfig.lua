@@ -21,6 +21,7 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 local ItemConfigMT
 ItemConfigMT = {
@@ -122,7 +123,7 @@ rawset(ItemConfigConfig, "GetTrinket", function(id)
 end)
 rawset(ItemConfigConfig, "IsValidCollectible", function(id)
     id = ffichecks.checkinteger(1, id)
-    if id <= 0 or REMOVED_COLLECTIBLES[id] then
+    if id == 0 or REMOVED_COLLECTIBLES[id] then
         return false
     end
     local config = repentogon.L_ItemConfig_Get()
@@ -132,6 +133,6 @@ rawset(ItemConfigConfig, "IsValidCollectible", function(id)
     return repentogon.L_ItemConfig_GetCollectible(config, id) ~= nil
 end)
 rawset(ItemConfigConfig, "ShouldAddCostumeOnPickup", function(item)
-    ffichecks.checkcdata(1, item, "ItemConfigItem")
-    return item.Type ~= 0 and item.AddCostumeOnPickup
+    ffichecks.checkcdata(1, item, "ItemConfigItem", true)
+    return item ~= nil and item.AddCostumeOnPickup
 end)

@@ -12,6 +12,7 @@
 #include "Windows.h"
 #include <string>
 #include "../Patches/ChallengesStuff.h"
+#include "../Patches/Stages/StageManager.h"
 #include <dwmapi.h>
 #include <chrono>
 #include <mmsystem.h>
@@ -314,7 +315,8 @@ MOD_EXPORT int L_Isaac_GetSubTypeByName(const char* name) {
 MOD_EXPORT void L_Isaac_PlayCutscene(unsigned int cutscene, bool shouldClear) {
 	if (cutscene > 26) {
 		string out;
-		g_Game->GetConsole()->RunCommand("cutscene " + to_string(cutscene), &out, NULL);
+		std::string command = std::string("cutscene ") + to_string(cutscene);
+		g_Game->GetConsole()->RunCommand(command, &out, NULL);
 		return;
 	}
 	g_Manager->ShowCutscene(cutscene, shouldClear, 0);
@@ -997,6 +999,17 @@ MOD_EXPORT void L_Isaac_SetBuiltInCallbackState(int callbackId, bool enabled) {
 
 MOD_EXPORT bool L_Isaac_GetBuiltInCallbackState(int callbackId) {
 	return Isaac::GetBuiltInCallbackState(callbackId);
+}
+
+MOD_EXPORT int L_Isaac_GetCurrentStageConfigId() {
+	return StageManager::GetCurrentStageId();
+}
+
+MOD_EXPORT int L_Isaac_GetStageIdByName(const char* name) {
+	if (auto* stage = StageManager::GetStageByName(name)) {
+		return stage->GetStageId();
+	}
+	return -1;
 }
 
 LUA_FUNCTION(Lua_IsaacExecuteCommand) {

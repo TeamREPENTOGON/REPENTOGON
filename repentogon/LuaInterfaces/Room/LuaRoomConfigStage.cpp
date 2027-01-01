@@ -53,21 +53,6 @@ MOD_EXPORT void L_RoomConfigStage_SetMusic(RoomConfig_Stage* stage, int value) {
 	CheckLoadedStage(stage);
 }
 
-MOD_EXPORT const char* L_RoomConfigStage_GetXMLName(RoomConfig_Stage* stage) {
-	if (stage->_id >= NUM_STB) return "";
-
-	const std::string& filepath = stage->_rooms[0]._filepath;
-	return filepath.size() >= 6 ? filepath.c_str() + 6 : "";
-}
-
-MOD_EXPORT void L_RoomConfigStage_SetXMLName(RoomConfig_Stage* stage, const char* name) {
-	if (stage->_id >= NUM_STB) return;
-	
-	RoomConfig_Stage* vanillaStage = &g_Game->GetRoomConfig()->_stages[stage->_id];
-	vanillaStage->_rooms[0]._filepath = std::string("rooms/") + name;
-	vanillaStage->_rooms[1]._filepath = std::string("rooms/greed/") + name;
-}
-
 MOD_EXPORT RoomSet* L_RoomConfigStage_LoadVanillaRoomSet(RoomConfig_Stage* stage, int mode) {
 	if (stage->_id >= NUM_STB) return nullptr;
 

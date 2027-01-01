@@ -17,6 +17,7 @@ ffi.cdef [[
 ]]
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 local spreadAngleFields = {
     [1] = "SpreadAngleTears",  -- WEAPON_TEARS

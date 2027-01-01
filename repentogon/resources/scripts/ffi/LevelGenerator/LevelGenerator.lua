@@ -14,6 +14,8 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
+local error = error
 
 local MAX_ROOMSHAPES = 13
 

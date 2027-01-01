@@ -15,6 +15,7 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local EntityConfigBossMT
 EntityConfigBossMT = {

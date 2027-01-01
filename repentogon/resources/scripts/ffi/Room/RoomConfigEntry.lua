@@ -1,6 +1,6 @@
 ffi.cdef [[
     struct RoomConfigEntry {
-        uint32_t Type : 0x0;
+        int32_t Type : 0x0;
         uint16_t Variant : 0x4;
         uint16_t Subtype : 0x6;
         float Weight : 0x8;
@@ -14,6 +14,7 @@ ffi.cdef [[
 
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 local RoomConfigEntriesMT; RoomConfigEntriesMT = { __type = "RoomConfigEntries" }
 
@@ -36,13 +37,6 @@ end
 
 ffi.metatype("struct RoomConfigEntries", RoomConfigEntriesMT)
 RoomConfigEntries = setmetatable({}, { __class = RoomConfigEntriesMT })
-
-function __RoomConfigEntries_wrap(ptr, count)
-    local e = ffi.new("struct RoomConfigEntries")
-    ffi.setprivate(e, "_begin", ptr)
-    ffi.setprivate(e, "_size", count)
-    return e
-end
 
 ------------------
 

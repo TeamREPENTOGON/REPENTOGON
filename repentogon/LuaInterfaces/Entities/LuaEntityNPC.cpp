@@ -19,13 +19,16 @@ namespace {
 		return (int)s_projectileResults.size();
 	}
 
-	int StoreQueryResults(EntityList_EL& result) {
-		unsigned int size = result._size;
-		StoreEntityResults(result._data, size);
-		if (size) {
+	EntityList_EL* CopyQueryResults(EntityList_EL& result) {
+		EntityList_EL* list = new EntityList_EL();
+		list->_sublist = false;
+		list->_size = list->_capacity = result._size;
+		list->_data = new Entity*[result._size];
+		std::copy_n(result._data, result._size, list->_data);
+		if (result._size) {
 			result.Destroy();
 		}
-		return (int)size;
+		return list;
 	}
 }
 
@@ -71,22 +74,39 @@ MOD_EXPORT void L_EntityNPC_AnimWalkFrame(Entity_NPC* npc, const char* horizonta
 	npc->AnimWalkFrame(horizontal, vertical, threshold);
 }
 
-MOD_EXPORT int L_EntityNPC_QueryNPCsType(Entity_NPC* npc, int type, int variant) {
+MOD_EXPORT EntityList_EL* L_EntityNPC_QueryNPCsType(Entity_NPC* npc, int type, int variant) {
 	EntityList_EL result(*g_Game->GetCurrentRoom()->GetEntityList()->GetUpdateEL());
 	npc->QueryNPCsType(&result, type, variant);
-	return StoreQueryResults(result);
+	return CopyQueryResults(result);
 }
 
-MOD_EXPORT int L_EntityNPC_QueryNPCsSpawnerType(Entity_NPC* npc, int type, int variant, bool onlyEnemies) {
+MOD_EXPORT EntityList_EL* L_EntityNPC_QueryNPCsSpawnerType(Entity_NPC* npc, int type, int variant, bool onlyEnemies) {
 	EntityList_EL result(*g_Game->GetCurrentRoom()->GetEntityList()->GetUpdateEL());
 	npc->QueryNPCsSpawnerType(&result, type, variant, onlyEnemies);
-	return StoreQueryResults(result);
+	return CopyQueryResults(result);
 }
 
-MOD_EXPORT int L_EntityNPC_QueryNPCsGroup(Entity_NPC* npc, int groupIdx) {
+MOD_EXPORT EntityList_EL* L_EntityNPC_QueryNPCsGroup(Entity_NPC* npc, int groupIdx) {
 	EntityList_EL result(*g_Game->GetCurrentRoom()->GetEntityList()->GetUpdateEL());
 	npc->QueryNPCsGroup(&result, groupIdx);
-	return StoreQueryResults(result);
+	return CopyQueryResults(result);
+}
+
+MOD_EXPORT void L_EntityList_Delete(EntityList_EL* list) {
+	delete[] list->_data;
+	delete list;
+}
+
+MOD_EXPORT NPCAI_Pathfinder* L_EntityNPC_CopyPathfinder(Entity_NPC* npc) {
+	return new NPCAI_Pathfinder(npc->_pathfinder);
+}
+
+MOD_EXPORT void L_EntityNPC_SetPathfinder(Entity_NPC* npc, NPCAI_Pathfinder* pathfinder) {
+	npc->_pathfinder = *pathfinder;
+}
+
+MOD_EXPORT void L_PathFinder_Delete(NPCAI_Pathfinder* pathfinder) {
+	delete pathfinder;
 }
 
 MOD_EXPORT Entity* L_EntityNPC_GetPlayerTarget(Entity_NPC* npc) {
@@ -98,7 +118,7 @@ MOD_EXPORT void L_EntityNPC_CalcTargetPosition(Entity_NPC* npc, float distanceLi
 }
 
 MOD_EXPORT bool L_EntityNPC_CanBeDamagedFromVelocity(Entity_NPC* npc, Vector* velocity) {
-	return npc->CanBeDamagedFromVelocity(velocity);
+	return npc->CanBeDamagedFromVelocity(*velocity);
 }
 
 MOD_EXPORT Entity_Projectile* L_EntityNPC_FireBossProjectiles(Entity_NPC* npc, int numProjectiles, Vector* targetPosition, float trajectoryModifier, ProjectileParams* params) {

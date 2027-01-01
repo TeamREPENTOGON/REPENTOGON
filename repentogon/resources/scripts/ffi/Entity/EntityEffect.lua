@@ -28,14 +28,19 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local type = type
 
 ffi.reentrant(repentogon.L_EntityEffect_CreateLight)
 ffi.reentrant(repentogon.L_EntityEffect_CreateLootPreview)
 
-local helpers = Entity.Helpers
+local helpers = Entity.HelpersFor("EntityEffect")
+local GetField = helpers.GetField
 local Getter = helpers.Getter
 local CopyStruct = helpers.CopyStruct
 local EntityToPointer = ffichecks.entitytopointer
+local PickupToPointer = ffichecks.pickuptopointer
+local EffectToPointer = ffichecks.effecttopointer
 
 local TYPE_EFFECT = 1000
 local effectType = ffi.typeof("struct EntityEffect*")
@@ -59,7 +64,7 @@ end
 local getters = {
     IsFollowing = Getter("IsFollowing"),
     ParentOffset = function(self)
-        local offset = ffi.getprivate(self, "ParentOffset")
+        local offset = GetField(self, "ParentOffset")
         local vector = Vector(offset.X, offset.Y)
         return vector
     end,
@@ -79,13 +84,13 @@ local methods = {
     AddTearFlags = function(self, flags)
         ffichecks.checkcdata(1, flags, "BitSet128")
         if CanAccessTearFlags(self) then
-            ffi.setprivate(self, "VarData", ffi.getprivate(self, "VarData") | flags)
+            ffi.setprivate(self, "VarData", GetField(self, "VarData") | flags)
         end
     end,
     ClearTearFlags = function(self, flags)
         ffichecks.checkcdata(1, flags, "BitSet128")
         if CanAccessTearFlags(self) then
-            ffi.setprivate(self, "VarData", ffi.getprivate(self, "VarData") & ~flags)
+            ffi.setprivate(self, "VarData", GetField(self, "VarData") & ~flags)
         end
     end,
     FollowParent = function(self, parent)
@@ -96,13 +101,13 @@ local methods = {
     end,
     GetTearFlags = function(self)
         if CanAccessTearFlags(self) then
-            return CopyStruct("struct BitSet128", ffi.getprivate(self, "VarData"))
+            return CopyStruct("struct BitSet128", GetField(self, "VarData"))
         end
         return nil
     end,
     HasTearFlags = function(self, flags)
         ffichecks.checkcdata(1, flags, "BitSet128")
-        return CanAccessTearFlags(self) and (ffi.getprivate(self, "VarData") & flags) ~= TearFlags.TEAR_NORMAL
+        return CanAccessTearFlags(self) and (GetField(self, "VarData") & flags) ~= TearFlags.TEAR_NORMAL
     end,
     SetDamageSource = function(self, source)
         source = ffichecks.checkinteger(1, source)
@@ -137,30 +142,21 @@ local EffectMT = Entity.Inherit("EntityEffect", methods, getters, setters)
 ffi.metatype("struct EntityEffect", EffectMT)
 Entity.SetClassType(TYPE_EFFECT, effectType)
 
-ffichecks.pointertoeffect = function(pointer)
-    if pointer == nil then
-        return nil
-    end
-    local result = ffi.cast(effectType, pointer) return result
-end
-
 EntityEffect = setmetatable({
     CreateLight = function(position, scale, lifespan, state, color)
         ffichecks.checkcdata(1, position, "Vector")
         scale = ffichecks.optnumber(scale, math.random())
         lifespan = ffichecks.optnumber(lifespan, -1)
         state = ffichecks.optnumber(state, 6)
-        if color ~= nil and type(color) == "cdata" then
-            ffichecks.checkcdata(5, color, "Color")
-        else
-            color = nil
-        end
+        ffichecks.checkcdata(5, color, "Color", true)
         local result = repentogon.L_EntityEffect_CreateLight(position, scale, lifespan, state, color) return result
     end,
     CreateLootPreview = function(lootList, position, owner, effect)
         ffichecks.checkcdata(1, lootList, "LootList")
         ffichecks.checkcdata(2, position, "Vector")
-        local result = repentogon.L_EntityEffect_CreateLootPreview(lootList, position, ffichecks.checkentity(3, owner), ffichecks.checkentity(4, effect)) return result
+        ffichecks.checkcdata(3, owner, "EntityPickup")
+        ffichecks.checkcdata(4, effect, "EntityEffect")
+        local result = repentogon.L_EntityEffect_CreateLootPreview(lootList, position, PickupToPointer(owner), EffectToPointer(effect)) return result
     end,
     IsPlayerCreep = function(variant)
         variant = ffichecks.checkinteger(1, variant)

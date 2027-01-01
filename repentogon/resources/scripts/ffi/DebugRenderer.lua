@@ -3,6 +3,7 @@ ffi.cdef [[
 ]]
 
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 DebugRenderer = {
     Get = function(index, unk)

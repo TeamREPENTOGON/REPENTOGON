@@ -1,7 +1,14 @@
 -- Aw yeah, this is happening!
 ffidll = ffi.load("zhlREPENTOGON")
 ffichecks = {}
+local ffichecks = ffichecks
 local lffi = ffi
+local lffi_istype = ffi.istype
+local pcall = pcall
+local error, type, tonumber, tostring = error, type, tonumber, tostring
+local ipairs = ipairs
+local math_floor = math.floor
+local string_match = string.match
 
 local debug_getinfo = debug.getinfo
 
@@ -48,6 +55,37 @@ ffichecks.istype = function(var, typ)
 	return type(var) == typ
 end
 
+ffichecks.selferror = function(name, self)
+	local got = ffichecks.gettype(self)
+	got = string_match(got, "struct ([%w_]+)") or got
+	local level = 2
+	local info = debug_getinfo(level, "S")
+	while info and (info.what == "C" or string_match(info.source, "scripts[/\\]ffi[/\\]")) do
+		level = level + 1
+		info = debug_getinfo(level, "S")
+	end
+	error(name .. " expected, got " .. got, info and level or 0)
+end
+
+local SelfError = ffichecks.selferror
+ffichecks.checkself = function(self, ctype, name)
+	if not lffi_istype(ctype, self) then
+		SelfError(name, self)
+	end
+	return self
+end
+
+local lffi_getprivate = lffi.getprivate
+ffichecks.fieldgetter = function(name)
+	return function(self, field)
+		local ok, result = pcall(lffi_getprivate, self, field)
+		if not ok then
+			SelfError(name, self)
+		end
+		return result
+	end
+end
+
 ffichecks.isnil = function(var) return ffichecks.istype(var, "nil") end
 ffichecks.isnullptr = function(cdata) return cdata == nil end
 ffichecks.isnumber = function(var) return ffichecks.istype(var, "number") end
@@ -88,10 +126,10 @@ ffichecks.checkboolean = function(index, val, level)
 end
 ffichecks.checktable = function(index, val, level) ffichecks.checktype(index, val, "table", (level or 2)+1) end
 ffichecks.checkinteger = function(index, val, level)
-	if type(val) == "number" and val == math.floor(val) then return val end
+	if type(val) == "number" and val == math_floor(val) then return val end
 	if type(val) == "string" then
 		local n = tonumber(val)
-		if type(n) == "number" and n == math.floor(n) then return n end
+		if type(n) == "number" and n == math_floor(n) then return n end
 	end
 	error(string.format("bad argument #%d to '%s' (integer expected, got %s)", index, debug_getinfo(level or 2).name, type(val)), (level or 2)+1)
 end
@@ -104,6 +142,16 @@ ffichecks.checkinteger64 = function(index, val, level)
 		return val
 	end
 	ffichecks.argerror(index, "integer expected, got " .. ffichecks.gettype(val), (level or 2) + 1)
+end
+
+-- 64 bit values are numbers while they are exact, and int64_t after that
+local MAX_EXACT = 9007199254740992LL
+ffichecks.flags64 = function(value)
+	local signed = lffi.cast(int64Type, value)
+	if signed >= -MAX_EXACT and signed <= MAX_EXACT then
+		local result = tonumber(signed) return result
+	end
+	return signed
 end
 
 ffichecks.checkcdata = function(idx, var, ctype, allownil, level)
@@ -125,13 +173,18 @@ ffichecks.optnumber = function(var, opt)
 	end
 	return type(var) == "string" and tonumber(var) or opt
 end
+local MAX_INTEGER = 9007199254740992
+ffichecks.mathtype = function(val)
+	if type(val) ~= "number" then return nil end
+	return (val <= MAX_INTEGER and val >= -MAX_INTEGER and val % 1 == 0) and "integer" or "float"
+end
 ffichecks.optinteger = function(var, opt)
-	if math.type(var) == "integer" then
+	if ffichecks.mathtype(var) == "integer" then
 		return var
 	end
 	if type(var) == "string" then
 		local n = tonumber(var)
-		if math.type(n) == "integer" then return n end
+		if ffichecks.mathtype(n) == "integer" then return n end
 	end
 	return opt
 end
@@ -205,9 +258,32 @@ local function loadmodule(name)
 end
 
 local metatypes = {}
+local metatypeclass = {}
+ffichecks.metatypeclass = metatypeclass
 local ffi_metatype = lffi.metatype
 lffi.metatype = function(ct, mt)
 	metatypes[#metatypes + 1] = mt
+	local finalizer = rawget(mt, "__gc")
+	if finalizer then
+		local class, type = mt, type
+		class.__gc = nil
+		mt = {}
+		for key, value in pairs(class) do
+			if type(key) == "string" and key:sub(1, 2) == "__" then
+				mt[key] = value
+			end
+		end
+		mt.__gc = finalizer
+		mt.__index = function(self, key)
+			local index = class.__index
+			if type(index) == "function" then
+				return index(self, key)
+			end
+			return index[key]
+		end
+		metatypes[#metatypes + 1] = mt
+		metatypeclass[mt] = class
+	end
 	return ffi_metatype(ct, mt)
 end
 
@@ -216,38 +292,86 @@ lffi.cdef [[
 	struct Entity* L_Entity_GetResult(unsigned int);
 ]]
 
-local voidptr = lffi.typeof("void*")
+do
+	local typeof, istype, cast, tonumber, getmetatable, error = lffi.typeof, lffi.istype, lffi.cast, tonumber, getmetatable, error
+	local voidptr = typeof("void*")
 
-ffichecks.entitytopointer = function(entity)
-	if entity == nil then
-		return nil
+	local entityPointers = {}
+	for i, name in ipairs({
+		"Entity", "EntityBomb", "EntityDelirium", "EntityEffect", "EntityFamiliar", "EntityKnife", "EntityLaser",
+		"EntityNPC", "EntityPickup", "EntityPlayer", "EntityProjectile", "EntitySlot", "EntityTear",
+	}) do
+		lffi.cdef("struct " .. name .. ";")
+		entityPointers[i] = typeof("struct " .. name .. "*")
 	end
-	if not pcall(lffi.typeof, entity) then
-		error(string.format("Entity expected, got %s", type(entity)), 3)
+
+	local pointerById = {}
+	local function IsEntity(value)
+		if getmetatable(value) ~= "ffi" then
+			return false
+		end
+		local id = tonumber(typeof(value))
+		local pointer = pointerById[id]
+		if pointer == nil then
+			pointer = false
+			for i = 1, #entityPointers do
+				if istype(entityPointers[i], value) then
+					pointer = entityPointers[i]
+					break
+				end
+			end
+			pointerById[id] = pointer
+		end
+		return pointer and istype(pointer, value)
 	end
-	local result = lffi.cast(voidptr, entity) return result
-end
-ffichecks.checkentity = function(index, entity, level)
-	if entity == nil or not pcall(lffi.typeof, entity) then
-		ffichecks.argerror(index, "Entity expected, got " .. type(entity), (level or 2) + 1)
+
+	ffichecks.entitytopointer = function(entity)
+		if entity == nil then
+			return nil
+		end
+		if IsEntity(entity) then
+			local result = cast(voidptr, entity) return result
+		end
+		error("Entity expected, got " .. ffichecks.gettype(entity), 3)
 	end
-	local result = lffi.cast(voidptr, entity) return result
-end
-ffichecks.playertopointer = function(player)
-	if player == nil then
-		return nil
+	ffichecks.checkentity = function(index, entity, level)
+		if entity ~= nil and IsEntity(entity) then
+			local result = cast(voidptr, entity) return result
+		end
+		ffichecks.argerror(index, "Entity expected, got " .. ffichecks.gettype(entity), (level or 2) + 1)
 	end
-	local result = lffi.cast(voidptr, player) return result
+
+	local function ClassToPointer(name)
+		local pointer = typeof("struct " .. name .. "*")
+		return function(entity)
+			if entity == nil then
+				return nil
+			end
+			if istype(pointer, entity) then
+				local result = cast(voidptr, entity) return result
+			end
+			error(name .. " expected, got " .. ffichecks.gettype(entity), 3)
+		end
+	end
+	ffichecks.playertopointer = ClassToPointer("EntityPlayer")
+	ffichecks.pickuptopointer = ClassToPointer("EntityPickup")
+	ffichecks.effecttopointer = ClassToPointer("EntityEffect")
+
+	local function PointerToClass(name)
+		local class = typeof("struct " .. name .. "*")
+		return function(pointer)
+			if pointer == nil then
+				return nil
+			end
+			local result = cast(class, pointer) return result
+		end
+	end
+	ffichecks.pointertoentity = PointerToClass("Entity")
+	ffichecks.pointertoplayer = PointerToClass("EntityPlayer")
+	ffichecks.pointertonpc = PointerToClass("EntityNPC")
+	ffichecks.pointertoeffect = PointerToClass("EntityEffect")
 end
 
-local playerPointerType
-ffichecks.pointertoplayer = function(pointer)
-	if pointer == nil then
-		return nil
-	end
-	playerPointerType = playerPointerType or lffi.typeof("struct EntityPlayer*")
-	local result = lffi.cast(playerPointerType, pointer) return result
-end
 ffichecks.entityresults = function()
 	local results = {}
 	for i = 0, repentogon.L_Entity_GetResultsCount() - 1 do
@@ -551,5 +675,9 @@ ffichecks.ptrhash = function(CGetPtrHash)
 	end
 end
 
+ffichecks.pointertoentity = nil
+ffichecks.pointertoplayer = nil
+ffichecks.pointertonpc = nil
+ffichecks.pointertoeffect = nil
 ffi = nil
 ffidll = nil

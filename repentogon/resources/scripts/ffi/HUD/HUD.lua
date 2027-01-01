@@ -34,6 +34,11 @@ ffi.cdef [[
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
+local type = type
+local tostring = tostring
+local select = select
+local math_min = math.min
 
 ffi.reentrant(repentogon.L_HUD_ShowFortuneText)
 ffi.reentrant(repentogon.L_HUD_ShowStackedItemText)
@@ -159,7 +164,7 @@ HUDMT = {
     end,
     ShowFortuneText = function(self, ...)
         local lines = {}
-        for i = 1, math.min(select("#", ...), MAX_FORTUNE_LINES) do
+        for i = 1, math_min(select("#", ...), MAX_FORTUNE_LINES) do
             local line = select(i, ...)
             if type(line) ~= "string" then
                 break
@@ -175,8 +180,8 @@ HUDMT = {
             repentogon.L_HUD_ShowStackedItemText(self, OptString(first), OptString(second),
                 ffichecks.optboolean(third, false), ffichecks.optboolean(fourth, true))
         else
-            ffichecks.checkcdata(1, first, "EntityPlayer")
-            ffichecks.checkcdata(2, second, "ItemConfigItem")
+            ffichecks.checkcdata(1, first, "EntityPlayer", true)
+            ffichecks.checkcdata(2, second, "ItemConfigItem", true)
             repentogon.L_HUD_ShowItemTextPlayer(self, first, second, ffichecks.optboolean(third, true))
         end
     end,

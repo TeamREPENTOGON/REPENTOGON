@@ -12,6 +12,7 @@ ffi.cdef[[
 ]]
 
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_BestiaryMenu_SetSelectedElement)
 ffi.reentrant(repentogon.L_BestiaryMenu_SetSelectedPage)

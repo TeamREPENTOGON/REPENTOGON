@@ -13,6 +13,7 @@ ffi.cdef[[
 ]]
 
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 DailyChallengeMenu = {
     GetSprite = function()

@@ -2,6 +2,7 @@
 #include "Log.h"
 #include "LuaCore.h"
 #include "../../LuaClasses.h"
+#include "../../SaveStateManagement/ExtraGameState.h"
 #include "HookSystem.h"
 
 #include "RoomPlacement.h"
@@ -77,3 +78,43 @@ MOD_EXPORT void* L_RoomDescriptor_GetGridEntitiesSaveState(RoomDescriptor* descr
 MOD_EXPORT void L_RoomDescriptor_InitSeeds(RoomDescriptor* descriptor, RNG* rng) {
 	descriptor->InitSeeds(rng);
 }
+
+MOD_EXPORT bool L_RoomDescriptor_GetMinimapIcon(RoomDescriptor* descriptor, MinimapIcon* out) {
+	if (MinimapIcon* icon = GetRoomMinimapIcon(descriptor); icon && icon->IsValid()) {
+		new (out) MinimapIcon(*icon);
+		return true;
+	}
+	return false;
+}
+
+MOD_EXPORT bool L_RoomDescriptor_GetMinimapIconOverride(RoomDescriptor* descriptor, MinimapIcon* out) {
+	if (auto* ex = ExtraGameState::GetRoomData(descriptor, false); ex && ex->_minimapIconOverride.has_value() && ex->_minimapIconOverride->IsValid()) {
+		new (out) MinimapIcon(ex->_minimapIconOverride.value());
+		return true;
+	}
+	return false;
+}
+
+MOD_EXPORT bool L_RoomDescriptor_SetMinimapIconOverride(RoomDescriptor* descriptor, const char* anim, int frame, const char* modpath) {
+	MinimapIcon icon = MinimapIcon::RoomIcon(anim, frame, REPENTOGON::GetModByPath(modpath));
+	if (icon.IsValid()) {
+		if (auto* ex = ExtraGameState::GetRoomData(descriptor, true)) {
+			ex->_minimapIconOverride = std::move(icon);
+			return true;
+		}
+	}
+	return false;
+}
+
+MOD_EXPORT void L_RoomDescriptor_ClearMinimapIconOverride(RoomDescriptor* descriptor) {
+	if (auto* ex = ExtraGameState::GetRoomData(descriptor, false)) {
+		ex->_minimapIconOverride = std::nullopt;
+	}
+}
+
+MOD_EXPORT void L_RoomDescriptor_HideMinimapIcon(RoomDescriptor* descriptor) {
+	if (auto* ex = ExtraGameState::GetRoomData(descriptor, true)) {
+		ex->_minimapIconOverride = MinimapIcon::CreateNullIcon();
+	}
+}
+

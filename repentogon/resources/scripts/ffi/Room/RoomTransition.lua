@@ -6,6 +6,7 @@ ffi.cdef [[
     void L_RoomTransition_StartBossIntro(unsigned int, unsigned int);
 ]]
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_RoomTransition_StartBossIntro)
 

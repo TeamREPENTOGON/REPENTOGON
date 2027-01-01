@@ -59,6 +59,8 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local error = error
 
 local options
 local function Config()
@@ -134,6 +136,10 @@ end
 
 local function Unsigned(name, min, max)
     Integer(name, true, min, max)
+    local set = setters[name]
+    setters[name] = function(value)
+        set(ffichecks.checkinteger(1, value) % 4294967296)
+    end
 end
 
 getters.Language = function()

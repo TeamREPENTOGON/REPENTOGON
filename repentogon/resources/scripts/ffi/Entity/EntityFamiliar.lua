@@ -71,6 +71,10 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local type = type
+local PlayerToPointer = ffichecks.playertopointer
+local PointerToPlayer = ffichecks.pointertoplayer
 
 ffi.reentrant(repentogon.L_EntityFamiliar_GetMultiplier)
 ffi.reentrant(repentogon.L_EntityFamiliar_AddCoins)
@@ -88,7 +92,8 @@ ffi.reentrant(repentogon.L_EntityFamiliar_SetPlayer)
 ffi.reentrant(repentogon.L_EntityFamiliar_Shoot)
 ffi.reentrant(repentogon.L_EntityFamiliar_TriggerRoomClear)
 
-local helpers = Entity.Helpers
+local helpers = Entity.HelpersFor("EntityFamiliar")
+local GetField = helpers.GetField
 local Getter = helpers.Getter
 local VectorGetter = helpers.VectorGetter
 local VectorSetter = helpers.VectorSetter
@@ -126,7 +131,7 @@ end
 
 local getters = {
     Player = function(self)
-        return ffichecks.pointertoplayer(ffi.getprivate(self, "Player"))
+        return PointerToPlayer(GetField(self, "Player"))
     end,
     IsDelayed = Getter("IsDelayed"),
     IsFollower = Getter("IsFollower"),
@@ -135,7 +140,7 @@ local getters = {
 
 local setters = {
     Player = function(self, value)
-        repentogon.L_EntityFamiliar_SetPlayer(self, ffichecks.playertopointer(value))
+        repentogon.L_EntityFamiliar_SetPlayer(self, PlayerToPointer(value))
     end,
     IsDelayed = function(self, value)
         ffi.setprivate(self, "IsDelayed", not not value)
@@ -177,13 +182,13 @@ local methods = {
         local result = repentogon.L_EntityFamiliar_GetActiveWeaponEntity(self) return result
     end,
     GetActiveWeaponNumFired = function(self)
-        if ffi.getprivate(self, "Weapon") == nil then
+        if GetField(self, "Weapon") == nil then
             return nil
         end
         local result = repentogon.L_EntityFamiliar_GetActiveWeaponNumFired(self) return result
     end,
     GetDirtColor = function(self)
-        return CopyStruct("struct Color", ffi.getprivate(self, "DirtColor"))
+        return CopyStruct("struct Color", GetField(self, "DirtColor"))
     end,
     GetFollowerPriority = function(self)
         local result = repentogon.L_EntityFamiliar_GetFollowerPriority(self) return result
@@ -219,11 +224,8 @@ local methods = {
         flags = flags == nil and 0 or flags
         frameInterval = ffichecks.checkinteger(2, frameInterval)
         flags = ffichecks.checkinteger(3, flags)
-        if type(coneDirection) == "cdata" then
-            ffichecks.checkcdata(4, coneDirection, "Vector")
-        else
-            coneDirection = Vector(0, 0)
-        end
+        coneDirection = coneDirection or Vector(0, 0)
+        ffichecks.checkcdata(4, coneDirection, "Vector")
         repentogon.L_EntityFamiliar_PickEnemyTarget(self, maxDistance, frameInterval, flags, coneDirection, ffichecks.optnumber(coneAngle, 15))
     end,
     PlayChargeAnim = IntegerMethod(repentogon.L_EntityFamiliar_PlayChargeAnim),

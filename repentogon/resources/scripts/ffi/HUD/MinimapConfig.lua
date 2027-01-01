@@ -13,6 +13,7 @@ ffi.cdef [[
 ]]
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 local function GetVector(self, field)
     return ffichecks.copyvector(ffi.getprivate(self, field))

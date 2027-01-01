@@ -35,7 +35,7 @@ public:
 			} else if constexpr (sizeof(T) == 8) {
 				result = _byteswap_uint64(t);
 			} else {
-				static_assert(false, "AddInteger with endian conversion does not support integers of more than 64 bits");
+				static_assert(sizeof(T) == 1 || sizeof(T) == 2 || sizeof(T) == 4 || sizeof(T) == 8, "AddInteger with endian conversion does not support integers of more than 64 bits");
 			}
 		}
 

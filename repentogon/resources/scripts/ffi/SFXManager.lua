@@ -12,6 +12,7 @@ void L_SFXManager_StopLoopingSounds();
 ]]
 
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 -- We *explicitly* set reentrant functions whose calls shouldn't be traced.
 -- The auto blacklist in LuaJIT can't catch functions that reenter while they're still interpreted.
@@ -69,8 +70,12 @@ SFXManagerMT = {
     end,
 }
 
+SFXManagerMT.__index = SFXManagerMT
+
+local instance = setmetatable({}, SFXManagerMT)
+
 SFXManager = setmetatable({}, {
 	__call = function()
-        return SFXManagerMT
+        return instance
     end
 })

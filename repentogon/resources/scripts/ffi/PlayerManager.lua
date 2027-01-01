@@ -24,6 +24,9 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local error = error
+local PointerToPlayer = ffichecks.pointertoplayer
 
 ffi.reentrant(repentogon.L_PlayerManager_GetNumCollectibles)
 ffi.reentrant(repentogon.L_PlayerManager_GetTotalTrinketMultiplier)
@@ -35,7 +38,7 @@ ffi.reentrant(repentogon.L_PlayerManager_TriggerRoomClear)
 local rngOut = ffi.new("struct RNG*[1]")
 
 local function ToPlayer(ptr)
-    return ffichecks.pointertoplayer(ptr)
+    return PointerToPlayer(ptr)
 end
 
 PlayerManager = {

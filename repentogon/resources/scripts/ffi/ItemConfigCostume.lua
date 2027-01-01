@@ -1,9 +1,9 @@
 ffi.cdef[[
 struct ItemConfigCostume
 {
-    unsigned int ID;
+    int ID;
     private struct StdString Anm2PathString;
-    unsigned int Priority;
+    int Priority;
     bool HasOverlay;
     bool IsFlying;
     bool HasSkinAlt;
@@ -19,6 +19,8 @@ void L_ItemConfigCostume_SetAnm2Path(struct ItemConfigCostume*, const char*);
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local error = error
 
 
 local ItemConfigCostumeMT

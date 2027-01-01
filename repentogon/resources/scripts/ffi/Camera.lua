@@ -5,12 +5,13 @@ bool L_Camera_IsClampEnabled(struct Camera*);
 bool L_Camera_IsPosVisible(struct Camera*, struct Vector*);
 void L_Camera_SetClampEnabled(struct Camera*, bool);
 void L_Camera_SetFocusPosition(struct Camera*, struct Vector*);
-void L_Camera_SnapToPosition(struct Camera*, struct Vector);
+void L_Camera_SnapToPosition(struct Camera*, struct Vector*);
 void L_Camera_Update(struct Camera*, bool);
 ]]
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local CameraMT
 CameraMT = {

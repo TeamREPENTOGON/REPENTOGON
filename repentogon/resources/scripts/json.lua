@@ -233,10 +233,10 @@ function decode_scanNumber(s,startPos)
 	) do
     endPos = endPos + 1
   end
-  local stringValue = 'return ' .. string.sub(s,startPos, endPos-1)
-  local stringEval = load(stringValue)
+  local stringValue = string.sub(s,startPos, endPos-1)
+  local stringEval = tonumber(stringValue)
   assert(stringEval, 'Failed to scan number [ ' .. stringValue .. '] in JSON string at position ' .. startPos .. ' : ' .. endPos)
-  return stringEval(), endPos
+  return stringEval, endPos
 end
 
 --- Scans a JSON object into a Lua object.

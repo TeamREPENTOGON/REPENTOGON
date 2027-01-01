@@ -29,6 +29,7 @@ ffi.cdef[[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_MusicManager_Crossfade)
 ffi.reentrant(repentogon.L_MusicManager_DisableLayer)
@@ -42,6 +43,10 @@ local function ValidateMusicId(idx, id)
     if not repentogon.L_MusicManager_ValidateMusicID(id, max) then
         ffichecks.argerror(idx, string.format("Invalid music ID %d. Min = 0, Max = %d", id, max[0]), 3)
     end
+end
+
+local function IsValidMusicId(id)
+    local result = repentogon.L_MusicManager_ValidateMusicID(id, ffi.new("int[1]")) return result
 end
 
 local MusicManagerMT
@@ -117,13 +122,16 @@ MusicManagerMT = {
     end,
     PlayJingle = function(self, id, duration)
         id = ffichecks.checkinteger(1, id)
-        ValidateMusicId(1, id)
         duration = ffichecks.optnumber(duration, 140)
+        if duration <= 0 then
+            ffichecks.argerror(2, "Duration must be greater than zero!")
+        end
+        if not IsValidMusicId(id) then return end
         repentogon.L_MusicManager_PlayJingle(id, duration)
     end,
     Queue = function(self, id)
         id = ffichecks.checkinteger(1, id)
-        ValidateMusicId(1, id)
+        if not IsValidMusicId(id) then return end
         repentogon.L_MusicManager_Queue(id)
     end,
     ResetPitch = function(self)
@@ -149,8 +157,12 @@ MusicManagerMT = {
     end,
 }
 
+MusicManagerMT.__index = MusicManagerMT
+
+local instance = setmetatable({}, MusicManagerMT)
+
 MusicManager = setmetatable({}, {
 	__call = function()
-        return MusicManagerMT
+        return instance
     end
 })

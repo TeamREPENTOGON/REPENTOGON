@@ -18,6 +18,7 @@ ffi.cdef[[
 ]]
 
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 StatsMenu = {
     GetSecretsMenuSprite = function()

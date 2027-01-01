@@ -13,10 +13,31 @@ if (NOT CMAKE_REPENTOGON_VERSION)
     set (CMAKE_REPENTOGON_VERSION "dev")
 endif ()
 
+set (VERSION_FILE "${CMAKE_SOURCE_DIR}/version.txt")
+if (EXISTS "${VERSION_FILE}")
+  file (READ "${VERSION_FILE}" VERSION_RAW)
+  string (STRIP "${VERSION_RAW}" VERSION_STRIPPED)
+  string (REPLACE "\n" "_" VERSION_FULL "${VERSION_STRIPPED}")
+else ()
+  set (VERSION_FULL "unknown")
+endif ()
+
+if ("${CMAKE_ZHL_VERSION}" STREQUAL "VERSION_FILE")
+  set (CMAKE_ZHL_VERSION "${VERSION_FULL}")
+endif ()
+
+if ("${CMAKE_REPENTOGON_VERSION}" STREQUAL "VERSION_FILE")
+  set (CMAKE_REPENTOGON_VERSION "${VERSION_FULL}")
+endif ()
+
+message (STATUS "CMAKE_REPENTOGON_VERSION=${CMAKE_REPENTOGON_VERSION}, CMAKE_ZHL_VERSION=${CMAKE_ZHL_VERSION}")
+
 project(RepExtender)
+add_compile_options("/permissive-")
 add_compile_options("$<$<CONFIG:Release>:/Zi>")
 add_link_options("$<$<CONFIG:Release>:/DEBUG>")
 add_compile_definitions(_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR)
+add_compile_definitions(NOMINMAX)
 
 find_package(OpenGL REQUIRED)
 
@@ -68,7 +89,7 @@ set(LUAJIT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libs/LuaJIT")
 set(LUAJIT_SOURCE_DIR "${LUAJIT_DIR}/src")
 set(DASM_DIR "${LUAJIT_DIR}/dynasm")
 
-set(LJ_FLAGS "/nologo /c /O2 /W3 /D_CRT_SECURE_NO_DEPRECATE /D_CRT_STDIO_INLINE=__declspec(dllexport)__inline")
+set(LJ_FLAGS /nologo /c /W3 /D_CRT_SECURE_NO_DEPRECATE "/D_CRT_STDIO_INLINE=__declspec(dllexport) __inline")
 
 add_executable(minilua "${LUAJIT_SOURCE_DIR}/host/minilua.c")
 target_compile_options(minilua PUBLIC ${LJ_FLAGS})

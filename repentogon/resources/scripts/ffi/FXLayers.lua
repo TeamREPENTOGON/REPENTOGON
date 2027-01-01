@@ -8,6 +8,7 @@ void L_FXLayers_AddPoopFx(struct FXLayers*, struct Color*);
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
 
 local FXLayersMT
 FXLayersMT = {

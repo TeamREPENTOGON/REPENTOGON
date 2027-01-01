@@ -27,14 +27,15 @@ ffi.cdef [[
     void L_RoomConfigStage_SetSuffix(struct RoomConfigStage*, const char*);
     void L_RoomConfigStage_SetBackdrop(struct RoomConfigStage*, int);
     void L_RoomConfigStage_SetMusic(struct RoomConfigStage*, int);
-    const char* L_RoomConfigStage_GetXMLName(struct RoomConfigStage*);
-    void L_RoomConfigStage_SetXMLName(struct RoomConfigStage*, const char*);
     struct RoomSet* L_RoomConfigStage_LoadVanillaRoomSet(struct RoomConfigStage*, int);
     struct RoomSet* L_RoomConfigStage_GetVanillaRoomSet(struct RoomConfigStage*, int);
 ]]
 
 local repentogon = ffidll
 local ffi = ffi
+local ffichecks = ffichecks
+
+local STB_ASCENT = 36
 
 local RoomConfigSetT = ffi.typeof("struct RoomConfigSet")
 
@@ -54,8 +55,12 @@ local function CheckMode(mode)
     return mode
 end
 
+local function IsCustomStage(self)
+    return ffi.getprivate(self, "ID") > STB_ASCENT
+end
+
 local function CheckVanillaStage(stage)
-    if stage:IsCustomStage() then
+    if IsCustomStage(stage) then
         ffichecks.argerror(0, "not supported for custom stages", 3)
     end
 end
@@ -63,9 +68,7 @@ end
 local RoomConfigStageMT
 RoomConfigStageMT = {
     __type = "RoomConfigStage",
-    IsCustomStage = function(self)
-        return self:GetID() > StbType.ASCENT
-    end,
+    IsCustomStage = IsCustomStage,
     GetBackdrop = function(self)
         local result = ffi.getprivate(self, "Backdrop") return result
     end,
@@ -87,7 +90,7 @@ RoomConfigStageMT = {
     GetRoomSet = function(self, mode)
         mode = CheckMode(mode)
         local vanillaSet = nil
-        if not self:IsCustomStage() then
+        if not IsCustomStage(self) then
             vanillaSet = repentogon.L_RoomConfigStage_LoadVanillaRoomSet(self, mode)
         end
         local result = RoomConfigSetT(vanillaSet, repentogon.L_RoomConfig_GetRoomSetID(ffi.getprivate(self, "ID"), mode)) return result
@@ -97,11 +100,13 @@ RoomConfigStageMT = {
     end,
     GetXMLName = function(self)
         CheckVanillaStage(self)
-        local result = ffi.string(repentogon.L_RoomConfigStage_GetXMLName(self)) return result
+        local vanillaSet = repentogon.L_RoomConfigStage_GetVanillaRoomSet(self, 0)
+        local result = ffichecks.stdstring(ffi.getprivate(vanillaSet, "FilePath"))
+        return result:sub(7)  -- remove "rooms/"
     end,
     IsLoaded = function(self, mode)
         mode = CheckMode(mode)
-        if self:IsCustomStage() then
+        if IsCustomStage(self) then
             return true
         end
         local vanillaSet = repentogon.L_RoomConfigStage_GetVanillaRoomSet(self, mode)
@@ -137,7 +142,14 @@ RoomConfigStageMT = {
     SetXMLName = function(self, value)
         CheckVanillaStage(self)
         value = ffichecks.checkstring(1, value)
-        repentogon.L_RoomConfigStage_SetXMLName(self, value)
+
+        local normalPath = "rooms/" .. value
+        local normalSet = repentogon.L_RoomConfigStage_GetVanillaRoomSet(self, 0)
+        repentogon.L_StdString_Assign(ffi.getprivate(normalSet, "FilePath"), normalPath)
+
+        local greedPath = "rooms/greed/" .. value
+        local greedSet = repentogon.L_RoomConfigStage_GetVanillaRoomSet(self, 1)
+        repentogon.L_StdString_Assign(ffi.getprivate(greedSet, "FilePath"), greedPath)
     end,
 }
 

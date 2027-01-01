@@ -1,4 +1,8 @@
 ffi.cdef [[
+    struct RoomDescriptorDoors {
+        private int Slots[8];
+    };
+
     struct RoomDescriptor {
         int GridIndex : 0x0;
         int SafeGridIndex : 0x4;
@@ -7,11 +11,11 @@ ffi.cdef [[
         struct RoomConfigRoom* Data : 0x10;
         struct RoomConfigRoom* OverrideData : 0x14;
         int AllowedDoors : 0x18;
-        private int Doors[8] : 0x1c;
+        private struct RoomDescriptorDoors Doors : 0x1c;
         unsigned int DisplayFlags : 0x3c;
         unsigned int VisitedCount : 0x40;
         unsigned int Flags : 0x44;
-        int16_t ClearCount : 0x4a;
+        uint16_t ClearCount : 0x4a;
         int16_t PoopCount : 0x50;
         private int16_t TaintedKeeperCoinSpawns : 0x52;
         int PitsCount : 0x54;
@@ -45,10 +49,19 @@ ffi.cdef [[
     int L_RoomDescriptor_GetRestrictedGridIndexes(struct RoomDescriptor*, int*, int);
     int L_RoomDescriptor_GetValidNeighborPlacementLocationsCount(struct RoomDescriptor*, int, int, bool, bool);
     int L_RoomDescriptor_GetValidNeighborPlacementLocations(struct RoomDescriptor*, int, int, bool, bool, int*, int);
+    bool L_RoomDescriptor_GetMinimapIcon(struct RoomDescriptor*, struct MinimapIcon*);
+    bool L_RoomDescriptor_GetMinimapIconOverride(struct RoomDescriptor*, struct MinimapIcon*);
+    bool L_RoomDescriptor_SetMinimapIconOverride(struct RoomDescriptor*, const char*, int, const char*);
+    void L_RoomDescriptor_ClearMinimapIconOverride(struct RoomDescriptor*);
+    void L_RoomDescriptor_HideMinimapIcon(struct RoomDescriptor*);
 ]]
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local error = error
+local type = type
+local GetModId = _CBindings.GetModId
 
 local RoomDescriptorListMT; RoomDescriptorListMT = { __type = "RoomDescriptorList" }
 
@@ -135,10 +148,10 @@ RoomDescriptorMT = {
             allowMultipleDoors = ffichecks.optboolean(param2, true)
             allowSpecialNeighbors = ffichecks.optboolean(param3, false)
         else
-            roomShape = ffichecks.optnumber(param1, 1)
-            doorMask = ffichecks.optnumber(param2, -1)
+            roomShape = ffichecks.optinteger(param1, 1)
+            doorMask = ffichecks.optinteger(param2, -1)
             allowMultipleDoors = ffichecks.optboolean(param3, true)
-            allowSpecialNeighbors = ffichecks.optboolean(param4, true)
+            allowSpecialNeighbors = ffichecks.optboolean(param4, false)
         end
 
         local count = repentogon.L_RoomDescriptor_GetValidNeighborPlacementLocationsCount(
@@ -168,6 +181,43 @@ RoomDescriptorMT = {
         num = ffichecks.checkinteger(1, num)
         ffi.setprivate(self, "TaintedKeeperCoinSpawns", num)
     end,
+    GetMinimapIcon = function(self)
+        local icon = ffi.new("struct MinimapIcon")
+        if repentogon.L_RoomDescriptor_GetMinimapIcon(self, icon) then
+            return icon
+        end
+    end,
+    GetMinimapIconOverride = function(self)
+        local icon = ffi.new("struct MinimapIcon")
+        if repentogon.L_RoomDescriptor_GetMinimapIconOverride(self, icon) then
+            return icon
+        end
+    end,
+    SetMinimapIconOverride = function(self, anim, frame, mod)
+        anim = ffichecks.checkstring(1, anim)
+        if anim == "" then
+            ffichecks.argerror(1, "Animation name must be non-empty")
+        end
+        frame = ffichecks.checkinteger(2, frame)
+        if frame < 0 then
+            ffichecks.argerror(2, "Invalid animation frame")
+        end
+        local modid = nil
+        if type(mod) == "table" then
+            modid = GetModId(mod)
+        elseif mod then
+            ffichecks.argerror(3, "Expected a Mod Reference table, got " .. type(mod))
+        end
+        if not repentogon.L_RoomDescriptor_SetMinimapIconOverride(self, anim, frame, modid) then
+            error("Failed to load icon\n", 2)
+        end
+    end,
+    ClearMinimapIconOverride = function(self)
+        repentogon.L_RoomDescriptor_ClearMinimapIconOverride(self)
+    end,
+    HideMinimapIcon = function(self)
+        repentogon.L_RoomDescriptor_HideMinimapIcon(self)
+    end,
 }
 
 local FLAG_BITS = {
@@ -180,7 +230,25 @@ local FLAG_BITS = {
     NoReward                = 0x80,
 }
 
-local DOOR_COUNT = 8
+local function CheckDoorSlot(slot)
+    slot = ffichecks.checkinteger(1, slot, 3)
+    if slot < 0 or slot > 7 then
+        error(string.format("Invalid door slot %d\n", slot), 3)
+    end
+    return slot
+end
+
+ffi.metatype("struct RoomDescriptorDoors", {
+    __type = "RoomDescriptorDoors",
+    __index = function(self, slot)
+        slot = CheckDoorSlot(slot)
+        local result = ffi.getprivate(self, "Slots")[slot] return result
+    end,
+    __newindex = function(self, slot, value)
+        slot = CheckDoorSlot(slot)
+        ffi.getprivate(self, "Slots")[slot] = ffichecks.checkinteger(2, value)
+    end,
+})
 
 RoomDescriptorMT.__index = function(self, key)
     local flag = FLAG_BITS[key]
@@ -188,11 +256,7 @@ RoomDescriptorMT.__index = function(self, key)
         return (self.Flags & flag) ~= 0
     end
     if key == "Doors" then
-        local result = {}
-        for i = 0, DOOR_COUNT - 1 do
-            result[i] = ffi.getprivate(self, "Doors")[i]
-        end
-        return result
+        local result = ffi.getprivate(self, "Doors") return result
     end
     return RoomDescriptorMT[key]
 end

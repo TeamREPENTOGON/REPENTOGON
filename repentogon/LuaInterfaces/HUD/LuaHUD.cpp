@@ -53,7 +53,8 @@ MOD_EXPORT void L_HUD_InvalidateCraftingItem(HUD* hud, Entity_Player* player) {
 MOD_EXPORT void L_HUD_ShowItemTextPlayer(HUD* hud, Entity_Player* player, ItemConfig_Item* item, bool stackUpText) {
 	if (stackUpText)
 		hud->ClearStackedItemText();
-	hud->ShowItemText(player, item);
+	if (player && item)
+		hud->ShowItemText(player, item);
 }
 
 MOD_EXPORT void L_HUDMessage_Show(HUD_Message* message, const char* text, const char* subtext, bool sticky, bool curseDisplay) {

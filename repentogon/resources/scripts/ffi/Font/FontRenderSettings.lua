@@ -5,12 +5,13 @@ ffi.cdef [[
         private uint16_t MaxLineWidth : 0x6;
         private int WrapMode : 0x8;
         private float LineHeightModifier : 0xc;
-        private int MissingCharacterOverride : 0x10;
+        private uint32_t MissingCharacterOverride : 0x10;
     } : 0x1c;
     typedef struct FontRenderSettings* FontRenderSettingsPtr;
 ]]
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 local WRAP_NONE = 0
 local WRAP_AUTO = 1

@@ -27,7 +27,7 @@ struct Sprite {
     private bool Loaded;
     padding char[0x2];
     private int ShadowLayer;
-    private int RenderFlags;
+    private unsigned int RenderFlags;
 };
 typedef struct Sprite* SpritePtr;
 
@@ -41,7 +41,7 @@ int L_Sprite_GetEventId(struct Sprite*, const char*);
 struct LayerState* L_Sprite_GetLayerById(struct Sprite*, int);
 struct LayerState* L_Sprite_GetLayerByName(struct Sprite*, const char*);
 const char* L_Sprite_GetOverlayAnimation(struct Sprite*);
-struct KColor* L_Sprite_GetTexel(struct Sprite*, struct KColor*, struct Vector, struct Vector, float, int);
+struct KColor* L_Sprite_GetTexel(struct Sprite*, struct KColor*, struct Vector*, struct Vector*, float, int);
 bool L_Sprite_HasCustomShader(struct Sprite*, bool);
 bool L_Sprite_HasCustomShaderWithPath(struct Sprite*, const char*, bool);
 bool L_Sprite_IsFinished(struct Sprite*, const char*);
@@ -68,6 +68,9 @@ void L_Sprite_Update(struct Sprite*);
 ]]
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local error = error
+local math_floor, math_max, math_min = math.floor, math.max, math.min
 
 ffi.reentrant(repentogon.L_Sprite_ReplaceSpritesheet)
 
@@ -81,16 +84,21 @@ local function GetLayerFrameDataInternal(animState, layerId)
         if layerIndex < 0 or not animLayer then
             return nil
         end
-        local animFrameIndex = math.max(0, math.min(ffi.getprivate(animLayer, "FrameCount") - 1, animState.LayerFrames[layerIndex]))
-        return animLayer:GetFrame(animFrameIndex)
+        local frameCount = ffi.getprivate(animLayer, "FrameCount")
+        if frameCount == 0 then
+            return nil
+        end
+        local animFrameIndex = math_max(0, math_min(frameCount - 1, animState.LayerFrames[layerIndex]))
+        return ffi.getprivate(ffi.getprivate(animLayer, "AnimFrames"), animFrameIndex)
+end
+
+local function DeleteSprite(self)
+    repentogon.L_Sprite_Delete(self)
 end
 
 local SpriteMT
 SpriteMT = {
     __type = "Sprite",
-    __gc = function(self)
-        repentogon.L_Sprite_Delete(self)
-    end,
     ClearCustomChampionShader = function(self)
         repentogon.L_Sprite_ClearCustomShader(self, true)
     end,
@@ -108,7 +116,7 @@ SpriteMT = {
         ffi.getprivate(self, "OverlayAnimState"):Play()
     end,
     Copy = function(self)
-        return ffi.gc(repentogon.L_Sprite_Copy(self), SpriteMT.__gc)
+        return ffi.gc(repentogon.L_Sprite_Copy(self), DeleteSprite)
     end,
     GetAllAnimationData = function(self)
         local ret = {}
@@ -167,7 +175,7 @@ SpriteMT = {
         if ffichecks.isnullptr(state.AnimData) then
             return -1
         end
-        local result = math.floor(state.AnimFrame) return result
+        local result = math_floor(state.AnimFrame) return result
     end,
     GetLayer = function(self, param)
         local layerState = nil
@@ -203,7 +211,11 @@ SpriteMT = {
        return ffi.getprivate(self, "OverlayAnimState").AnimData
     end,
     GetOverlayFrame = function(self)
-       return ffi.getprivate(self, "OverlayAnimState").AnimFrame
+        local state = ffi.getprivate(self, "OverlayAnimState")
+        if ffichecks.isnullptr(state.AnimData) then
+            return -1
+        end
+        local result = math_floor(state.AnimFrame) return result
     end,
     GetOverlayLayerFrameData = function(self, layerId)
         layerId = ffichecks.checkinteger(1, layerId)
@@ -372,14 +384,14 @@ SpriteMT = {
         end
     end,
     SetLastFrame = function(self)
-        animState = ffi.getprivate(self, "AnimState")
+        local animState = ffi.getprivate(self, "AnimState")
         if animState.AnimData == nil then return end
         animState:AdvancePosition(animState.AnimData:GetLength() - 1)
     end,
     SetLayerFrame = function(self, layerId, frameNum)
         layerId = ffichecks.checknumber(1, layerId)
         frameNum = ffichecks.checknumber(2, frameNum)
-        animState = ffi.getprivate(self, "AnimState")
+        local animState = ffi.getprivate(self, "AnimState")
         if animState.AnimData == nil then return end
         animState:SetLayerFrame(layerId, frameNum)
     end,
@@ -400,7 +412,7 @@ SpriteMT = {
     SetOverlayLayerFrame = function(self, layerId, frameNum)
         layerId = ffichecks.checknumber(1, layerId)
         frameNum = ffichecks.checknumber(2, frameNum)
-        animState = ffi.getprivate(self, "OverlayAnimState")
+        local animState = ffi.getprivate(self, "OverlayAnimState")
         if animState.AnimData == nil then return end
         animState:SetLayerFrame(layerId, frameNum)
     end,
@@ -461,7 +473,7 @@ Sprite = setmetatable({}, {
         loadGraphics = ffichecks.optboolean(loadGraphics, true)
         local isLoaded = false
 
-        local sprite = ffi.gc(repentogon.L_Sprite_New(), SpriteMT.__gc)
+        local sprite = ffi.gc(repentogon.L_Sprite_New(), DeleteSprite)
 
         if anm2Path ~= "" then
             sprite:Load(anm2Path, loadGraphics)

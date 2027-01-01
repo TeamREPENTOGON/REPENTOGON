@@ -8,6 +8,7 @@ ffi.cdef[[
 ]]
 
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 CollectionMenu = {
     GetCollectionMenuSprite = function()

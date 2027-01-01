@@ -6,15 +6,16 @@ ffi.cdef[[
         private int SpawnFrame;
         private struct RNG RNG;
         int CollisionClass;
-        struct Sprite Sprite;
+        private struct Sprite Sprite;
     };
     typedef struct GridEntityTeleporter* GridEntityTeleporterPtr;
     
-    void L_GridEntityTeleporter_Render(struct GridEntityTeleporter*, struct Vector);
+    void L_GridEntityTeleporter_Render(struct GridEntityTeleporter*, struct Vector*);
     void L_GridEntityTeleporter_Update(struct GridEntityTeleporter*);
 ]]
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_GridEntityTeleporter_Render)
 ffi.reentrant(repentogon.L_GridEntityTeleporter_Update)

@@ -18,8 +18,8 @@ extern "C" {
 		camera->SetFocusPosition(pos);
 	}
 	
-	__declspec(dllexport) void L_Camera_SnapToPosition(Camera* camera, Vector pos) {
-		camera->SnapToPosition(pos);
+	__declspec(dllexport) void L_Camera_SnapToPosition(Camera* camera, Vector* pos) {
+		camera->SnapToPosition(*pos);
 		camera->_shouldOverride = true;
 	}
 

@@ -6,44 +6,29 @@ ffi.cdef[[
         private int SpawnFrame;
         private struct RNG RNG;
         int CollisionClass;
-        struct Sprite Sprite;
+        private struct Sprite Sprite;
         bool HasLadder;
     };
     typedef struct GridEntityPit* GridEntityPitPtr;
     
     void L_GridEntityPit_MakeBridge(struct GridEntityPit*, struct GridEntity*);
     void L_GridEntityPit_PostInit(struct GridEntityPit*);
-    void L_GridEntityPit_Render(struct GridEntityPit*, struct Vector);
+    void L_GridEntityPit_Render(struct GridEntityPit*, struct Vector*);
     void L_GridEntityPit_Update(struct GridEntityPit*);
     void L_GridEntityPit_UpdateCollision(struct GridEntityPit*);
 ]]
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 ffi.reentrant(repentogon.L_GridEntityPit_Render)
 ffi.reentrant(repentogon.L_GridEntityPit_Update)
-
-local GRID_ENTITY_TYPES = {
-    "GridEntity", "GridEntityDecoration", "GridEntityDoor", "GridEntityFire", "GridEntityGravity", "GridEntityLock",
-    "GridEntityPit", "GridEntityPoop", "GridEntityPressurePlate", "GridEntityRock", "GridEntitySpikes", "GridEntityStairs",
-    "GridEntityStatue", "GridEntityTNT", "GridEntityTeleporter", "GridEntityTrapDoor", "GridEntityWall", "GridEntityWeb",
-}
 
 local GridEntityPitMT
 GridEntityPitMT = {
     __type = "GridEntityPit",
     MakeBridge = function(self, parent)
-        -- Like vanilla: nil, or any grid entity.
-        if parent ~= nil then
-            local valid = false
-            for _, ctype in ipairs(GRID_ENTITY_TYPES) do
-                if ffichecks.iscdata(parent, ctype) then valid = true; break end
-            end
-            if not valid then
-                ffichecks.argerror(1, "GridEntity expected, got " .. ffichecks.gettype(parent))
-            end
-            parent = ffi.cast("struct GridEntity*", parent)
-        end
+        parent = ffichecks.optgridentity(1, parent)
         repentogon.L_GridEntityPit_MakeBridge(self, parent)
     end,
     PostInit = function(self)

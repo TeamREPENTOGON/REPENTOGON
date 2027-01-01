@@ -41,6 +41,7 @@ ffi.cdef[[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
 
 local function VectorToTable(vec)
     return ffichecks.vectortotable(vec.First, vec.Last, ffi.sizeof("int"))

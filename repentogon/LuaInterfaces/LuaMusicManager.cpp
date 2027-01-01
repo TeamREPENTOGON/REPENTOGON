@@ -40,7 +40,8 @@ MOD_EXPORT int L_MusicManager_GetCurrentMusicID() {
 }
 
 MOD_EXPORT int L_MusicManager_GetQueuedMusicID() {
-	return g_Manager->_musicmanager._queuedId;
+	auto& music = g_Manager->_musicmanager;
+	return music._queuedId ? music._queuedId : music._currentId;
 }
 
 MOD_EXPORT float L_MusicManager_GetCurrentPitch() {
@@ -87,8 +88,7 @@ MOD_EXPORT void L_MusicManager_Queue(unsigned int id) {
 }
 
 MOD_EXPORT void L_MusicManager_ResetPitch() {
-	g_Manager->_musicmanager._pitch = 1.0f;
-	g_Manager->_musicmanager._targetPitch = 1.0f;
+	g_Manager->_musicmanager.ResetPitch();
 }
 
 MOD_EXPORT void L_MusicManager_Resume() {

@@ -1,15 +1,17 @@
 ffi.cdef [[
     struct BlendMode {
-        unsigned int Equation;
-        unsigned int RGBSourceFactor;
-        unsigned int RGBDestinationFactor;
-        unsigned int AlphaSourceFactor;
-        unsigned int AlphaDestinationFactor;
+        private unsigned int Equation;
+        private unsigned int RGBSourceFactor;
+        private unsigned int RGBDestinationFactor;
+        private unsigned int AlphaSourceFactor;
+        private unsigned int AlphaDestinationFactor;
     };
 ]];
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local type = type
 
 -- We load before enums, forgive the magic numbers
 local blendModes = {
@@ -32,6 +34,13 @@ local function checkValidBlendEquation(idx, equation)
     end
 end
 
+local function setFactors(self, rgbSrc, rgbDst, alphaSrc, alphaDst, equation)
+    ffi.setprivate(self, "RGBSourceFactor", rgbSrc)
+    ffi.setprivate(self, "RGBDestinationFactor", rgbDst)
+    ffi.setprivate(self, "AlphaSourceFactor", alphaSrc)
+    ffi.setprivate(self, "AlphaDestinationFactor", alphaDst)
+    ffi.setprivate(self, "Equation", equation)
+end
 
 local BlendModeMT
 BlendModeMT = {
@@ -47,9 +56,7 @@ BlendModeMT = {
             first = ffichecks.checknumber(1, first)
             local preset = blendModes[math.floor(first) + 1]
             if preset then
-                self.RGBSourceFactor, self.RGBDestinationFactor = preset[1], preset[2]
-                self.AlphaSourceFactor, self.AlphaDestinationFactor = preset[3], preset[4]
-                self.Equation = preset[5]
+                setFactors(self, preset[1], preset[2], preset[3], preset[4], preset[5])
             end
             return
         end
@@ -65,44 +72,54 @@ BlendModeMT = {
         checkValidBlendFactor(4, alphaDst)
         checkValidBlendEquation(5, equation)
 
-        self.RGBSourceFactor, self.RGBDestinationFactor = rgbSrc, rgbDst
-        self.AlphaSourceFactor, self.AlphaDestinationFactor = alphaSrc, alphaDst
-        self.Equation = equation
+        setFactors(self, rgbSrc, rgbDst, alphaSrc, alphaDst, equation)
     end,
 }
 
 BlendModeMT.__index = function(self, key)
-    if key == "Flag1" then
-        return self.RGBSourceFactor
+    if key == "Flag1" or key == "RGBSourceFactor" then
+        local result = ffi.getprivate(self, "RGBSourceFactor") return result
     end
-    if key == "Flag2" then
-        return self.RGBDestinationFactor
+    if key == "Flag2" or key == "RGBDestinationFactor" then
+        local result = ffi.getprivate(self, "RGBDestinationFactor") return result
     end
-    if key == "Flag3" then
-        return self.AlphaSourceFactor
+    if key == "Flag3" or key == "AlphaSourceFactor" then
+        local result = ffi.getprivate(self, "AlphaSourceFactor") return result
     end
-    if key == "Flag4" then
-        return self.AlphaDestinationFactor
+    if key == "Flag4" or key == "AlphaDestinationFactor" then
+        local result = ffi.getprivate(self, "AlphaDestinationFactor") return result
+    end
+    if key == "Equation" then
+        local result = ffi.getprivate(self, "Equation") return result
     end
     return BlendModeMT[key]
 end
 
 BlendModeMT.__newindex = function(self, key, value)
-    if key == "Flag1" then
+    if key == "Flag1" or key == "RGBSourceFactor" then
+        value = ffichecks.checkinteger(1, value)
         checkValidBlendFactor(1, value)
-        self.RGBSourceFactor = value
+        ffi.setprivate(self, "RGBSourceFactor", value)
     end
-    if key == "Flag2" then
+    if key == "Flag2" or key == "RGBDestinationFactor" then
+        value = ffichecks.checkinteger(1, value)
         checkValidBlendFactor(1, value)
-        self.RGBDestinationFactor = value
+        ffi.setprivate(self, "RGBDestinationFactor", value)
     end
-    if key == "Flag3" then
+    if key == "Flag3" or key == "AlphaSourceFactor" then
+        value = ffichecks.checkinteger(1, value)
         checkValidBlendFactor(1, value)
-        self.AlphaSourceFactor = value
+        ffi.setprivate(self, "AlphaSourceFactor", value)
     end
-    if key == "Flag4" then
+    if key == "Flag4" or key == "AlphaDestinationFactor" then
+        value = ffichecks.checkinteger(1, value)
         checkValidBlendFactor(1, value)
-        self.AlphaDestinationFactor = value
+        ffi.setprivate(self, "AlphaDestinationFactor", value)
+    end
+    if key == "Equation" then
+        value = ffichecks.checkinteger(1, value)
+        checkValidBlendEquation(1, value)
+        ffi.setprivate(self, "Equation", value)
     end
 end
 

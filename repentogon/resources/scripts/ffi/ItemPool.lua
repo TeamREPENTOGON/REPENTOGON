@@ -60,6 +60,10 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local error = error
+local type = type
+local tostring = tostring
 
 ffi.reentrant(repentogon.L_ItemPool_ForceAddPillEffect)
 ffi.reentrant(repentogon.L_ItemPool_GetCard)
@@ -131,7 +135,7 @@ local function ParsePoolItem(tbl, warnings)
         local field = (keyType == "string" or keyType == "number") and POOL_ITEM_FIELDS[string.lower(tostring(key))]
         if field and not entered[field] then
             if field == "ItemID" then
-                if math.type(value) == "integer" then
+                if ffichecks.mathtype(value) == "integer" then
                     desc.itemId = value
                     enter("ItemID")
                     enter("Name")

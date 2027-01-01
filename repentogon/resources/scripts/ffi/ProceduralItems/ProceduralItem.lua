@@ -16,6 +16,7 @@ ffi.cdef [[
 ]]
 
 local ffi = ffi
+local ffichecks = ffichecks
 
 local function GetEffectCount(self)
     return ffichecks.vectorsize(ffi.getprivate(self, "EffectsFirst"), ffi.getprivate(self, "EffectsLast"), ffi.sizeof("void*"))

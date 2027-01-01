@@ -86,6 +86,8 @@ ffi.cdef [[
 
 local ffi = ffi
 local repentogon = ffidll
+local ffichecks = ffichecks
+local error = error
 
 ffi.reentrant(repentogon.L_Level_AddCurse)
 ffi.reentrant(repentogon.L_Level_ChangeRoom)
@@ -276,12 +278,12 @@ LevelMT = {
     end,
     ChangeRoom = function(self, roomIndex, dimension)
         roomIndex = ffichecks.checkinteger(1, roomIndex)
-        if self:GetRoomByIdx(roomIndex).Data == nil then
+        dimension = ffichecks.optnumber(dimension, -1)
+        dimension = ffichecks.checkinteger(2, dimension)
+        if repentogon.L_Level_GetRoomByIdx(self, roomIndex, dimension).Data == nil then
             -- The game would crash
             ffichecks.argerror(1, "Invalid room index " .. roomIndex)
         end
-        dimension = ffichecks.optnumber(dimension, -1)
-        dimension = ffichecks.checkinteger(2, dimension)
         repentogon.L_Level_ChangeRoom(self, roomIndex, dimension)
     end,
     DisableDevilRoom = function(self)
