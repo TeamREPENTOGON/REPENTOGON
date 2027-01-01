@@ -53,6 +53,7 @@ ffi.cdef [[
 local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
+local ipairs = ipairs
 local type = type
 local tostring = tostring
 

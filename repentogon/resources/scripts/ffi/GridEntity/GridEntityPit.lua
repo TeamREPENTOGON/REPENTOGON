@@ -20,6 +20,7 @@ ffi.cdef[[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local ipairs = ipairs
 
 ffi.reentrant(repentogon.L_GridEntityPit_Render)
 ffi.reentrant(repentogon.L_GridEntityPit_Update)

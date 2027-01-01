@@ -128,14 +128,15 @@ ffi.cdef [[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
+local ipairs = ipairs
 local error = error
 local type = type
 local tostring = tostring
 local getregistry = debug.getregistry
 local next = next
-
 local rawget = rawget
 local rawset = rawset
+
 -- Setting a mark fires MC_POST_COMPLETION_MARK from inside the call
 ffi.reentrant(repentogon.L_Isaac_SetCompletionMark)
 ffi.reentrant(repentogon.L_Isaac_SetCompletionMarks)
