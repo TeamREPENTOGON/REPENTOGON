@@ -31,6 +31,7 @@ ffi.cdef [[
     void L_EntityTear_SetHeight(struct EntityTear*, float);
     void L_EntityTear_SetScale(struct EntityTear*, float);
     void L_EntityTear_ResetSpriteScale(struct EntityTear*, bool);
+    void L_EntityTear_SetTearFlags(struct EntityTear*, struct BitSet128*);
     void L_EntityTear_ChangeVariant(struct EntityTear*, int);
     void L_EntityTear_SetDeadEyeIntensity(struct EntityTear*, float);
     struct EntityTear* L_EntityTear_MakeMultidimensionalCopy(struct EntityTear*);
@@ -97,7 +98,7 @@ local setters = {
     end,
     TearFlags = function(self, value)
         ffichecks.checkcdata(1, value, "BitSet128")
-        ffi.setprivate(self, "TearFlags", value)
+        repentogon.L_EntityTear_SetTearFlags(self, value)
     end,
     ContinueVelocity = VectorSetter("ContinueVelocity"),
     StickTarget = function(self, value)
