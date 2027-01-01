@@ -258,6 +258,8 @@ end
 
 local metatypes = {}
 local ffi_metatype = lffi.metatype
+local metatypeclass = {}
+ffichecks.metatypeclass = metatypeclass
 lffi.metatype = function(ct, mt)
 	metatypes[#metatypes + 1] = mt
 	local finalizer = rawget(mt, "__gc")
@@ -280,6 +282,7 @@ lffi.metatype = function(ct, mt)
 		end
 		metatypes[#metatypes + 1] = mt
 	end
+		metatypeclass[mt] = class
 	return ffi_metatype(ct, mt)
 end
 

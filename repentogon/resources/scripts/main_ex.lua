@@ -96,6 +96,7 @@ end
 io = nil
 
 GetPtrHash = ffichecks.ptrhash(GetPtrHash)
+local metatypeclass = ffichecks.metatypeclass
 ffichecks = nil
 
 do
@@ -107,11 +108,12 @@ do
 			if t == "userdata" or t == "cdata" then
 				local mt = _dgmt(obj)
 				if mt and (mt.__type ~= nil or mt.__class ~= nil) then
-					return mt
+					return metatypeclass[mt] or mt
 				end
 			end
 		end
-		return _orig_getmetatable(obj)
+		local mt = _orig_getmetatable(obj)
+		return metatypeclass[mt] or mt
 	end
 end
 
