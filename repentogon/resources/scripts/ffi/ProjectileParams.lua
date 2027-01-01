@@ -13,13 +13,13 @@ struct ProjectileParams {
     float Acceleration;
     float Spread;
     private struct Color Color;
-    uint64_t BulletFlags;
+    private uint64_t BulletFlags;
     private struct Vector PositionOffset;
     private struct Vector TargetPosition;
     private struct Vector FireDirectionLimit;
     float DotProductLimit;
     int32_t WiggleFrameOffset;
-    uint64_t ChangeFlags;
+    private uint64_t ChangeFlags;
     float ChangeVelocity;
     uint32_t ChangeTimeout;
     float DepthOffset;
@@ -50,6 +50,9 @@ ProjectileParamsMT.__index = function(self, key)
     if key == "Damage" then
         local result = ffi.getprivate(self, "Damage") return result
     end
+    if key == "BulletFlags" or key == "ChangeFlags" then
+        local result = ffichecks.flags64(ffi.getprivate(self, key)) return result
+    end
     if key == "Color" then
         return CopyStruct("struct Color", ffi.getprivate(self, "Color"))
     end
@@ -72,6 +75,11 @@ ProjectileParamsMT.__newindex = function(self, key, value)
             value = -1
         end
         ffi.setprivate(self, "Damage", value)
+        return
+    end
+    if key == "BulletFlags" or key == "ChangeFlags" then
+        value = ffichecks.checkinteger64(1, value)
+        ffi.setprivate(self, key, value)
         return
     end
     if key == "Color" then

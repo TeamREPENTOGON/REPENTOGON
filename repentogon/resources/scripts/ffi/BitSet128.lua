@@ -7,6 +7,7 @@ local ffi = ffi
 local ffichecks = ffichecks
 local error = error
 local type = type
+local flags64 = ffichecks.flags64
 
 local U64_ONE = ffi.new("uint64_t", 1)
 
@@ -102,8 +103,12 @@ BitSet128MT = {
 }
 
 BitSet128MT.__index = function(self, key)
-    if key == "l" then return self.L end
-    if key == "h" then return self.H end
+    if key == "l" then
+        local result = flags64(self.L) return result
+    end
+    if key == "h" then
+        local result = flags64(self.H) return result
+    end
     return BitSet128MT[key]
 end
 BitSet128MT.__newindex = function(self, key, value)

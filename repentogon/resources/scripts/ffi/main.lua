@@ -143,6 +143,16 @@ ffichecks.checkinteger64 = function(index, val, level)
 	ffichecks.argerror(index, "integer expected, got " .. ffichecks.gettype(val), (level or 2) + 1)
 end
 
+-- 64 bit values are numbers while they are exact, and int64_t after that
+local MAX_EXACT = 9007199254740992LL
+ffichecks.flags64 = function(value)
+	local signed = lffi.cast(int64Type, value)
+	if signed >= -MAX_EXACT and signed <= MAX_EXACT then
+		local result = tonumber(signed) return result
+	end
+	return signed
+end
+
 ffichecks.checkcdata = function(idx, var, ctype, allownil, level)
 	if not (ffichecks.iscdata(var, ctype) or (allownil and ffichecks.isnil(var))) then
 		local t = ffichecks.gettype(var)
