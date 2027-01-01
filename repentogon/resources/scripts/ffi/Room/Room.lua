@@ -64,7 +64,7 @@ ffi.cdef [[
     bool L_Room_CanPickupGridEntity(struct Room*, int);
     bool L_Room_CanSpawnObstacleAtPosition(struct Room*, int, bool);
     bool L_Room_CheckLine(struct Room*, struct Vector*, struct Vector*, int, int, bool, bool, struct Vector*);
-    void L_Room_ClearBossHazards(struct Room*, bool, struct Entity*);
+    void L_Room_ClearBossHazards(struct Room*, bool, void*);
     bool L_Room_DamageGrid(struct Room*, int, int);
     bool L_Room_DamageGridWithSource(struct Room*, int, int, struct EntityRef*);
     bool L_Room_DestroyGrid(struct Room*, int, int, bool);
@@ -74,6 +74,9 @@ ffi.cdef [[
     int L_Room_GetBackdropType(struct Room*);
     unsigned int L_Room_GetBossVictoryJingle(struct Room*);
     int L_Room_GetFrameCount(struct Room*);
+    int L_Room_GetBrokenWatchState(struct Room*);
+    void L_Room_SetBrokenWatchState(struct Room*, int);
+    int L_Room_GetDungeonRockIdx(struct Room*);
     void L_Room_GetCenterPos(struct Room*, struct Vector*);
     float L_Room_GetChampionBossChance(struct Room*);
     int L_Room_GetClampedGridIndex(struct Room*, struct Vector*);
@@ -212,7 +215,7 @@ RoomMT = {
     end,
     ClearBossHazards = function(self, ignoreNPCs, source)
         ignoreNPCs = ffichecks.optboolean(ignoreNPCs, true);
-        source = ffichecks.optcdata(source, nil);
+        source = ffichecks.entitytopointer(source)
         repentogon.L_Room_ClearBossHazards(self, ignoreNPCs, source) return
     end,
     CheckLine = function(self, pos1, pos2, mode, gridPathThreshold, ignoreWalls, ignoreCrushable)
@@ -289,10 +292,10 @@ RoomMT = {
         return out
     end,
     GetAliveBossesCount = function(self)
-        return ffi.getprivate(self, "EntityList").BossCount + ffi.getprivate(self, "EntityList").BossCount2
+        return math.max(0, ffi.getprivate(self, "EntityList").BossCount + ffi.getprivate(self, "EntityList").BossCount2)
     end,
     GetAliveEnemiesCount = function(self)
-        return ffi.getprivate(self, "EntityList").EnemyCount + ffi.getprivate(self, "EntityList").EnemyCount2
+        return math.max(0, ffi.getprivate(self, "EntityList").EnemyCount + ffi.getprivate(self, "EntityList").EnemyCount2)
     end,
     GetAwardSeed = function(self)
         if ffi.getprivate(self, "RoomDescriptor") then
@@ -316,7 +319,7 @@ RoomMT = {
         local result = ffi.getprivate(self, "BottomRightPos") return result
     end,
     GetBrokenWatchState = function(self)
-        local result = ffi.getprivate(self, "BrokenWatchState") return result
+        local result = repentogon.L_Room_GetBrokenWatchState(self) return result
     end,
     GetCenterPos = function(self)
         local out = Vector()
@@ -368,7 +371,7 @@ RoomMT = {
         return out
     end,
     GetDungeonRockIdx = function(self)
-        local result = ffi.getprivate(self, "DungeonRockIdx") return result
+        local result = repentogon.L_Room_GetDungeonRockIdx(self) return result
     end,
     GetEffects = function(self)
         local result = ffi.getprivate(self, "TemporaryEffects") return result
@@ -651,7 +654,8 @@ RoomMT = {
         local result = ffi.getprivate(self, "Initialized") return result
     end,
     IsLShapedRoom = function(self)
-        return ffi.getprivate(self, "RoomDescriptor").Data.Shape - 9 < 4;
+        local shape = ffi.getprivate(self, "RoomDescriptor").Data.Shape
+        return shape >= 9 and shape <= 12
     end,
     IsMirrorWorld = function(self)
         local result = repentogon.L_Room_IsMirrorWorld() return result
@@ -735,7 +739,7 @@ RoomMT = {
     end,
     SetBrokenWatchState = function(self, state)
         state = ffichecks.checkinteger(1, state)
-        ffi.setprivate(self, "BrokenWatchState", state)
+        repentogon.L_Room_SetBrokenWatchState(self, state)
     end,
     SetCardAgainstHumanity = function(self)
         ffi.setprivate(self, "CardAgainstHumanity", true)
@@ -815,7 +819,7 @@ RoomMT = {
     end,
     SetSlowDown = function(self, duration)
         duration = ffichecks.checkinteger(1, duration)
-        ffi.setprivate(self, "SlowDownDuration", duration)
+        ffi.setprivate(self, "SlowDownDuration", math.max(ffi.getprivate(self, "SlowDownDuration"), duration))
     end,
     SetWallColor = function(self, wallColor)
         ffichecks.checkcdata(1, wallColor, "Color")

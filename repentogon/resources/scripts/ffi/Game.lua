@@ -358,12 +358,12 @@ GameMT = {
     end,
     ChangeRoom = function(self, roomIndex, dimension)
         roomIndex = ffichecks.checkinteger(1, roomIndex)
-        if repentogon.L_Level_GetRoomByIdx(ffi.cast(LevelPtr, CheckSelf(self, GamePtr, "Game")), roomIndex, -1).Data == nil then
+        dimension = ffichecks.optnumber(dimension, -1)
+        dimension = ffichecks.checkinteger(2, dimension)
+        if repentogon.L_Level_GetRoomByIdx(ffi.cast(LevelPtr, CheckSelf(self, GamePtr, "Game")), roomIndex, dimension).Data == nil then
             -- The game would crash
             ffichecks.argerror(1, "Invalid room index " .. roomIndex)
         end
-        dimension = ffichecks.optnumber(dimension, -1)
-        dimension = ffichecks.checkinteger(2, dimension)
         repentogon.L_Game_ChangeRoom(self, roomIndex, dimension)
     end,
     CharmFart = function(self, position, radius, source)

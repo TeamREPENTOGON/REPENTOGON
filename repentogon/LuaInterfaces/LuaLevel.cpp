@@ -357,7 +357,8 @@ MOD_EXPORT int L_Level_GetCustomOffGridRoomIndex(const char* name) {
 
 MOD_EXPORT const char* L_Level_GetCustomOffGridRoomName(int index) {
 	if (auto name = VirtualGridRooms::GetName(index)) {
-		static std::string namebuffer = *name;
+		static std::string namebuffer;
+		namebuffer = *name;
 		// Immediately gets copied to a lua string
 		return namebuffer.c_str();
 	}

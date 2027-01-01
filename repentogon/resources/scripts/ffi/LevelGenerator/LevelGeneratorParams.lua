@@ -33,7 +33,7 @@ ffi.cdef [[
     void L_LevelGeneratorParams_AddMediumPriorityExtraSpecialRoom(struct LevelGeneratorParams*, struct RoomConfigRoom*);
     void L_LevelGeneratorParams_AddLowPriorityExtraSpecialRoom(struct LevelGeneratorParams*, struct RoomConfigRoom*);
     void L_LevelGeneratorParams_BlockRoomType(struct LevelGeneratorParams*, int);
-    void L_LevelGeneratorParams_IsRoomTypeBlocked(struct LevelGeneratorParams*, int);
+    bool L_LevelGeneratorParams_IsRoomTypeBlocked(struct LevelGeneratorParams*, int);
 ]]
 
 local repentogon = ffidll

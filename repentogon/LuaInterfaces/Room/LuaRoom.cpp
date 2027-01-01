@@ -89,6 +89,18 @@ extern "C" {
 		return room->GetFrameCount();
 	}
 
+	__declspec(dllexport) int L_Room_GetBrokenWatchState(Room* room) {
+		return room->GetBrokenWatchState();
+	}
+
+	__declspec(dllexport) void L_Room_SetBrokenWatchState(Room* room, int state) {
+		room->SetBrokenWatchState(state);
+	}
+
+	__declspec(dllexport) int L_Room_GetDungeonRockIdx(Room* room) {
+		return room->GetDungeonRockIdx();
+	}
+
 	__declspec(dllexport) void L_Room_GetCenterPos(Room* room, Vector* out) {
 		room->GetCenterPos(out);
 	}
