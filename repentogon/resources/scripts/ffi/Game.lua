@@ -299,7 +299,7 @@ GameMT = {
             variant = ffichecks.checkinteger(2, variant)
             repentogon.L_Game_AddErasedEnemyByIds(self, entityOrType, variant)
         else
-            repentogon.L_Game_AddErasedEnemy(self, EntityToPointer(entityOrType))
+            repentogon.L_Game_AddErasedEnemy(self, ffichecks.checkentity(1, entityOrType))
         end
     end,
     AddPixelation = function(self, duration)
@@ -383,7 +383,7 @@ GameMT = {
         ffi.setprivate(self, "DarknessDuration", duration)
     end,
     DevolveEnemy = function(self, entity)
-        repentogon.L_Game_DevolveEnemy(self, EntityToPointer(entity))
+        repentogon.L_Game_DevolveEnemy(self, ffichecks.checkentity(1, entity))
     end,
     DonateAngel = Adder("DonationModAngel"),
     DonateGreed = Adder("DonationModGreed"),
@@ -505,7 +505,7 @@ GameMT = {
             subtype = ffichecks.checkinteger(3, subtype)
             local result = repentogon.L_Game_IsErased(self, entityOrType, variant, subtype) return result
         end
-        local result = repentogon.L_Game_IsErasedEntity(self, EntityToPointer(entityOrType)) return result
+        local result = repentogon.L_Game_IsErasedEntity(self, ffichecks.checkentity(1, entityOrType)) return result
     end,
     IsGreedBoss = BoolMethod(repentogon.L_Game_IsGreedBoss),
     IsGreedFinalBoss = BoolMethod(repentogon.L_Game_IsGreedFinalBoss),

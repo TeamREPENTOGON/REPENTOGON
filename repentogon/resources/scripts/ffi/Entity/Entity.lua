@@ -574,7 +574,7 @@ Methods {
     Exists = Getter("Exists"),
     ForceCollide = function(self, collider, low)
         low = ffichecks.checkboolean(2, low)
-        local result = repentogon.L_Entity_ForceCollide(CheckSelf(self), EntityToPointer(collider), low) return result
+        local result = repentogon.L_Entity_ForceCollide(CheckSelf(self), ffichecks.checkentity(1, collider), low) return result
     end,
     GetBossID = function(self)
         local result = repentogon.L_Entity_GetBossID(CheckSelf(self)) return result
@@ -658,7 +658,7 @@ Methods {
     GetPredictedTargetPosition = function(self, target, delay)
         delay = ffichecks.checknumber(2, delay)
         local result = Vector(0, 0)
-        repentogon.L_Entity_GetPredictedTargetPosition(CheckSelf(self), EntityToPointer(target), delay, result)
+        repentogon.L_Entity_GetPredictedTargetPosition(CheckSelf(self), ffichecks.checkentity(1, target), delay, result)
         return result
     end,
     GetKnockbackDirection = function(self)

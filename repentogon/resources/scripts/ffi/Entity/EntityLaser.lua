@@ -260,7 +260,7 @@ EntityLaser = setmetatable({
         ffichecks.checkcdata(1, start, "Vector")
         ffichecks.checkcdata(2, direction, "Vector")
         ffichecks.checkcdata(3, positionOffset, "Vector")
-        local parentPointer = CheckEntity(4, parent)
+        local parentPointer = EntityToPointer(parent)
         margin = ffichecks.checknumber(5, margin)
         local result = Vector(0, 0)
         repentogon.L_EntityLaser_CalculateEndPoint(start, direction, positionOffset, parentPointer, margin, result)

@@ -133,6 +133,6 @@ rawset(ItemConfigConfig, "IsValidCollectible", function(id)
     return repentogon.L_ItemConfig_GetCollectible(config, id) ~= nil
 end)
 rawset(ItemConfigConfig, "ShouldAddCostumeOnPickup", function(item)
-    ffichecks.checkcdata(1, item, "ItemConfigItem")
-    return item.Type ~= 0 and item.AddCostumeOnPickup
+    ffichecks.checkcdata(1, item, "ItemConfigItem", true)
+    return item ~= nil and item.AddCostumeOnPickup
 end)

@@ -180,8 +180,8 @@ HUDMT = {
             repentogon.L_HUD_ShowStackedItemText(self, OptString(first), OptString(second),
                 ffichecks.optboolean(third, false), ffichecks.optboolean(fourth, true))
         else
-            ffichecks.checkcdata(1, first, "EntityPlayer")
-            ffichecks.checkcdata(2, second, "ItemConfigItem")
+            ffichecks.checkcdata(1, first, "EntityPlayer", true)
+            ffichecks.checkcdata(2, second, "ItemConfigItem", true)
             repentogon.L_HUD_ShowItemTextPlayer(self, first, second, ffichecks.optboolean(third, true))
         end
     end,

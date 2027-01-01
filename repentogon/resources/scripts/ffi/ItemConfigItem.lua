@@ -89,7 +89,7 @@ ItemConfigItemMT = {
 
     __newindex = function(self, key, value)
         if setkeys[key] ~= nil then
-            return setkeys[key](self, value)
+            return setkeys[key](self, ffichecks.checkstring(1, value))
         end
         if key == "Tags" then
             value = ffichecks.checkinteger64(1, value)

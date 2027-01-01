@@ -1230,7 +1230,6 @@ local methods = {
         local result = repentogon.L_EntityPlayer_IsHeldItemVisible(self) return result
     end,
     TryHoldEntity = function(self, entity)
-        if entity == nil then ffichecks.argerror(1, "Entity expected, got nil") end
         entity = EntityToPointer(entity)
         local result = repentogon.L_EntityPlayer_TryHoldEntity(self, entity) return result
     end,
@@ -1359,7 +1358,6 @@ local methods = {
         local result = repentogon.L_EntityPlayer_FireBomb(self, position, velocity, source) return result
     end,
     FireKnife = function(self, parent, rotationOffset, cantOverwrite, subType, variant)
-        if parent == nil then ffichecks.argerror(1, "Entity expected, got nil") end
         parent = EntityToPointer(parent)
         if rotationOffset == nil then rotationOffset = 0 else rotationOffset = ffichecks.checknumber(2, rotationOffset) end
         cantOverwrite = not not cantOverwrite
@@ -1493,7 +1491,7 @@ local methods = {
         repentogon.L_EntityPlayer_AddCollectible(self, collectible, charge, firstTime, slot, varData, pool)
     end,
     AddCostume = function(self, item, itemStateOnly)
-        ffichecks.checkcdata(1, item, "ItemConfigItem")
+        ffichecks.checkcdata(1, item, "ItemConfigItem", true)
         itemStateOnly = ffichecks.checkboolean(2, itemStateOnly)
         repentogon.L_EntityPlayer_AddCostume(self, item, itemStateOnly)
     end,
@@ -1506,7 +1504,7 @@ local methods = {
         repentogon.L_EntityPlayer_CheckFamiliar(self, variant, targetCount, rng, item, subType)
     end,
     RemoveCostume = function(self, item)
-        ffichecks.checkcdata(1, item, "ItemConfigItem")
+        ffichecks.checkcdata(1, item, "ItemConfigItem", true)
         repentogon.L_EntityPlayer_RemoveCostume(self, item)
     end,
     InitTwin = function(self, playerType)
@@ -2171,7 +2169,7 @@ local methods = {
     end,
 
     QueueItem = function(self, item, charge, touched, golden, varData)
-        ffichecks.checkcdata(1, item, "ItemConfigItem")
+        ffichecks.checkcdata(1, item, "ItemConfigItem", true)
         charge = ffichecks.optinteger(charge, 0)
         touched = ffichecks.optboolean(touched, false)
         golden = ffichecks.optboolean(golden, false)
@@ -2194,7 +2192,7 @@ local methods = {
         repentogon.L_EntityPlayer_AnimatePickup(self, sprite, hideShadow, animName)
     end,
     ReplaceCostumeSprite = function(self, item, spritePath, spriteId)
-        ffichecks.checkcdata(1, item, "ItemConfigItem")
+        ffichecks.checkcdata(1, item, "ItemConfigItem", true)
         spritePath = ffichecks.checkstring(2, spritePath)
         spriteId = ffichecks.checknumber(3, spriteId)
         repentogon.L_EntityPlayer_ReplaceCostumeSprite(self, item, spritePath, spriteId)
