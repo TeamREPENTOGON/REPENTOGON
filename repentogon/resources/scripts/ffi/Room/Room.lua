@@ -130,7 +130,7 @@ ffi.cdef [[
     void L_Room_TriggerOutput(struct Room*, int);
     void L_Room_TriggerRestock(struct Room*, int, int);
     int L_Room_TryGetShopDiscount(struct Room*, int, int);
-    bool L_Room_TryMakeBridge(struct Room*, struct GridEntityPit*, struct GridEntityRock*);
+    bool L_Room_TryMakeBridge(struct Room*, struct GridEntity*, struct GridEntity*);
     bool L_Room_TrySpawnBlueWombDoor(struct Room*, bool, bool, bool);
     bool L_Room_TrySpawnBossRushDoor(struct Room*, bool, bool);
     struct GridEntityDoor* L_Room_TrySpawnCustomSpecialDoor(struct Room*, int, int);
@@ -893,10 +893,8 @@ RoomMT = {
         local result = repentogon.L_Room_TryGetShopDiscount(self, shopItemIdx, price) return result
     end,
     TryMakeBridge = function(self, pit, rock)
-        pit = pit:ToPit()
-        rock = rock:ToRock()
-        ffichecks.checkcdata(1, pit, "GridEntityPit")
-        ffichecks.checkcdata(2, rock, "GridEntityRock")
+        pit = ffichecks.optgridentity(1, pit)
+        rock = ffichecks.optgridentity(2, rock)
         local result = repentogon.L_Room_TryMakeBridge(self, pit, rock) return result
     end,
     TrySpawnBlueWombDoor = function(self, firstTime, ignoreTime, force)

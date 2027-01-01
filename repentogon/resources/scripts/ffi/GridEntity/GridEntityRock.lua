@@ -104,8 +104,9 @@ GridEntityRockMT = {
         repentogon.L_GridEntityRock_Update(self)
     end,
     UpdateAnimFrame = function(self)
-        if GetField(self, "Desc").Variant < 1000 then
-            return
+        local frame = GetField(self, "Desc").Variant
+        if frame >= 1000 then
+            frame = frame - 1000
         end
 
         local sprite = GetField(self, "Sprite")
@@ -113,7 +114,7 @@ GridEntityRockMT = {
         local name = ffichecks.stdstring(GetField(self, "AnimString"))
 
         if sprite:SetAnimation(name, true) and not ffichecks.isnullptr(animState.AnimData) then
-            animState:SetPosition(GetField(self, "Desc").Variant - 1000)
+            animState:SetPosition(frame)
             if not ffichecks.isnullptr(animState.AnimData) then
                 animState.IsPlaying = false
             end

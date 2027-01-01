@@ -329,8 +329,8 @@ extern "C" {
 		return room->TryGetShopDiscount(shopItemIdx, price);
 	}
 
-	__declspec(dllexport) bool L_Room_TryMakeBridge(Room* room, GridEntity_Pit* pit, GridEntity_Rock* rock) {
-		return room->TryMakeBridge(pit, rock);
+	__declspec(dllexport) bool L_Room_TryMakeBridge(Room* room, GridEntity* pit, GridEntity* rock) {
+		return room->TryMakeBridge((GridEntity_Pit*)pit, (GridEntity_Rock*)rock);
 	}
 
 	__declspec(dllexport) bool L_Room_TrySpawnBlueWombDoor(Room* room, bool firstTime, bool ignoreTime, bool force) {

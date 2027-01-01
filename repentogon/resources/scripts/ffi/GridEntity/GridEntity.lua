@@ -87,10 +87,15 @@ local rocks = {
     GridEntityType.GRID_ROCK_GOLD,
 }
 
+local breakableRocks = {}
+for _, rock in ipairs(rocks) do
+    breakableRocks[rock] = rock ~= GridEntityType.GRID_ROCKB and rock ~= GridEntityType.GRID_PILLAR
+end
+
 local GridEntityPtr = ffi.typeof("struct GridEntity*")
 local getprivate, cast = ffi.getprivate, ffi.cast
 local SelfError = ffichecks.selferror
-local pcall = pcall
+local pcall, ipairs = pcall, ipairs
 
 local function CheckSelf(self)
     if not pcall(getprivate, self, "SpawnFrame") then
@@ -101,6 +106,22 @@ end
 
 local function ToGridEntity(self)
     local result = cast(GridEntityPtr, CheckSelf(self)) return result
+end
+
+local GRID_ENTITY_TYPES = {
+    "GridEntity", "GridEntityDecoration", "GridEntityDoor", "GridEntityFire", "GridEntityGravity", "GridEntityLock",
+    "GridEntityPit", "GridEntityPoop", "GridEntityPressurePlate", "GridEntityRock", "GridEntitySpikes", "GridEntityStairs",
+    "GridEntityStatue", "GridEntityTNT", "GridEntityTeleporter", "GridEntityTrapDoor", "GridEntityWall", "GridEntityWeb",
+}
+
+ffichecks.optgridentity = function(index, gridEntity)
+    if gridEntity == nil then return nil end
+    for _, ctype in ipairs(GRID_ENTITY_TYPES) do
+        if ffichecks.iscdata(gridEntity, ctype) then
+            local result = cast(GridEntityPtr, gridEntity) return result
+        end
+    end
+    ffichecks.argerror(index, "GridEntity expected, got " .. ffichecks.gettype(gridEntity), 3)
 end
 
 local function GetGridType(self)
@@ -174,12 +195,7 @@ GridEntityMT = {
         repentogon.L_GridEntity_Init(ToGridEntity(self), seed)
     end,
     IsBreakableRock = function(self)
-        for i, rock in ipairs(rocks) do
-            if GetField(self, "Desc").Type == rock then 
-                return true
-            end
-        end
-        return false
+        return breakableRocks[GetField(self, "Desc").Type] == true
     end,
     PostInit = function(self)
         repentogon.L_GridEntity_PostInit(ToGridEntity(self))
@@ -212,7 +228,7 @@ GridEntityMT = {
         local result = ffi.cast("struct GridEntityDoor*", self) return result
     end,
     ToFire = function(self)
-        if GetGridType(self) ~= GridEntityType.GRID_FIRE then return nil end
+        if GetGridType(self) ~= GridEntityType.GRID_FIREPLACE then return nil end
         local result = ffi.cast("struct GridEntityFire*", self) return result
     end,
     ToGravity = function(self)

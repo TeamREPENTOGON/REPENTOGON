@@ -20,32 +20,15 @@ ffi.cdef[[
 local ffi = ffi
 local repentogon = ffidll
 local ffichecks = ffichecks
-local ipairs = ipairs
 
 ffi.reentrant(repentogon.L_GridEntityPit_Render)
 ffi.reentrant(repentogon.L_GridEntityPit_Update)
-
-local GRID_ENTITY_TYPES = {
-    "GridEntity", "GridEntityDecoration", "GridEntityDoor", "GridEntityFire", "GridEntityGravity", "GridEntityLock",
-    "GridEntityPit", "GridEntityPoop", "GridEntityPressurePlate", "GridEntityRock", "GridEntitySpikes", "GridEntityStairs",
-    "GridEntityStatue", "GridEntityTNT", "GridEntityTeleporter", "GridEntityTrapDoor", "GridEntityWall", "GridEntityWeb",
-}
 
 local GridEntityPitMT
 GridEntityPitMT = {
     __type = "GridEntityPit",
     MakeBridge = function(self, parent)
-        -- Like vanilla: nil, or any grid entity.
-        if parent ~= nil then
-            local valid = false
-            for _, ctype in ipairs(GRID_ENTITY_TYPES) do
-                if ffichecks.iscdata(parent, ctype) then valid = true; break end
-            end
-            if not valid then
-                ffichecks.argerror(1, "GridEntity expected, got " .. ffichecks.gettype(parent))
-            end
-            parent = ffi.cast("struct GridEntity*", parent)
-        end
+        parent = ffichecks.optgridentity(1, parent)
         repentogon.L_GridEntityPit_MakeBridge(self, parent)
     end,
     PostInit = function(self)
