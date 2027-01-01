@@ -224,11 +224,8 @@ local methods = {
         flags = flags == nil and 0 or flags
         frameInterval = ffichecks.checkinteger(2, frameInterval)
         flags = ffichecks.checkinteger(3, flags)
-        if type(coneDirection) == "cdata" then
-            ffichecks.checkcdata(4, coneDirection, "Vector")
-        else
-            coneDirection = Vector(0, 0)
-        end
+        coneDirection = coneDirection or Vector(0, 0)
+        ffichecks.checkcdata(4, coneDirection, "Vector")
         repentogon.L_EntityFamiliar_PickEnemyTarget(self, maxDistance, frameInterval, flags, coneDirection, ffichecks.optnumber(coneAngle, 15))
     end,
     PlayChargeAnim = IntegerMethod(repentogon.L_EntityFamiliar_PlayChargeAnim),

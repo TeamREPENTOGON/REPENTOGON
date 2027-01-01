@@ -148,11 +148,7 @@ EntityEffect = setmetatable({
         scale = ffichecks.optnumber(scale, math.random())
         lifespan = ffichecks.optnumber(lifespan, -1)
         state = ffichecks.optnumber(state, 6)
-        if color ~= nil and type(color) == "cdata" then
-            ffichecks.checkcdata(5, color, "Color")
-        else
-            color = nil
-        end
+        ffichecks.checkcdata(5, color, "Color", true)
         local result = repentogon.L_EntityEffect_CreateLight(position, scale, lifespan, state, color) return result
     end,
     CreateLootPreview = function(lootList, position, owner, effect)

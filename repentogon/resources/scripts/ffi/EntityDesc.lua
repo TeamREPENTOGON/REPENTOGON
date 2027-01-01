@@ -57,7 +57,7 @@ EntityDescMT = {
         local result = ffi.getprivate(self, "PlayerControlled") return result
     end,
     SetChampionId = function(self, id)
-        id = ffichecks.checkinteger(1, id)
+        id = id == nil and -1 or ffichecks.checkinteger(1, id)
         ffi.setprivate(CheckSelf(self, EntityDescPtr, "EntityDesc"), "ChampionId", CheckChampionId(1, id))
     end,
     SetHealth = function(self, health)
@@ -77,7 +77,7 @@ EntityDescMT = {
         ffi.setprivate(CheckSelf(self, EntityDescPtr, "EntityDesc"), "Subtype", subtype)
     end,    
     SetType = function(self, entityType)
-        entityType = ffichecks.checkinteger(1, entityType)
+        entityType = entityType == nil and 0 or ffichecks.checkinteger(1, entityType)
         ffi.setprivate(CheckSelf(self, EntityDescPtr, "EntityDesc"), "Type", CheckEntityType(1, entityType))
     end,
     SetVariant = function(self, variant)

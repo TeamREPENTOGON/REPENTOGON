@@ -152,6 +152,7 @@ local EntityToPointer = ffichecks.entitytopointer
 local PointerToEntity = ffichecks.pointertoentity
 local PointerToPlayer = ffichecks.pointertoplayer
 local PointerToEffect = ffichecks.pointertoeffect
+local PointerToNPC = ffichecks.pointertonpc
 local PlayerToPointer = ffichecks.playertopointer
 
 local function ToBitSet128(value)
@@ -616,7 +617,7 @@ GameMT = {
     SpawnEntityDesc = function(self, desc, position, spawner)
         ffichecks.checkcdata(1, desc, "EntityDesc")
         ffichecks.checkcdata(2, position, "Vector")
-        return PointerToEntity(repentogon.L_Game_SpawnEntityDesc(self, desc, position, EntityToPointer(spawner)))
+        return PointerToNPC(repentogon.L_Game_SpawnEntityDesc(self, desc, position, EntityToPointer(spawner)))
     end,
     SpawnBombCrater = function(self, position, radius)
         ffichecks.checkcdata(1, position, "Vector")

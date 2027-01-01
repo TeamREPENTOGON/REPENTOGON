@@ -38,15 +38,19 @@ ffi.cdef [[
     void L_EntityNPC_KillUnique(struct EntityNPC*);
     void L_EntityNPC_SetCanShutDoors(struct EntityNPC*, bool);
     void L_EntityNPC_SetScale(struct EntityNPC*, float);
+    void L_EntityList_Delete(struct EntityList_EL*);
+    struct PathFinder* L_EntityNPC_CopyPathfinder(struct EntityNPC*);
+    void L_EntityNPC_SetPathfinder(struct EntityNPC*, struct PathFinder*);
+    void L_PathFinder_Delete(struct PathFinder*);
     void L_EntityNPC_ResetPathFinderTarget(struct EntityNPC*);
     bool L_EntityNPC_CanReroll(struct EntityNPC*);
     void L_EntityNPC_MakeChampion(struct EntityNPC*, unsigned int, int, bool);
     struct EntityEffect* L_EntityNPC_MakeSplat(struct EntityNPC*, float);
     int L_EntityNPC_GetAliveEnemyCount(struct EntityNPC*);
     void L_EntityNPC_AnimWalkFrame(struct EntityNPC*, const char*, const char*, float);
-    int L_EntityNPC_QueryNPCsType(struct EntityNPC*, int, int);
-    int L_EntityNPC_QueryNPCsSpawnerType(struct EntityNPC*, int, int, bool);
-    int L_EntityNPC_QueryNPCsGroup(struct EntityNPC*, int);
+    struct EntityList_EL* L_EntityNPC_QueryNPCsType(struct EntityNPC*, int, int);
+    struct EntityList_EL* L_EntityNPC_QueryNPCsSpawnerType(struct EntityNPC*, int, int, bool);
+    struct EntityList_EL* L_EntityNPC_QueryNPCsGroup(struct EntityNPC*, int);
     struct Entity* L_EntityNPC_GetPlayerTarget(struct EntityNPC*);
     void L_EntityNPC_CalcTargetPosition(struct EntityNPC*, float, struct Vector*);
     bool L_EntityNPC_CanBeDamagedFromVelocity(struct EntityNPC*, struct Vector*);
@@ -129,7 +133,9 @@ local EntityGetter = helpers.EntityGetter
 local EntityToPointer = ffichecks.entitytopointer
 local PointerToPlayer = ffichecks.pointertoplayer
 
-local pathfinderSize = ffi.sizeof("struct PathFinder")
+local function DeletePathfinder(pathfinder)
+    repentogon.L_PathFinder_Delete(pathfinder)
+end
 
 local SIREN = 904
 
@@ -143,17 +149,12 @@ local function ToNPC(self)
     return self
 end
 
-local function QueryResults(count)
-    local results = {}
-    if count > 0 then
-        for _, entity in ipairs(ffichecks.entityresults()) do
-            local npc = entity:ToNPC()
-            if npc ~= nil then
-                results[#results + 1] = npc
-            end
-        end
-    end
-    return results
+local function DeleteEntityList(list)
+    repentogon.L_EntityList_Delete(list)
+end
+
+local function QueryResults(list)
+    return ffi.gc(list, DeleteEntityList)
 end
 
 local function ProjectileResults(count)
@@ -178,8 +179,7 @@ local getters = {
         return parent ~= nil and parent:ToNPC() or nil
     end,
     Pathfinder = function(self)
-        local copy = ffi.new("struct PathFinder")
-        ffi.copy(copy, GetField(self, "Pathfinder"), pathfinderSize)
+        local copy = ffi.gc(repentogon.L_EntityNPC_CopyPathfinder(CheckSelf(self)), DeletePathfinder)
         return copy
     end,
     Scale = Getter("Scale"),
@@ -196,7 +196,7 @@ local setters = {
     end,
     Pathfinder = function(self, value)
         ffichecks.checkcdata(1, value, "PathFinder")
-        ffi.copy(GetField(self, "Pathfinder"), value, pathfinderSize)
+        repentogon.L_EntityNPC_SetPathfinder(CheckSelf(self), value)
     end,
     Scale = function(self, value)
         value = ffichecks.checknumber(1, value)
@@ -240,12 +240,10 @@ local methods = {
     end,
     FireBossProjectiles = function(self, numProjectiles, targetPosition, trajectoryModifier, params)
         numProjectiles = ffichecks.checkinteger(1, numProjectiles)
-        if numProjectiles <= 0 then
-            error(string.format("Invalid amount of projectiles %d\n", numProjectiles), 2)
-        end
         ffichecks.checkcdata(2, targetPosition, "Vector")
         trajectoryModifier = ffichecks.checknumber(3, trajectoryModifier)
         ffichecks.checkcdata(4, params, "ProjectileParams")
+        if numProjectiles <= 0 then return nil end
         local result = repentogon.L_EntityNPC_FireBossProjectiles(ToNPC(self), numProjectiles, targetPosition, trajectoryModifier, params) return result
     end,
     FireBossProjectilesEx = function(self, numProjectiles, targetPosition, trajectoryModifier, params)
@@ -273,10 +271,8 @@ local methods = {
         ffichecks.checkcdata(1, position, "Vector")
         ffichecks.checkcdata(2, velocity, "Vector")
         mode = ffichecks.checkinteger(3, mode)
-        if mode < 0 or mode > 9 then
-            error(string.format("Invalid projectile mode %d\n", mode % 4294967296), 2)
-        end
         ffichecks.checkcdata(4, params, "ProjectileParams")
+        if mode < 0 or mode > 9 then return end
         repentogon.L_EntityNPC_FireProjectiles(ToNPC(self), position, velocity, mode, params)
     end,
     FireProjectilesEx = function(self, position, velocity, mode, params)
