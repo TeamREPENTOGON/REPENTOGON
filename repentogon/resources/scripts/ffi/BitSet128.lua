@@ -10,9 +10,11 @@ local type = type
 local flags64 = ffichecks.flags64
 
 local U64_ONE = ffi.new("uint64_t", 1)
+local int64 = ffi.typeof("int64_t")
+local uint64 = ffi.typeof("uint64_t")
 
 local function bsNorm(op, idx)
-	if type(op) == "number" then
+	if type(op) == "number" or ffi.istype(int64, op) or ffi.istype(uint64, op) then
 		return ffi.new("uint64_t", op), ffi.new("uint64_t", 0)
 	end
 	ffichecks.checkcdata(idx, op, "BitSet128")
@@ -24,7 +26,7 @@ BitSet128MT = {
     __type = "BitSet128",
 
     __tostring = function(self) 
-        local result = string.format("BitSet128: %016x%016x", tonumber(self.H), tonumber(self.L)) return result
+        local result = string.format("BitSet128: %016x%016x", self.H, self.L) return result
     end,
     __bnot = function(self)
         local a = ~self.L
@@ -49,12 +51,12 @@ BitSet128MT = {
     __shl = function(self, shift)
         shift = ffichecks.checknumber(2, shift)
         local a = self.L << shift
-        local b = self.H << shift
+        local b = (self.H << shift) | (self.L >> (64 - shift))
         return BitSet128(a, b)
     end,
     __shr = function(self, shift)
         shift = ffichecks.checknumber(2, shift)
-        local a = self.L >> shift
+        local a = (self.L >> shift) | (self.H << (64 - shift))
         local b = self.H >> shift
         return BitSet128(a, b)
     end,
@@ -70,18 +72,18 @@ BitSet128MT = {
         local sl, sh = bsNorm(self, 1)
         local ol, oh = bsNorm(second, 2)
         if (sh ~= oh) then
-            return (sh < oh)
+            return ffi.cast(int64, sh) < ffi.cast(int64, oh)
         else
-            return (sl < ol)
+            return ffi.cast(int64, sl) < ffi.cast(int64, ol)
         end
     end,
     __le = function(self, second)
         local sl, sh = bsNorm(self, 1)
         local ol, oh = bsNorm(second, 2)
         if (sh ~= oh) then
-            return (sh <= oh)
+            return ffi.cast(int64, sh) < ffi.cast(int64, oh)
         else
-            return (sl <= ol)
+            return ffi.cast(int64, sl) <= ffi.cast(int64, ol)
         end
     end,
     Get = function(self, pos)
