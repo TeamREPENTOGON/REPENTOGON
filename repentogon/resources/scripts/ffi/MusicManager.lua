@@ -120,6 +120,9 @@ MusicManagerMT = {
         id = ffichecks.checkinteger(1, id)
         ValidateMusicId(1, id)
         duration = ffichecks.optnumber(duration, 140)
+        if duration <= 0 then
+            ffichecks.argerror(2, "Duration must be greater than zero!")
+        end
         repentogon.L_MusicManager_PlayJingle(id, duration)
     end,
     Queue = function(self, id)
