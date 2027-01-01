@@ -6,6 +6,7 @@ local lffi = ffi
 local lffi_istype = ffi.istype
 local pcall = pcall
 local error, type, tonumber, tostring = error, type, tonumber, tostring
+local ipairs = ipairs
 local math_floor = math.floor
 local string_match = string.match
 
@@ -257,9 +258,9 @@ local function loadmodule(name)
 end
 
 local metatypes = {}
-local ffi_metatype = lffi.metatype
 local metatypeclass = {}
 ffichecks.metatypeclass = metatypeclass
+local ffi_metatype = lffi.metatype
 lffi.metatype = function(ct, mt)
 	metatypes[#metatypes + 1] = mt
 	local finalizer = rawget(mt, "__gc")
@@ -281,8 +282,8 @@ lffi.metatype = function(ct, mt)
 			return index[key]
 		end
 		metatypes[#metatypes + 1] = mt
-	end
 		metatypeclass[mt] = class
+	end
 	return ffi_metatype(ct, mt)
 end
 
