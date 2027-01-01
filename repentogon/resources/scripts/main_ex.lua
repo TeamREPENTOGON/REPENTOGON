@@ -56,7 +56,10 @@ do
 		end
 		return pattern
 	end
-	string.find = function(s, pattern, ...) return string_find(s, fixPattern(pattern), ...) end
+	string.find = function(s, pattern, init, plain)
+		if plain then return string_find(s, pattern, init, true) end
+		return string_find(s, fixPattern(pattern), init)
+	end
 	string.gmatch = function(s, pattern) return string_gmatch(s, fixPattern(pattern)) end
 	string.gsub = function(s, pattern, ...) return string_gsub(s, fixPattern(pattern), ...) end
 	string.match = function(s, pattern, ...) return string_match(s, fixPattern(pattern), ...) end

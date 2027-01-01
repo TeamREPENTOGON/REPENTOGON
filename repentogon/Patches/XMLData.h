@@ -667,7 +667,13 @@ public:
 class XMLCard : public XMLPocketItem {};
 class XMLPill : public XMLPocketItem {};
 
-class XMLStage : public XMLDataHolder {};
+class XMLStage : public XMLDataHolder {
+	const char* GetTranslationStringCategory() const override { return "Stages"; }
+
+	void ProcessAttributes(const xml_node<char>& auxnode, XMLAttributes& stage, int id) override {
+		stage["realid"] = std::to_string(id);
+	}
+};
 
 class XMLPlayer : public XMLDataHolder {
 	const char* GetTranslationStringCategory() const override { return "Players"; }

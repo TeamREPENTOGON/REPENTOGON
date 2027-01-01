@@ -14,6 +14,7 @@ typedef struct ColorModifier* ColorModifierPtr;
 local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
+local error = error
 
 local ColorModifierMT
 ColorModifierMT = {
@@ -42,6 +43,9 @@ ColorModifierMT = {
             ffichecks.argerror(1, self, "Cannot left divide a ColorModifier with a number")
         elseif ffichecks.isnumber(second) then
             ffichecks.checkcdata(1, self, "ColorModifier")
+            if second == 0 then
+                error("Divide by zero", 2)
+            end
             return ColorModifier (self.R / second, self.G / second, self.B / second, self.A / second, self.Brightness / second, self.Contrast / second)
         else 
             ffichecks.checkcdata(1, second, "ColorModifier")
