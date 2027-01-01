@@ -1,3 +1,9 @@
+v2.0.0a -
+Fixes:
+* Fixed a crash that can happen when fighting Mega Satan if the Mars rework is disabled
+* Fixed a mod compatibility issue that can happen if certain mods detect they are on Lua 5.1
+/newline/
+/versionseparator/
 v2.0.0 -
 Welcome to PROJECT BABYLON!
 * We have rewritten the entire API from scratch. Everything will run much faster!
