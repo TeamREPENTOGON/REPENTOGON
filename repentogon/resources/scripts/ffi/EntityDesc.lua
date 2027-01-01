@@ -16,7 +16,7 @@ local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
 local CheckSelf = ffichecks.checkself
-local EntityDescPtr = ffi.typeof("struct EntityDesc*")
+local EntityDescPtr = ffi.typeof("struct EntityDesc")
 
 local function CheckChampionId(arg, id) 
     if id < -1 or id > 25 then

@@ -10,7 +10,7 @@ typedef struct VectorList* VectorListPtr;
 local ffi = ffi
 local ffichecks = ffichecks
 local CheckSelf = ffichecks.checkself
-local VectorListPtr = ffi.typeof("struct VectorList*")
+local VectorListPtr = ffi.typeof("struct VectorList")
 
 local VectorListMT; VectorListMT = { __type = "VectorList" }
 

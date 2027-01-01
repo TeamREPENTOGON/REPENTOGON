@@ -13,7 +13,7 @@ local repentogon = ffidll
 local ffi = ffi
 local ffichecks = ffichecks
 local CheckSelf = ffichecks.checkself
-local VectorPtr = ffi.typeof("struct EntitiesSaveStateVector*")
+local VectorPtr = ffi.typeof("struct EntitiesSaveStateVector")
 
 ffi.reentrant(repentogon.L_EntitiesSaveStateVector_Clear)
 
