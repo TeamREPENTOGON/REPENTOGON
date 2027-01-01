@@ -84,8 +84,12 @@ local function GetLayerFrameDataInternal(animState, layerId)
         if layerIndex < 0 or not animLayer then
             return nil
         end
-        local animFrameIndex = math_max(0, math_min(ffi.getprivate(animLayer, "FrameCount") - 1, animState.LayerFrames[layerIndex]))
-        return animLayer:GetFrame(animFrameIndex)
+        local frameCount = ffi.getprivate(animLayer, "FrameCount")
+        if frameCount == 0 then
+            return nil
+        end
+        local animFrameIndex = math_max(0, math_min(frameCount - 1, animState.LayerFrames[layerIndex]))
+        return ffi.getprivate(ffi.getprivate(animLayer, "AnimFrames"), animFrameIndex)
 end
 
 local function DeleteSprite(self)
@@ -207,7 +211,11 @@ SpriteMT = {
        return ffi.getprivate(self, "OverlayAnimState").AnimData
     end,
     GetOverlayFrame = function(self)
-       return ffi.getprivate(self, "OverlayAnimState").AnimFrame
+        local state = ffi.getprivate(self, "OverlayAnimState")
+        if ffichecks.isnullptr(state.AnimData) then
+            return -1
+        end
+        local result = math_floor(state.AnimFrame) return result
     end,
     GetOverlayLayerFrameData = function(self, layerId)
         layerId = ffichecks.checkinteger(1, layerId)
