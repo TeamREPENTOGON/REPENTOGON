@@ -750,6 +750,9 @@ Methods {
     SetColorParams = function(self, params)
         ffichecks.checktable(1, params)
         local count = #params
+        if not (count >= 0) then
+            count = 0
+        end
         local list = ffi.new("struct ColorParams[?]", math_max(count, 1))
         for i = 1, count do
             ffichecks.checkcdata(1, params[i], "ColorParams")
