@@ -70,8 +70,12 @@ SFXManagerMT = {
     end,
 }
 
+SFXManagerMT.__index = SFXManagerMT
+
+local instance = setmetatable({}, SFXManagerMT)
+
 SFXManager = setmetatable({}, {
 	__call = function()
-        return SFXManagerMT
+        return instance
     end
 })
