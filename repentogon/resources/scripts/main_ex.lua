@@ -10,6 +10,8 @@ local s_modules = {}
 
 local debug_getinfo = debug.getinfo
 
+math.randomseed(os.time() + os.clock())
+
 collectgarbage("setpause", 110)
 collectgarbage("setstepmul", 200)
 jit.opt.start('maxtrace=20000', 'maxmcode=32768')

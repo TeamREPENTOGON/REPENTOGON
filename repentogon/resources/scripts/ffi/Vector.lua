@@ -213,6 +213,6 @@ Vector = setmetatable({
 })
 
 RandomVector = function()
-	local angle = math.random() * (2 * math.pi)
+	local angle = repentogon.L_Random() * (2 * math.pi / 4294967296)
 	return Vector(math.cos(angle), math.sin(angle))
 end

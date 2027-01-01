@@ -33,6 +33,7 @@ typedef struct ProjectileParams* ProjectileParamsPtr;
 ]]
 
 local ffi = ffi
+local repentogon = ffidll
 local ffichecks = ffichecks
 
 local function CopyStruct(ctype, reference)
@@ -115,7 +116,7 @@ local ProjectileParamsGlobalMT = {
             FallingAccelModifier = 0,
             VelocityMulti = 1,
             Scale = 1,
-            CircleAngle = 1.6815145015717,
+            CircleAngle = repentogon.L_Random() * (math.pi / 4294967296),
             HomingStrength = 1,
             CurvingStrength = 0.0049999998882413,
             Acceleration = 1.0099999904633,
