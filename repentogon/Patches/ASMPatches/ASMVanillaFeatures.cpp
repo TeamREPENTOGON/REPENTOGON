@@ -491,7 +491,7 @@ static void vf_mars_dash_rework()
 	addr = (char*)sASMDefinitionHolder->GetDefinition(&AsmDefinitions::EntityPlayer_Update_MarsMegaSatanImpact);
 	ZHL::Log("[REPENTOGON] Patching Entity_Player::Update Mars Mega Satan barrier impact at %p\n", addr);
 
-	char* noBarrierImpact = addr + 0x18 + *(int8_t*)(addr + 0x17);
+	char* noBarrierImpact = addr + 0x1A + *(int8_t*)(addr + 0x19);
 
 	ASMPatch barrierPatch;
 	barrierPatch.AddBytes(ByteBuffer().AddAny(addr + 0x7, 0xA)) // mov dword ptr [edi + 0x340], 320.0
