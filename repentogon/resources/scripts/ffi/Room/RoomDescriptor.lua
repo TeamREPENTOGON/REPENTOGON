@@ -1,4 +1,8 @@
 ffi.cdef [[
+    struct RoomDescriptorDoors {
+        private int Slots[8];
+    };
+
     struct RoomDescriptor {
         int GridIndex : 0x0;
         int SafeGridIndex : 0x4;
@@ -7,7 +11,7 @@ ffi.cdef [[
         struct RoomConfigRoom* Data : 0x10;
         struct RoomConfigRoom* OverrideData : 0x14;
         int AllowedDoors : 0x18;
-        private int Doors[8] : 0x1c;
+        private struct RoomDescriptorDoors Doors : 0x1c;
         unsigned int DisplayFlags : 0x3c;
         unsigned int VisitedCount : 0x40;
         unsigned int Flags : 0x44;
@@ -144,10 +148,10 @@ RoomDescriptorMT = {
             allowMultipleDoors = ffichecks.optboolean(param2, true)
             allowSpecialNeighbors = ffichecks.optboolean(param3, false)
         else
-            roomShape = ffichecks.optnumber(param1, 1)
-            doorMask = ffichecks.optnumber(param2, -1)
+            roomShape = ffichecks.optinteger(param1, 1)
+            doorMask = ffichecks.optinteger(param2, -1)
             allowMultipleDoors = ffichecks.optboolean(param3, true)
-            allowSpecialNeighbors = ffichecks.optboolean(param4, true)
+            allowSpecialNeighbors = ffichecks.optboolean(param4, false)
         end
 
         local count = repentogon.L_RoomDescriptor_GetValidNeighborPlacementLocationsCount(
@@ -226,7 +230,25 @@ local FLAG_BITS = {
     NoReward                = 0x80,
 }
 
-local DOOR_COUNT = 8
+local function CheckDoorSlot(slot)
+    slot = ffichecks.checkinteger(1, slot, 3)
+    if slot < 0 or slot > 7 then
+        error(string.format("Invalid door slot %d\n", slot), 3)
+    end
+    return slot
+end
+
+ffi.metatype("struct RoomDescriptorDoors", {
+    __type = "RoomDescriptorDoors",
+    __index = function(self, slot)
+        slot = CheckDoorSlot(slot)
+        local result = ffi.getprivate(self, "Slots")[slot] return result
+    end,
+    __newindex = function(self, slot, value)
+        slot = CheckDoorSlot(slot)
+        ffi.getprivate(self, "Slots")[slot] = ffichecks.checkinteger(2, value)
+    end,
+})
 
 RoomDescriptorMT.__index = function(self, key)
     local flag = FLAG_BITS[key]
@@ -234,11 +256,7 @@ RoomDescriptorMT.__index = function(self, key)
         return (self.Flags & flag) ~= 0
     end
     if key == "Doors" then
-        local result = {}
-        for i = 0, DOOR_COUNT - 1 do
-            result[i] = ffi.getprivate(self, "Doors")[i]
-        end
-        return result
+        local result = ffi.getprivate(self, "Doors") return result
     end
     return RoomDescriptorMT[key]
 end
