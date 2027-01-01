@@ -28,7 +28,7 @@ This will also trigger the `MC_POST_FIRE_SPLIT_TEAR` callback. For custom effect
 
 ___
 ### GetBackdropType () {: aria-label='Functions' }
-#### [BackdropType](https://wofsauge.github.io/IsaacDocs/rep/enums/BackdropType.html) GetBackdropType (  ) {: .copyable aria-label='Functions' }
+#### [BackdropType](https://wofsauge.github.io/IsaacDocs/rep/enums/BackdropType.html) GetBackdropType ( ) {: .copyable aria-label='Functions' }
 Gets the backdrop the grid tear should use, which is used for determining the drops of alt rocks. This is the same as reading [`TearIndex`](https://wofsauge.github.io/IsaacDocs/rep/EntityTear.html#tearindex).
 
 ???+ info "Applicable variants only"

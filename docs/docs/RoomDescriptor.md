@@ -30,6 +30,11 @@ ___
 #### void AddRestrictedGridIndex ( int GridIndex ) {: .copyable aria-label='Functions' }
 
 ___
+### ClearMinimapIconOverride () {: aria-label='Functions' }
+#### void ClearMinimapIconOverride ( ) {: .copyable aria-label='Functions' }
+Removes any existing minimap icon override for this room.
+
+___
 ### CreateGroup () {: aria-label='Functions' }
 [ ](#){: .static .tooltip .badge }
 #### static int CreateGroup ( string groupName ) {: .copyable aria-label='Functions' }
@@ -82,6 +87,18 @@ Returns the group id tied to the specified name.
 Returns `nil` if the name has not been registered.
 
 ___
+### GetMinimapIcon () {: aria-label='Functions' }
+#### [MinimapIcon](MinimapIcon.md) GetMinimapIcon ( ) {: .copyable aria-label='Functions' }
+Gets the minimap icon that would currently be used for the room.
+
+Returns `nil` if no icon would be shown.
+
+___
+### GetMinimapIconOverride () {: aria-label='Functions' }
+#### [MinimapIcon](MinimapIcon.md) GetMinimapIconOverride ( ) {: .copyable aria-label='Functions' }
+If the room has a minimap icon override set, returns it. Returns `nil` otherwise.
+
+___
 ### GetNeighboringRooms () {: aria-label='Functions' }
 #### table GetNeighboringRooms ( ) {: .copyable aria-label='Functions' }
 Returns a table that maps [DoorSlot](https://wofsauge.github.io/IsaacDocs/rep/enums/DoorSlot.html) to [RoomDescriptor](https://wofsauge.github.io/IsaacDocs/rep/RoomDescriptor.html) for all of the current neighbors of this room.
@@ -120,6 +137,11 @@ Returns a table of room grid indices that would be valid locations to place the 
 See [TryPlaceRoom](Level.md#tryplaceroom) for more information on room placement and example code.
 
 ___
+### HideMinimapIcon () {: aria-label='Functions' }
+#### void HideMinimapIcon ( ) {: .copyable aria-label='Functions' }
+Unique override that prevents this room from creating a minimap icon at all, if it normally would due to its type.
+
+___
 ### InitSeeds () {: aria-label='Functions' }
 #### void InitSeeds ( [RNG](RNG.md) RNG ) {: .copyable aria-label='Functions' }
 
@@ -136,40 +158,15 @@ It is suggested to use CreateGroup instead of setting an arbitrary group.
     By default, all rooms use `RoomGroup.GROUP_NONE`. The only exception is Ultra Secret Rooms, which are assigned a different group by the game during level generation.
 
 ___
-### SetTaintedKeeperCoinSpawns () {: aria-label='Functions' }
-#### void SetTaintedKeeperCoinSpawns ( int Num ) {: .copyable aria-label='Functions' }
-
-___
-
-## Minimap Icon Functions
-
-### ClearMinimapIconOverride () {: aria-label='Minimap Icon Functions' }
-#### void ClearMinimapIconOverride ( ) {: .copyable aria-label='Minimap Icon Functions' }
-Removes any existing minimap icon override for this room.
-
-___
-### GetMinimapIcon () {: aria-label='Minimap Icon Functions' }
-#### [MinimapIcon](MinimapIcon.md) GetMinimapIcon ( ) {: .copyable aria-label='Minimap Icon Functions' }
-Gets the minimap icon that would currently be used for the room.
-
-Returns `nil` if no icon would be shown.
-
-___
-### GetMinimapIconOverride () {: aria-label='Minimap Icon Functions' }
-#### [MinimapIcon](MinimapIcon.md) GetMinimapIconOverride ( ) {: .copyable aria-label='Minimap Icon Functions' }
-If the room has a minimap icon override set, returns it. Returns `nil` otherwise.
-
-___
-### HideMinimapIcon () {: aria-label='Minimap Icon Functions' }
-#### void HideMinimapIcon ( ) {: .copyable aria-label='Minimap Icon Functions' }
-Unique override that prevents this room from creating a minimap icon at all, if it normally would due to its type.
-
-___
-### SetMinimapIconOverride () {: aria-label='Minimap Icon Functions' }
-#### void SetMinimapIconOverride ( string Animation, int Frame, [ModReference](https://wofsauge.github.io/IsaacDocs/rep/ModReference.html) Mod = nil ) {: .copyable aria-label='Minimap Icon Functions' }
+### SetMinimapIconOverride () {: aria-label='Functions' }
+#### void SetMinimapIconOverride ( string Animation, int Frame, [ModReference](https://wofsauge.github.io/IsaacDocs/rep/ModReference.html) Mod = nil ) {: .copyable aria-label='Functions' }
 Allows setting a persistent override to the icon for this specific room. Stays even if you quit and continue.
 
 Providing your [ModReference](https://wofsauge.github.io/IsaacDocs/rep/ModReference.html) (the table returned by the `RegisterMod` function) is technically optional, but is reccomended in case multiple mods define animations with the same names in their respective content anm2s. Providing this guaruntees the icon only comes from your mod's content folder (unless you are using a vanilla icon).
+
+___
+### SetTaintedKeeperCoinSpawns () {: aria-label='Functions' }
+#### void SetTaintedKeeperCoinSpawns ( int Num ) {: .copyable aria-label='Functions' }
 
 ___
 
