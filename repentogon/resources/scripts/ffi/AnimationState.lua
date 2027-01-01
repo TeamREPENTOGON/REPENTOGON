@@ -64,8 +64,4 @@ AnimationStateMT = {
 
 AnimationStateMT.__index = AnimationStateMT
 
-local AnimationStateT = ffi.metatype("struct AnimationState", AnimationStateMT)
-
-AnimationState = setmetatable({}, {
-    __class = AnimationStateMT
-})
+ffi.metatype("struct AnimationState", AnimationStateMT)
