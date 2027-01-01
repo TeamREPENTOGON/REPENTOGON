@@ -4,7 +4,6 @@
 #include "LoadingScreen.h"
 
 #include <chrono>
-#include <condition_variable>
 #include <functional>
 #include <mutex>
 #include <thread>
@@ -45,26 +44,39 @@ namespace LoadingScreen {
 	}
 
 	static thread_local bool isWorker = false;
-	static std::mutex taskMutex;
-	static std::condition_variable taskChanged;
+	static SRWLOCK taskLock = SRWLOCK_INIT;
+	static CONDITION_VARIABLE taskChanged = CONDITION_VARIABLE_INIT;
 	static const std::function<void()>* pendingTask = nullptr;
 
 	static void RunOnMainThread(const std::function<void()>& task) {
 		glFinish();
 
-		std::unique_lock lock(taskMutex);
+		AcquireSRWLockExclusive(&taskLock);
 		pendingTask = &task;
-		taskChanged.notify_all();
-		taskChanged.wait(lock, []() { return pendingTask == nullptr; });
+		WakeAllConditionVariable(&taskChanged);
+		while (pendingTask) {
+			SleepConditionVariableSRW(&taskChanged, &taskLock, INFINITE, 0);
+		}
+		ReleaseSRWLockExclusive(&taskLock);
 	}
 
 	static void RunTasksUntil(Clock::time_point deadline) {
-		std::unique_lock lock(taskMutex);
-		while (taskChanged.wait_until(lock, deadline, []() { return pendingTask != nullptr; })) {
-			(*pendingTask)();
-			pendingTask = nullptr;
-			taskChanged.notify_all();
+		AcquireSRWLockExclusive(&taskLock);
+		while (true) {
+			if (pendingTask) {
+				(*pendingTask)();
+				pendingTask = nullptr;
+				WakeAllConditionVariable(&taskChanged);
+				continue;
+			}
+
+			const auto remaining = std::chrono::ceil<std::chrono::milliseconds>(deadline - Clock::now()).count();
+			if (remaining <= 0) {
+				break;
+			}
+			SleepConditionVariableSRW(&taskChanged, &taskLock, (DWORD)remaining, 0);
 		}
+		ReleaseSRWLockExclusive(&taskLock);
 	}
 
 	static void StartAnimation(ModManager* modManager) {

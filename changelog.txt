@@ -2,6 +2,7 @@ v2.0.0a -
 Fixes:
 * Fixed a crash that can happen when fighting Mega Satan if the Mars rework is disabled
 * Fixed a mod compatibility issue that can happen if certain mods detect they are on Lua 5.1
+* Fixed a Linux / Steam Deck crash that can happen with Proton 9.0 and below
 /newline/
 /versionseparator/
 v2.0.0 -
