@@ -63,7 +63,7 @@ Added:
 	- ClearMinimapIconOverride()
 * ModReference:
 	- Added overloads for the Data functions that accept a custom filename.
-* EntitiesSaveState:
+* EntitySaveState:
 	- GetMinimapIcon()
 	- GetMinimapIconOverride()
 	- SetMinimapIconOverride(string Group, int Priority, string Animation, int Frame, ModReference = nil)
