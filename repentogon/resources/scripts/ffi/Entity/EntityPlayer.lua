@@ -2270,7 +2270,7 @@ local methods = {
         repentogon.L_EntityPlayer_SetFootprintColor(self, color, ffichecks.optboolean(unk, false))
     end,
     GetLaserColor = function(self)
-        return CopyStruct("struct Color", GetField(self, "LaserColor"))
+        local result = GetField(self, "LaserColor") return result
     end,
     SetLaserColor = function(self, color)
         ffichecks.checkcdata(1, color, "Color")

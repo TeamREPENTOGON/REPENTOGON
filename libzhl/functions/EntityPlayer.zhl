@@ -787,9 +787,6 @@ __thiscall bool Entity_Player::CanAddCollectible(int collectible);
 "558bec83ec08538bc156":
 __thiscall bool Entity_Player::TryHoldTrinket(int trinket);
 
-"558bec6aff68????????64a1????????5081ecec060000":
-__thiscall void Entity_Player::RespawnFamiliars();
-
 "558bec8b45??83f810":
 __thiscall bool Entity_Player::HasWeaponType(int weaponType);
 

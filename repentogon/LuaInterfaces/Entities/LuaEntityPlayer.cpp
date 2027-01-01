@@ -259,7 +259,8 @@ MOD_EXPORT void L_EntityPlayer_EvaluateItems(Entity_Player* player) {
 }
 
 MOD_EXPORT void L_EntityPlayer_RespawnFamiliars(Entity_Player* player) {
-	player->RespawnFamiliars();
+	player->_cacheFlags |= 0x200;
+	player->EvaluateItems();
 }
 
 MOD_EXPORT bool L_EntityPlayer_HasWeaponType(Entity_Player* player, int weaponType) {
@@ -891,7 +892,7 @@ MOD_EXPORT void L_EntityPlayer_SetPocketActiveItem(Entity_Player* player, int co
 }
 
 MOD_EXPORT void L_EntityPlayer_QueueItemEx(Entity_Player* player, ItemConfig_Item* item, int charge, int flags, int varData) {
-	player->QueueItem(item, charge, flags, varData, 0);
+	player->QueueItem(item, charge, flags, varData, g_Game->_itemPool._lastPool);
 }
 
 MOD_EXPORT Entity_Tear* L_EntityPlayer_FireTearEx(Entity_Player* player, Vector* position, Vector* velocity, int flags, Entity* source, float damageMultiplier) {
