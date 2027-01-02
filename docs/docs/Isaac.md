@@ -210,6 +210,16 @@ ___
 Returns the cursor sprite that is rendered when ``Options.MouseControl`` is set to true. 
 
 ___
+### GetCustomOffGridRoomIndex () {: aria-label='Functions' }
+#### int GetCustomOffGridRoomIndex ( string Name ) {: .copyable aria-label='Functions' }
+If the provided name was used to register a [custom off-grid room](examples/OffGridRooms.md) index, returns that index. Otherwise, returns nil.
+
+___
+### GetCustomOffGridRoomName () {: aria-label='Functions' }
+#### int GetCustomOffGridRoomName ( int GridRoomIndex ) {: .copyable aria-label='Functions' }
+If the provided negative index corresponds to a [custom off-grid room](examples/OffGridRooms.md), returns the name used to register that index. Otherwise, returns nil.
+
+___
 ### GetCutsceneIdByName () {: aria-label='Functions' }
 #### table GetCutsceneIdByName ( string Name ) {: .copyable aria-label='Functions' }
 Gets the Cutscene ID By Name.
@@ -319,6 +329,17 @@ ___
 ### PlayCutscene () {: aria-label='Functions' }
 #### int PlayCutscene ( int ID, boolean ClearGameState = false ) {: .copyable aria-label='Functions' }
 Plays the Cutscene of the provided ID. Use Isaac.GetCutsceneIdByName to get the IDs, or the enum for the vanilla ones if you prefer.
+
+___
+### RegisterCustomOffGridRoomIndex () {: aria-label='Functions' }
+#### int RegisterCustomOffGridRoomIndex ( string Name, bool Persistent = false ) {: .copyable aria-label='Functions' }
+Reserves a custom off-grid room index (negative indices, like the Devil Room at index -1) for later use.
+
+If the Name has already been used to register an index, the same index will be returned.
+
+If `Persistent` is set to true, the room contents will persist between floors, like the Lil' Portal room added in Repentance+.
+
+See [the documentation for custom off-grid rooms](examples/OffGridRooms.md) for more details.
 
 ___
 ### RenderCollectionItem () {: aria-label='Functions' }

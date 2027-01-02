@@ -101,6 +101,15 @@ ___
 Returns `true` if the floor has the photo door used to enter Mausoleum/Gehenna leading to the Ascent sequence.
 
 ___
+### InitializeCustomOffGridRoom () {: aria-label='Functions' }
+#### [RoomDescriptor](RoomDescriptor.md) InitializeCustomOffGridRoom ( int GridRoomIndex, [RoomConfigRoom](RoomConfigRoom.md) Layout, [RNG](https://wofsauge.github.io/IsaacDocs/rep/RNG.html) OptionalRng = nil ) {: .copyable aria-label='Functions' }
+Initializes a custom off-grid room. An index must be reserved first to use this function. Please refer to [the documentation for custom off-grid rooms](examples/OffGridRooms.md).
+
+If the targeted room is already initialized, the existing room and its contents will be deleted and reset.
+
+Providing an RNG is optional. By default, the game's internal RNG object for level generation will be used.
+
+___
 ### IsStageAvailable () {: aria-label='Functions' }
 #### void IsStageAvailable ( [LevelStage](https://wofsauge.github.io/IsaacDocs/rep/enums/LevelStage.html) Level, [StageType](https://wofsauge.github.io/IsaacDocs/rep/enums/StageType.html) Stage ) {: .copyable aria-label='Functions' }
 Returns `true` if the provided `Level` and `Stage` combination is available to be generated in any given run. Returns `false` if locked behind an achievement.

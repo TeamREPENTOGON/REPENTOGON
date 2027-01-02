@@ -264,6 +264,17 @@ ___
 #### int TryGetShopDiscount ( int ShopItemIdx, int Price ) {: .copyable aria-label='Functions' }
 
 ___
+### TrySpawnCustomSpecialDoor () {: aria-label='Functions' }
+#### [GridEntityDoor](https://wofsauge.github.io/IsaacDocs/rep/GridEntityDoor.html) TrySpawnCustomSpecialDoor ( int TargetRoomIndex, [DoorSlot](https://wofsauge.github.io/IsaacDocs/rep/enums/DoorSlot.html) Slot = -1 ) {: .copyable aria-label='Functions' }
+Can be used to spawn a temporary door that can warp the player to the targeted room index, similarly to the devil deal door. Disappears when the player leaves the room.
+
+Useful for leading to and from [custom off-grid rooms](examples/OffGridRooms.md).
+
+Requires an unoccupied [DoorSlot](https://wofsauge.github.io/IsaacDocs/rep/enums/DoorSlot.html) that is allowed by the current room layout.
+
+If a specific [DoorSlot](https://wofsauge.github.io/IsaacDocs/rep/enums/DoorSlot.html) is not specified, a random available slot will be picked.
+
+___
 ### UpdateColorModifier () {: aria-label='Functions' }
 #### void UpdateColorModifier ( boolean Process = true, boolean Lerp = true, float Rate = 0.015 ) {: .copyable aria-label='Functions' }
 Updates the room's color correction with the copy of [ColorModifier](ColorModifier.md) stored in [FXParams](FXParams.md).
