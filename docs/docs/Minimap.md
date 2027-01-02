@@ -17,6 +17,23 @@ tags:
         
 ## Functions
 
+### CustomIconEnabled () {: aria-label='Functions' }
+#### bool CustomIconEnabled ( [ModReference](https://wofsauge.github.io/IsaacDocs/rep/ModReference.html) Mod, int Frame ) {: .copyable aria-label='Functions' }
+See `EnableCustomIcon`.
+
+___
+### DisableCustomIcon () {: aria-label='Functions' }
+#### void DisableCustomIcon ( [ModReference](https://wofsauge.github.io/IsaacDocs/rep/ModReference.html) Mod, int Frame ) {: .copyable aria-label='Functions' }
+See `EnableCustomIcon`.
+
+___
+### EnableCustomIcon () {: aria-label='Functions' }
+#### void EnableCustomIcon ( [ModReference](https://wofsauge.github.io/IsaacDocs/rep/ModReference.html) Mod, int Frame, [MapItemIconPriority](enums/MapItemIconPriority.md) Priority ) {: .copyable aria-label='Functions' }
+Manually enables the custom [map item icon](examples/MinimapIcons.md) from the given mod corresponding to the given frame. Priority affects the order.
+
+Note that manually enabled icons do not persist if the player quits to the main menu or continues a run.
+
+___
 ### GetDisplayedSize () {: aria-label='Functions' }
 #### [Vector](Vector.md) GetDisplayedSize ( ) {: .copyable aria-label='Functions' }
 Returns the current display size of the minimap. When not expanded this is always `Vector(47,47)`.
@@ -32,6 +49,26 @@ ___
 ___
 ### GetItemIconsSprite () {: aria-label='Functions' }
 #### [Sprite](Sprite.md) GetItemIconsSprite ( ) {: .copyable aria-label='Functions' }
+
+___
+### GetMapItemIcons () {: aria-label='Functions' }
+#### table GetMapItemIcons ( ) {: .copyable aria-label='Functions' }
+Returns a table describing all of the [map icons](examples/MinimapIcons.md) that would currently show **below** the minimap (Compass, Treasure Map, Curse icons, etc), including hidden icons above the usual limit of 7 icons. The icons are already sorted in the render/priority order, though note that icons are rendered from right to left (so the first icon in this table is the far-right one, and has the highest priority).
+
+The table is a list of sub-tables with the following elements:
+- [Sprite](https://repentogon.com/Sprite.html)
+- Animation (string)
+- Frame (int)
+- IsCurseIcon (boolean)
+- IsCustomIcon (boolean)
+- Priority (int)
+
+???+ example "Example"
+    ```lua
+    for index, icon in ipairs(Minimap.GetMapItemIcons()) do
+        print(index, icon.Animation, icon.Frame)
+    end
+    ```
 
 ___
 ### GetShakeDuration () {: aria-label='Functions' }
@@ -64,42 +101,5 @@ ___
 ___
 ### SetState () {: aria-label='Functions' }
 #### void SetState ( [MinimapState](./enums/MinimapState.md) State ) {: .copyable aria-label='Functions' }
-
-___
-### EnableCustomIcon () {: aria-label='Functions' }
-#### void EnableCustomIcon ( [ModReference](https://wofsauge.github.io/IsaacDocs/rep/ModReference.html) Mod, int Frame, [MapItemIconPriority](enums/MapItemIconPriority.md) Priority ) {: .copyable aria-label='Functions' }
-Manually enables the custom [map item icon](examples/MinimapIcons.md) from the given mod corresponding to the given frame. Priority affects the order.
-
-Note that manually enabled icons do not persist if the player quits to the main menu or continues a run.
-
-___
-### DisableCustomIcon () {: aria-label='Functions' }
-#### void DisableCustomIcon ( [ModReference](https://wofsauge.github.io/IsaacDocs/rep/ModReference.html) Mod, int Frame ) {: .copyable aria-label='Functions' }
-See `EnableCustomIcon`.
-
-___
-### CustomIconEnabled () {: aria-label='Functions' }
-#### bool CustomIconEnabled ( [ModReference](https://wofsauge.github.io/IsaacDocs/rep/ModReference.html) Mod, int Frame ) {: .copyable aria-label='Functions' }
-See `EnableCustomIcon`.
-
-___
-### GetMapItemIcons () {: aria-label='Functions' }
-#### table GetMapItemIcons ( ) {: .copyable aria-label='Functions' }
-Returns a table describing all of the [map icons](examples/MinimapIcons.md) that would currently show **below** the minimap (Compass, Treasure Map, Curse icons, etc), including hidden icons above the usual limit of 7 icons. The icons are already sorted in the render/priority order, though note that icons are rendered from right to left (so the first icon in this table is the far-right one, and has the highest priority).
-
-The table is a list of sub-tables with the following elements:
-- [Sprite](https://repentogon.com/Sprite.html)
-- Animation (string)
-- Frame (int)
-- IsCurseIcon (boolean)
-- IsCustomIcon (boolean)
-- Priority (int)
-
-???+ example "Example"
-    ```lua
-    for index, icon in ipairs(Minimap.GetMapItemIcons()) do
-        print(index, icon.Animation, icon.Frame)
-    end
-    ```
 
 ___
