@@ -77,6 +77,9 @@ XML example: `mapicon="0" mapiconpriority="1500"`
 
 In lua code, icons can be manually enabled using functions on the [Minimap](../Minimap.md) class.
 
+???+ warning "Warning"
+    The game will only render the 7 highest priority item/curse icons. There is currently no way to increase this limit built into REPENTOGON.
+
 #### Curse Icons
 
 Curse icons must all be added to a `curses` animation in your `content/gfx/mapitemicons.anm2`. These icons should be in the same order that your mod's curses are defined in [curses.xml](https://wofsauge.github.io/IsaacDocs/rep/xml/curses.html).
